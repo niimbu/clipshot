@@ -10,6 +10,7 @@ using System.Windows.Input;
 using Point = System.Windows.Point;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using Brushes = System.Windows.Media.Brushes;
+using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 using Size = System.Windows.Size;
 using Rectangle = System.Windows.Shapes.Rectangle;
@@ -25,6 +26,8 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using DragDeltaEventArgs = System.Windows.Controls.Primitives.DragDeltaEventArgs;
 using ColorConverter = System.Windows.Media.ColorConverter;
 using Pen = System.Windows.Media.Pen;
+using ClipShot.Services;
+using DrawingRectangle = System.Drawing.Rectangle;
 
 namespace ClipShot;
 
@@ -35,15 +38,19 @@ public partial class ScreenshotEditorWindow : Window
     private EditorTool _tool = EditorTool.Pen;
     private Point _start;
     private Shape? _previewShape;
-    private BitmapSource? _beforeAction;
-    private readonly Stack<BitmapSource> _undo = new();
-    private readonly Stack<BitmapSource> _redo = new();
+    private AnnotationSnapshot? _beforeAction;
+    private readonly Stack<AnnotationSnapshot> _undo = new();
+    private readonly Stack<AnnotationSnapshot> _redo = new();
     private int _stepNumber = 1;
     private bool _drawing;
     private bool _eraseChanged;
     private Border? _inlineTextHost;
     private TextBox? _inlineTextBox;
-    private BitmapSource? _inlineTextUndo;
+    private AnnotationSnapshot? _inlineTextUndo;
+    private DrawingRectangle? _coverPixels;
+    private NormalizedRect? _pendingRegion;
+    private DrawingRectangle? _regionPixels;
+    private bool _fittedToHost;
     private UIElement? _selectedElement;
     private Stroke? _selectedStroke;
     private Rectangle? _selectionChrome;
@@ -74,6 +81,54 @@ public partial class ScreenshotEditorWindow : Window
         public Point End { get; set; }
     }
 
+    private sealed class AnnotationSnapshot
+    {
+        public required Stroke[] Strokes { get; init; }
+        public required UIElement[] Elements { get; init; }
+        public required int StepNumber { get; init; }
+        public Rect? RegionBounds { get; init; }
+    }
+
+    private sealed class StepMarker : FrameworkElement
+    {
+        public StepMarker(string text, Color color)
+        {
+            Text = text;
+            Color = color;
+            Width = 34;
+            Height = 34;
+        }
+
+        public string Text { get; }
+        public Color Color { get; }
+
+        protected override void OnRender(DrawingContext drawingContext)
+        {
+            var width = !double.IsNaN(Width) && Width > 0 ? Width : 34;
+            var height = !double.IsNaN(Height) && Height > 0 ? Height : 34;
+            var fill = new SolidColorBrush(Color);
+            fill.Freeze();
+            var pen = new Pen(Brushes.White, 2);
+            pen.Freeze();
+            drawingContext.DrawEllipse(fill, pen, new Point(width / 2, height / 2),
+                Math.Max(1, width / 2 - 1), Math.Max(1, height / 2 - 1));
+
+            var pixelsPerDip = 1d;
+            if (PresentationSource.FromVisual(this) is not null)
+                pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+            var formatted = new FormattedText(
+                Text,
+                System.Globalization.CultureInfo.CurrentCulture,
+                System.Windows.FlowDirection.LeftToRight,
+                new Typeface(new System.Windows.Media.FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+                Math.Max(11, Math.Min(width, height) * 0.46),
+                Brushes.White,
+                pixelsPerDip);
+            drawingContext.DrawText(formatted, new Point((width - formatted.Width) / 2, (height - formatted.Height) / 2));
+        }
+    }
+
     private sealed class EffectAnnotation
     {
         public required string Kind { get; init; } // EffectBlurTag or EffectPixelateTag
@@ -82,25 +137,36 @@ public partial class ScreenshotEditorWindow : Window
     public bool WasCopied { get; private set; }
     public bool WasSaved { get; private set; }
 
-    public ScreenshotEditorWindow(BitmapSource image)
+    public ScreenshotEditorWindow(BitmapSource image, DrawingRectangle? coverPixels = null)
     {
         InitializeComponent();
+        Cover(coverPixels);
         ConfigureSurface(image);
         SetAnnotationColor(_annotationColor);
         SetTool(EditorTool.Pen);
     }
 
-    public ScreenshotEditorWindow(BitmapSource regionImage, BitmapSource fullScreenshot, Rect regionBounds, double dimOpacity)
+    internal ScreenshotEditorWindow(BitmapSource regionImage, BitmapSource fullScreenshot, NormalizedRect regionFractions, double dimOpacity, DrawingRectangle coverPixels)
     {
         _inPlaceMode = true;
         _fullScreenshot = fullScreenshot;
-        _regionBounds = regionBounds;
+        _pendingRegion = regionFractions;
         _dimOpacity = Math.Clamp(dimOpacity, 0, 0.9);
         InitializeComponent();
+        Cover(coverPixels);
         ConfigureSurface(regionImage);
         EnableInPlaceMode();
         SetAnnotationColor(_annotationColor);
         SetTool(EditorTool.Pen);
+    }
+
+    private void Cover(DrawingRectangle? pixels)
+    {
+        if (pixels is not { Width: > 0, Height: > 0 } bounds)
+            return;
+        _coverPixels = bounds;
+        WindowState = WindowState.Normal;
+        DisplayLayout.Attach(this, bounds);
     }
 
     private void ConfigureSurface(BitmapSource image)
@@ -119,7 +185,13 @@ public partial class ScreenshotEditorWindow : Window
     private void EnableInPlaceMode()
     {
         Background = Brushes.Black;
+        // The centered host sits above the in-place layer in z-order. If it stays
+        // visible even briefly, its empty card and transparent scroll area steal clicks.
         CenteredHost.Visibility = Visibility.Collapsed;
+        CenteredHost.IsHitTestVisible = false;
+        CenteredSurfaceBorder.Visibility = Visibility.Collapsed;
+        CenteredSurfaceBorder.IsHitTestVisible = false;
+        CenteredSurfaceBorder.Effect = null;
         InPlaceHost.Visibility = Visibility.Visible;
         FullScreenImage.Source = _fullScreenshot;
 
@@ -127,16 +199,56 @@ public partial class ScreenshotEditorWindow : Window
             CenteredSurfaceBorder.Child = null;
         InPlaceSurfaceSlot.Children.Clear();
         InPlaceSurfaceSlot.Children.Add(PreviewSurface);
+        PreviewSurface.Background = Brushes.Transparent;
+        PreviewSurface.HorizontalAlignment = HorizontalAlignment.Stretch;
+        PreviewSurface.VerticalAlignment = VerticalAlignment.Stretch;
 
         InPlaceDimOverlay.Fill = Brushes.Black;
         InPlaceDimOverlay.Opacity = _dimOpacity;
+        AttachToolbarToInPlaceCanvas();
         UpdateInPlaceLayout();
+        SourceInitialized += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            UpdateInPlaceLayout();
+            PositionEditorToolbar();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+        DpiChanged += (_, _) =>
+        {
+            UpdateInPlaceLayout();
+            PositionEditorToolbar();
+        };
+    }
+
+    private void AttachToolbarToInPlaceCanvas()
+    {
+        if (!_inPlaceMode || ReferenceEquals(EditorToolbar.Parent, InPlaceCanvas))
+            return;
+
+        if (EditorToolbar.Parent is System.Windows.Controls.Panel parent)
+            parent.Children.Remove(EditorToolbar);
+
+        InPlaceCanvas.Children.Add(EditorToolbar);
+        System.Windows.Controls.Panel.SetZIndex(EditorToolbar, 1000);
+        EditorToolbar.Margin = new Thickness(0);
+        EditorToolbar.HorizontalAlignment = HorizontalAlignment.Left;
+        EditorToolbar.VerticalAlignment = VerticalAlignment.Top;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         if (_inPlaceMode)
             UpdateInPlaceLayout();
+        else
+            FitCapturedImageToHost();
+        PositionEditorToolbar();
+        // DisplayLayout pins the window after the first layout pass. Reposition once
+        // the final monitor size is applied so the bar stays under the region.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_inPlaceMode)
+                UpdateInPlaceLayout();
+            PositionEditorToolbar();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
         Activate();
         Focus();
         AnnotationCanvas.Focus();
@@ -146,6 +258,23 @@ public partial class ScreenshotEditorWindow : Window
     {
         if (_inPlaceMode)
             UpdateInPlaceLayout();
+        else
+            FitCapturedImageToHost();
+        PositionEditorToolbar();
+    }
+
+    private void FitCapturedImageToHost()
+    {
+        if (_inPlaceMode || _fittedToHost || ActualWidth < 2 || ActualHeight < 2)
+            return;
+        if (AnnotationCanvas.Strokes.Count > 0 || AnnotationCanvas.Children.Count > 0)
+            return;
+
+        // Match the centered host's padding so a multi-monitor capture fills the window
+        // instead of scrolling off the display it was captured from.
+        ApplyAnnotationSurfaceSize(Math.Max(1, ActualWidth - 48), Math.Max(1, ActualHeight - 48));
+        _fittedToHost = true;
+        PositionEditorToolbar();
     }
 
     private void SetTool(EditorTool tool)
@@ -176,6 +305,7 @@ public partial class ScreenshotEditorWindow : Window
         };
         ApplyDrawingAttributes();
         UpdateActiveToolButton();
+        AnnotationCanvas?.Focus();
     }
 
     private void ApplyDrawingAttributes()
@@ -382,20 +512,21 @@ public partial class ScreenshotEditorWindow : Window
 
     private BitmapSource RenderAnnotatedImage()
     {
-        var source = PreviewImage.Source as BitmapSource;
-        var pixelWidth = source?.PixelWidth ?? Math.Max(1, (int)Math.Ceiling(PreviewSurface.Width));
-        var pixelHeight = source?.PixelHeight ?? Math.Max(1, (int)Math.Ceiling(PreviewSurface.Height));
-        var dpiX = source?.DpiX > 0 ? source.DpiX : 96d;
-        var dpiY = source?.DpiY > 0 ? source.DpiY : 96d;
-        var dipWidth = pixelWidth * 96d / dpiX;
-        var dipHeight = pixelHeight * 96d / dpiY;
+        if (PreviewImage.Source is not BitmapSource source || source.PixelWidth < 1 || source.PixelHeight < 1)
+            throw new InvalidOperationException("There is no screenshot to copy.");
 
-        // Editor-only UI and effect placeholders are hidden; real mosaic is baked after render.
+        var pixelWidth = source.PixelWidth;
+        var pixelHeight = source.PixelHeight;
+        var dpiX = source.DpiX > 0 ? source.DpiX : 96d;
+        var dpiY = source.DpiY > 0 ? source.DpiY : 96d;
+
+        // Draw the captured pixels directly. Rendering the live editor visual copies the
+        // dark window behind it, which is what turned a paste into a black image.
         var effectRegions = CollectEffectRegions().ToArray();
         var hidden = new List<(UIElement Element, Visibility Visibility)>();
         void hide(UIElement? element)
         {
-            if (element is null)
+            if (element is null || element.Visibility == Visibility.Collapsed)
                 return;
             hidden.Add((element, element.Visibility));
             element.Visibility = Visibility.Collapsed;
@@ -407,66 +538,148 @@ public partial class ScreenshotEditorWindow : Window
         foreach (var effect in AnnotationCanvas.Children.OfType<UIElement>().Where(IsEffectAnnotation))
             hide(effect);
 
+        var canvasBackground = AnnotationCanvas.Background;
         try
         {
-            PreviewSurface.Measure(new Size(dipWidth, dipHeight));
-            PreviewSurface.Arrange(new Rect(0, 0, dipWidth, dipHeight));
-            PreviewSurface.UpdateLayout();
-
-            var rendered = new RenderTargetBitmap(pixelWidth, pixelHeight, dpiX, dpiY, PixelFormats.Pbgra32);
-            rendered.Render(PreviewSurface);
-            rendered.Freeze();
-
-            BitmapSource output = rendered;
+            AnnotationCanvas.Background = Brushes.Transparent;
+            BitmapSource output = DrawCapturedImage(source);
             foreach (var (bounds, block) in effectRegions)
                 output = ApplyMosaicToBitmap(output, bounds, block);
 
-            return output;
+            var overlay = RenderAnnotationLayer(pixelWidth, pixelHeight, dpiX, dpiY);
+            return CompositeOver(output, overlay);
         }
         finally
         {
+            AnnotationCanvas.Background = canvasBackground;
             foreach (var (element, visibility) in hidden)
                 element.Visibility = visibility;
         }
     }
 
-    private void SaveUndoPoint()
+    private static BitmapSource DrawCapturedImage(BitmapSource source)
     {
-        _undo.Push(RenderAnnotatedImage());
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            context.DrawRectangle(Brushes.White, null, new Rect(0, 0, source.PixelWidth, source.PixelHeight));
+            context.DrawImage(source, new Rect(0, 0, source.PixelWidth, source.PixelHeight));
+        }
+
+        var rendered = new RenderTargetBitmap(source.PixelWidth, source.PixelHeight, source.DpiX, source.DpiY, PixelFormats.Pbgra32);
+        rendered.Render(visual);
+        rendered.Freeze();
+        return rendered;
+    }
+
+    private BitmapSource RenderAnnotationLayer(int pixelWidth, int pixelHeight, double dpiX, double dpiY)
+    {
+        var dipWidth = AnnotationCanvas.Width > 1 ? AnnotationCanvas.Width : pixelWidth;
+        var dipHeight = AnnotationCanvas.Height > 1 ? AnnotationCanvas.Height : pixelHeight;
+        AnnotationCanvas.Measure(new Size(dipWidth, dipHeight));
+        AnnotationCanvas.Arrange(new Rect(0, 0, dipWidth, dipHeight));
+        AnnotationCanvas.UpdateLayout();
+
+        var brush = new VisualBrush(AnnotationCanvas)
+        {
+            Stretch = Stretch.Fill,
+            AlignmentX = AlignmentX.Left,
+            AlignmentY = AlignmentY.Top,
+            ViewboxUnits = BrushMappingMode.Absolute,
+            Viewbox = new Rect(0, 0, dipWidth, dipHeight)
+        };
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+            context.DrawRectangle(brush, null, new Rect(0, 0, pixelWidth, pixelHeight));
+
+        var rendered = new RenderTargetBitmap(pixelWidth, pixelHeight, dpiX, dpiY, PixelFormats.Pbgra32);
+        rendered.Render(visual);
+        rendered.Freeze();
+        return rendered;
+    }
+
+    private static BitmapSource CompositeOver(BitmapSource baseImage, BitmapSource overlay)
+    {
+        var width = baseImage.PixelWidth;
+        var height = baseImage.PixelHeight;
+        var dpiX = baseImage.DpiX > 0 ? baseImage.DpiX : 96d;
+        var dpiY = baseImage.DpiY > 0 ? baseImage.DpiY : 96d;
+        var bottom = new FormatConvertedBitmap(baseImage, PixelFormats.Bgra32, null, 0);
+        var top = new FormatConvertedBitmap(overlay, PixelFormats.Pbgra32, null, 0);
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        var marks = new byte[stride * height];
+        bottom.CopyPixels(pixels, stride, 0);
+        top.CopyPixels(marks, stride, 0);
+
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var alpha = marks[i + 3];
+            if (alpha <= 0)
+            {
+                pixels[i + 3] = 255;
+                continue;
+            }
+
+            if (alpha >= 255)
+            {
+                pixels[i] = marks[i];
+                pixels[i + 1] = marks[i + 1];
+                pixels[i + 2] = marks[i + 2];
+                pixels[i + 3] = 255;
+                continue;
+            }
+
+            var inverse = 255 - alpha;
+            pixels[i] = (byte)(marks[i] + pixels[i] * inverse / 255);
+            pixels[i + 1] = (byte)(marks[i + 1] + pixels[i + 1] * inverse / 255);
+            pixels[i + 2] = (byte)(marks[i + 2] + pixels[i + 2] * inverse / 255);
+            pixels[i + 3] = 255;
+        }
+
+        var result = new WriteableBitmap(width, height, dpiX, dpiY, PixelFormats.Bgra32, null);
+        result.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+        result.Freeze();
+        return result;
+    }
+
+    private void SaveUndoPoint() => SaveUndoPointFrom(CaptureAnnotationSnapshot());
+
+    private void SaveUndoPointFrom(AnnotationSnapshot snapshot)
+    {
+        _undo.Push(snapshot);
         _redo.Clear();
     }
 
-    private void ApplySnapshot(BitmapSource snapshot)
+    private void ApplySnapshot(AnnotationSnapshot snapshot)
     {
         ClearAnnotationSelection();
-        PreviewImage.Source = snapshot;
-        var displayWidth = snapshot.PixelWidth * 96d / snapshot.DpiX;
-        var displayHeight = snapshot.PixelHeight * 96d / snapshot.DpiY;
-        PreviewImage.Width = displayWidth;
-        PreviewImage.Height = displayHeight;
-        AnnotationCanvas.Width = displayWidth;
-        AnnotationCanvas.Height = displayHeight;
-        PreviewSurface.Width = displayWidth;
-        PreviewSurface.Height = displayHeight;
         AnnotationCanvas.Strokes.Clear();
         AnnotationCanvas.Children.Clear();
         _resizeHandles.Clear();
         _previewShape = null;
-        if (_inPlaceMode)
+        _stepNumber = snapshot.StepNumber;
+
+        if (_inPlaceMode && snapshot.RegionBounds is Rect region)
         {
-            // Keep the edited region pixels — do not re-crop from the original capture
-            // (that was wiping blur/pixelate and other baked effects).
-            _regionBounds = new Rect(_regionBounds.Left, _regionBounds.Top, displayWidth, displayHeight);
-            BakeRegionIntoFullScreenshot(snapshot);
-            UpdateInPlaceLayout(refreshCrop: false);
+            _pendingRegion = null;
+            _regionBounds = region;
+            UpdateInPlaceLayout();
         }
+
+        foreach (var stroke in snapshot.Strokes)
+            AnnotationCanvas.Strokes.Add(stroke.Clone());
+        foreach (var element in snapshot.Elements)
+            AnnotationCanvas.Children.Add(CloneAnnotation(element));
+        foreach (var effect in AnnotationCanvas.Children.OfType<Rectangle>().Where(IsEffectAnnotation))
+            RefreshEffectPreview(effect);
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)
     {
         if (_undo.Count == 0)
             return;
-        _redo.Push(RenderAnnotatedImage());
+        _redo.Push(CaptureAnnotationSnapshot());
         ApplySnapshot(_undo.Pop());
     }
 
@@ -474,7 +687,7 @@ public partial class ScreenshotEditorWindow : Window
     {
         if (_redo.Count == 0)
             return;
-        _undo.Push(RenderAnnotatedImage());
+        _undo.Push(CaptureAnnotationSnapshot());
         ApplySnapshot(_redo.Pop());
     }
 
@@ -504,7 +717,7 @@ public partial class ScreenshotEditorWindow : Window
     {
         if (!_drawing)
         {
-            _beforeAction = RenderAnnotatedImage();
+            _beforeAction = CaptureAnnotationSnapshot();
             _drawing = true;
             _eraseChanged = false;
         }
@@ -520,7 +733,7 @@ public partial class ScreenshotEditorWindow : Window
 
         if (_tool is EditorTool.Pen or EditorTool.Highlight)
         {
-            _beforeAction = RenderAnnotatedImage();
+            _beforeAction = CaptureAnnotationSnapshot();
             _drawing = true;
             _start = position;
             if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
@@ -553,7 +766,7 @@ public partial class ScreenshotEditorWindow : Window
 
         if (_tool == EditorTool.Erase)
         {
-            _beforeAction = RenderAnnotatedImage();
+            _beforeAction = CaptureAnnotationSnapshot();
             _drawing = true;
             _eraseChanged = false;
             EraseAt(position);
@@ -570,7 +783,7 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         _start = position;
-        _beforeAction = RenderAnnotatedImage();
+        _beforeAction = CaptureAnnotationSnapshot();
         _drawing = true;
 
         if (_tool == EditorTool.Text)
@@ -583,25 +796,9 @@ public partial class ScreenshotEditorWindow : Window
 
         if (_tool == EditorTool.Number)
         {
-            SaveUndoPointFrom(_beforeAction);
-            var marker = new Border
-            {
-                Width = 34,
-                Height = 34,
-                CornerRadius = new CornerRadius(17),
-                Background = CreateAnnotationBrush(),
-                BorderBrush = Brushes.White,
-                BorderThickness = new Thickness(2),
-                Child = new TextBlock
-                {
-                    Text = (_stepNumber++).ToString(),
-                    Foreground = Brushes.White,
-                    FontSize = 18,
-                    FontWeight = FontWeights.Bold,
-                    TextAlignment = TextAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
+            if (_beforeAction is { } beforeNumber)
+                SaveUndoPointFrom(beforeNumber);
+            var marker = new StepMarker((_stepNumber++).ToString(), _annotationColor);
             PlaceElement(marker, _start.X - 17, _start.Y - 17);
             AnnotationCanvas.Children.Add(marker);
             _drawing = false;
@@ -993,39 +1190,47 @@ public partial class ScreenshotEditorWindow : Window
     private void EraseAt(Point point)
     {
         const double radius = 20;
-        EraseElementsAt(point, radius);
-        EraseStrokesAt(point, radius);
+        // Only the top mark. A number drawn on pixelation must not take the pixelation with it.
+        if (EraseTopElementAt(point, radius))
+            return;
+        EraseTopStrokeAt(point, radius);
     }
 
-    private void EraseElementsAt(Point point, double radius)
+    private bool EraseTopElementAt(Point point, double radius)
     {
-        var hitElements = AnnotationCanvas.Children.Cast<UIElement>()
+        var hit = AnnotationCanvas.Children.Cast<UIElement>()
             .Where(IsMovableAnnotation)
             .Where(element => HitTestAnnotation(element, point, radius))
-            .ToArray();
+            .LastOrDefault();
+        if (hit is null)
+            return false;
 
-        foreach (var element in hitElements)
-        {
-            if (element == _selectedElement)
-                ClearAnnotationSelection();
-            AnnotationCanvas.Children.Remove(element);
-            _eraseChanged = true;
-        }
+        if (hit == _selectedElement)
+            ClearAnnotationSelection();
+        AnnotationCanvas.Children.Remove(hit);
+        _eraseChanged = true;
+        return true;
     }
 
-    private void EraseStrokesAt(Point point, double radius)
+    private void EraseTopStrokeAt(Point point, double radius)
     {
         var hits = AnnotationCanvas.Strokes.HitTest(point, radius);
         if (hits.Count == 0)
             return;
 
-        foreach (var stroke in hits.ToArray())
+        Stroke? top = null;
+        foreach (var stroke in AnnotationCanvas.Strokes)
         {
-            if (ReferenceEquals(stroke, _selectedStroke))
-                ClearAnnotationSelection();
-            AnnotationCanvas.Strokes.Remove(stroke);
-            _eraseChanged = true;
+            if (hits.Contains(stroke))
+                top = stroke;
         }
+
+        if (top is null)
+            return;
+        if (ReferenceEquals(top, _selectedStroke))
+            ClearAnnotationSelection();
+        AnnotationCanvas.Strokes.Remove(top);
+        _eraseChanged = true;
     }
 
     private void BeginSelectionAt(Point position)
@@ -1057,7 +1262,7 @@ public partial class ScreenshotEditorWindow : Window
     {
         _selectionMoving = true;
         _selectionDragStart = position;
-        _beforeAction = RenderAnnotatedImage();
+        _beforeAction = CaptureAnnotationSnapshot();
         _resizeOriginGeometry = _selectedElement is not null
             ? CaptureGeometrySnapshot(_selectedElement)
             : null;
@@ -1319,7 +1524,7 @@ public partial class ScreenshotEditorWindow : Window
         _selectionDragStart = position;
         _resizeOriginBounds = bounds;
         _resizeOriginGeometry = CaptureGeometrySnapshot(_selectedElement);
-        _beforeAction = RenderAnnotatedImage();
+        _beforeAction = CaptureAnnotationSnapshot();
         AnnotationCanvas.CaptureMouse();
         return true;
     }
@@ -1735,7 +1940,7 @@ public partial class ScreenshotEditorWindow : Window
         && element != _inlineTextHost
         && element != _previewShape
         && element is not Shape { Tag: ResizeHandleTag }
-        && element is Shape or TextBlock or Border;
+        && element is Shape or TextBlock or Border or StepMarker;
 
     private UIElement? HitTestTopAnnotation(Point point)
     {
@@ -1942,10 +2147,134 @@ public partial class ScreenshotEditorWindow : Window
     private static Rect MakeRect(Point a, Point b) =>
         new(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
-    private void SaveUndoPointFrom(BitmapSource snapshot)
+    private double HostWidth()
     {
-        _undo.Push(snapshot);
-        _redo.Clear();
+        if (ActualWidth > 1)
+            return ActualWidth;
+        if (_coverPixels is { Width: > 0 } cover)
+        {
+            DisplayLayout.GetMonitorDpi(cover, out var dpiX, out _);
+            return DisplayLayout.ToDip(cover.Width, dpiX);
+        }
+
+        return SystemParameters.VirtualScreenWidth;
+    }
+
+    private double HostHeight()
+    {
+        if (ActualHeight > 1)
+            return ActualHeight;
+        if (_coverPixels is { Height: > 0 } cover)
+        {
+            DisplayLayout.GetMonitorDpi(cover, out _, out var dpiY);
+            return DisplayLayout.ToDip(cover.Height, dpiY);
+        }
+
+        return SystemParameters.VirtualScreenHeight;
+    }
+
+    private AnnotationSnapshot CaptureAnnotationSnapshot() => new()
+    {
+        Strokes = AnnotationCanvas.Strokes.Select(stroke => stroke.Clone()).ToArray(),
+        Elements = AnnotationCanvas.Children.OfType<UIElement>().Where(IsMovableAnnotation).Select(CloneAnnotation).ToArray(),
+        StepNumber = _stepNumber,
+        RegionBounds = _inPlaceMode ? _regionBounds : null
+    };
+
+    private UIElement CloneAnnotation(UIElement element)
+    {
+        var left = InkCanvas.GetLeft(element);
+        var top = InkCanvas.GetTop(element);
+        if (double.IsNaN(left)) left = 0;
+        if (double.IsNaN(top)) top = 0;
+
+        UIElement clone = element switch
+        {
+            StepMarker step => new StepMarker(step.Text, step.Color) { Width = step.Width, Height = step.Height },
+            TextBlock text => new TextBlock
+            {
+                Text = text.Text,
+                FontSize = text.FontSize,
+                FontWeight = text.FontWeight,
+                Foreground = CloneBrush(text.Foreground),
+                Background = Brushes.Transparent
+            },
+            Line line => new Line
+            {
+                X1 = line.X1,
+                Y1 = line.Y1,
+                X2 = line.X2,
+                Y2 = line.Y2,
+                Stroke = CloneBrush(line.Stroke),
+                StrokeThickness = line.StrokeThickness,
+                StrokeStartLineCap = line.StrokeStartLineCap,
+                StrokeEndLineCap = line.StrokeEndLineCap,
+                Opacity = line.Opacity
+            },
+            Path path => ClonePath(path),
+            Rectangle rectangle when GetEffectKind(rectangle) is string kind => CloneEffect(rectangle, kind),
+            Rectangle rectangle => CloneBox(new Rectangle(), rectangle),
+            Ellipse ellipse => CloneBox(new Ellipse(), ellipse),
+            _ => new Rectangle { Width = 8, Height = 8, Fill = Brushes.Transparent }
+        };
+
+        PlaceElement(clone, left, top);
+        return clone;
+    }
+
+    private static T CloneBox<T>(T clone, Shape source) where T : Shape
+    {
+        clone.Width = source.Width;
+        clone.Height = source.Height;
+        clone.Stroke = CloneBrush(source.Stroke);
+        clone.StrokeThickness = source.StrokeThickness;
+        clone.Fill = source.Fill is SolidColorBrush ? CloneBrush(source.Fill) : Brushes.Transparent;
+        return clone;
+    }
+
+    private static Rectangle CloneEffect(Rectangle source, string kind)
+    {
+        var clone = CreateEffectShape(kind == EffectBlurTag);
+        clone.Width = source.Width;
+        clone.Height = source.Height;
+        return clone;
+    }
+
+    private Path ClonePath(Path source)
+    {
+        var clone = new Path
+        {
+            Stroke = CloneBrush(source.Stroke),
+            Fill = CloneBrush(source.Fill),
+            StrokeThickness = source.StrokeThickness,
+            StrokeStartLineCap = source.StrokeStartLineCap,
+            StrokeEndLineCap = source.StrokeEndLineCap,
+            StrokeLineJoin = source.StrokeLineJoin
+        };
+        if (source.Tag is ArrowAnnotation arrow)
+        {
+            var copy = new ArrowAnnotation { Start = arrow.Start, End = arrow.End };
+            clone.Tag = copy;
+            clone.Data = BuildArrowGeometry(copy.Start, copy.End);
+        }
+        else if (source.Data is not null)
+        {
+            clone.Data = source.Data.Clone();
+        }
+
+        return clone;
+    }
+
+    private static Brush CloneBrush(Brush? brush)
+    {
+        if (brush is SolidColorBrush solid)
+        {
+            var copy = new SolidColorBrush(solid.Color);
+            copy.Freeze();
+            return copy;
+        }
+
+        return Brushes.Transparent;
     }
 
     private BitmapSource ApplyMosaicToBitmap(BitmapSource source, Rect selection, int block)
@@ -2018,6 +2347,24 @@ public partial class ScreenshotEditorWindow : Window
         return rendered;
     }
 
+    private static void CopyBitmapToClipboard(BitmapSource image)
+    {
+        // A custom PNG block makes other apps reject the paste ("format is not possible").
+        // A 24-bit picture is the format Paint, Word, and browsers accept.
+        var opaque = new FormatConvertedBitmap(image, PixelFormats.Bgr24, null, 0);
+        var encoder = new BmpBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(opaque));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        stream.Position = 0;
+
+        using var loaded = new System.Drawing.Bitmap(stream);
+        using var bitmap = loaded.Clone(
+            new System.Drawing.Rectangle(0, 0, loaded.Width, loaded.Height),
+            System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+        System.Windows.Forms.Clipboard.SetImage(bitmap);
+    }
+
     private void Copy_Click(object sender, RoutedEventArgs e) => CopyAndClose();
 
     private void CopyAndClose()
@@ -2025,8 +2372,7 @@ public partial class ScreenshotEditorWindow : Window
         CommitInlineText(save: true);
         try
         {
-            var image = RenderAnnotatedImage();
-            Clipboard.SetDataObject(new System.Windows.DataObject(System.Windows.DataFormats.Bitmap, image), true);
+            CopyBitmapToClipboard(RenderAnnotatedImage());
             WasCopied = true;
             Close();
         }
@@ -2072,21 +2418,34 @@ public partial class ScreenshotEditorWindow : Window
         if (!_inPlaceMode || _fullScreenshot is null)
             return;
 
-        var hostWidth = Math.Max(ActualWidth, SystemParameters.PrimaryScreenWidth);
-        var hostHeight = Math.Max(ActualHeight, SystemParameters.PrimaryScreenHeight);
-        _regionBounds = ClampRegionBounds(_regionBounds, hostWidth, hostHeight);
+        var hostWidth = HostWidth();
+        var hostHeight = HostHeight();
+        if (hostWidth <= 1 || hostHeight <= 1)
+            return;
 
+        EnsureRegionPixels();
+        if (_regionPixels is { } pixels && TryPhysicalToLocal(pixels, out var local))
+            _regionBounds = local;
+        else if (_regionBounds.Width > 1 && _regionBounds.Height > 1)
+            _regionBounds = ClampRegionBounds(_regionBounds, hostWidth, hostHeight);
+        else
+            // The host size is not ready yet. Do not shrink the ink surface to the
+            // 24×24 clamp minimum — that left drawing stuck in the top-left corner.
+            return;
+
+        if (_regionBounds.Width <= 1 || _regionBounds.Height <= 1)
+            return;
+
+        Canvas.SetLeft(RegionChromeShade, _regionBounds.Left - 1);
+        Canvas.SetTop(RegionChromeShade, _regionBounds.Top - 1);
+        RegionChromeShade.Width = _regionBounds.Width + 2;
+        RegionChromeShade.Height = _regionBounds.Height + 2;
         Canvas.SetLeft(RegionChrome, _regionBounds.Left);
         Canvas.SetTop(RegionChrome, _regionBounds.Top);
         RegionChrome.Width = _regionBounds.Width;
         RegionChrome.Height = _regionBounds.Height;
 
-        PreviewSurface.Width = _regionBounds.Width;
-        PreviewSurface.Height = _regionBounds.Height;
-        PreviewImage.Width = _regionBounds.Width;
-        PreviewImage.Height = _regionBounds.Height;
-        AnnotationCanvas.Width = _regionBounds.Width;
-        AnnotationCanvas.Height = _regionBounds.Height;
+        ApplyAnnotationSurfaceSize(_regionBounds.Width, _regionBounds.Height);
 
         if (refreshCrop)
             RefreshRegionCrop();
@@ -2096,46 +2455,137 @@ public partial class ScreenshotEditorWindow : Window
         RefreshInPlaceDim(hostWidth, hostHeight);
         PositionResizeHandles();
         PositionInPlaceSizeBadge();
+        PositionEditorToolbar();
     }
 
-    private void BakeRegionIntoFullScreenshot(BitmapSource regionImage)
+    /// <summary>
+    /// InkCanvas can keep a stale input area after an early tiny measure. Set the
+    /// size on the surface and force a layout pass so drawing covers the region.
+    /// </summary>
+    private void ApplyAnnotationSurfaceSize(double width, double height)
     {
-        if (_fullScreenshot is null)
+        width = Math.Max(1, width);
+        height = Math.Max(1, height);
+
+        PreviewSurface.Width = width;
+        PreviewSurface.Height = height;
+        PreviewImage.Width = width;
+        PreviewImage.Height = height;
+        AnnotationCanvas.Width = width;
+        AnnotationCanvas.Height = height;
+        AnnotationCanvas.MinWidth = width;
+        AnnotationCanvas.MinHeight = height;
+
+        PreviewSurface.InvalidateMeasure();
+        PreviewSurface.InvalidateArrange();
+        AnnotationCanvas.InvalidateMeasure();
+        AnnotationCanvas.InvalidateArrange();
+        PreviewSurface.UpdateLayout();
+        AnnotationCanvas.UpdateLayout();
+
+        // Re-apply editing mode so the ink presenter picks up the new size.
+        var mode = AnnotationCanvas.EditingMode;
+        AnnotationCanvas.EditingMode = InkCanvasEditingMode.None;
+        AnnotationCanvas.EditingMode = mode;
+    }
+
+    /// <summary>
+    /// Keep the toolbar immediately under the capture. If there is no room below,
+    /// place it just above the region so every tool stays on screen and clickable.
+    /// </summary>
+    private void PositionEditorToolbar()
+    {
+        if (EditorToolbar is null || ActualWidth < 2 || ActualHeight < 2)
             return;
 
-        var hostWidth = Math.Max(ActualWidth > 1 ? ActualWidth : SystemParameters.PrimaryScreenWidth, 1);
-        var hostHeight = Math.Max(ActualHeight > 1 ? ActualHeight : SystemParameters.PrimaryScreenHeight, 1);
-        var pixels = ToPixelRect(_regionBounds, _fullScreenshot, hostWidth, hostHeight);
-        if (pixels.Width < 1 || pixels.Height < 1)
-            return;
+        if (_inPlaceMode)
+            AttachToolbarToInPlaceCanvas();
 
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
+        var maxWidth = Math.Max(160, ActualWidth - 16);
+        EditorToolbar.MaxWidth = maxWidth;
+        EditorToolbar.UpdateLayout();
+        EditorToolbar.Measure(new Size(maxWidth, double.PositiveInfinity));
+        var barWidth = Math.Min(Math.Max(EditorToolbar.DesiredSize.Width, 1), maxWidth);
+        var barHeight = EditorToolbar.DesiredSize.Height;
+        if (barHeight < 1)
+            barHeight = Math.Max(EditorToolbar.ActualHeight, 88);
+
+        double anchorLeft;
+        double anchorTop;
+        double anchorWidth;
+        double anchorBottom;
+        double hostWidth;
+        double hostHeight;
+
+        if (_inPlaceMode && _regionBounds.Width > 1 && _regionBounds.Height > 1)
         {
-            dc.DrawImage(_fullScreenshot, new Rect(0, 0, _fullScreenshot.PixelWidth, _fullScreenshot.PixelHeight));
-            dc.DrawImage(regionImage, new Rect(pixels.X, pixels.Y, pixels.Width, pixels.Height));
+            anchorLeft = _regionBounds.Left;
+            anchorTop = _regionBounds.Top;
+            anchorWidth = _regionBounds.Width;
+            anchorBottom = _regionBounds.Bottom;
+            hostWidth = HostWidth();
+            hostHeight = HostHeight();
+        }
+        else if (CenteredHost.Visibility == Visibility.Visible &&
+                 CenteredSurfaceBorder.IsVisible &&
+                 CenteredSurfaceBorder.ActualWidth > 0 &&
+                 PresentationSource.FromVisual(CenteredSurfaceBorder) is not null)
+        {
+            var topLeft = CenteredSurfaceBorder.TranslatePoint(new Point(0, 0), this);
+            anchorLeft = topLeft.X;
+            anchorTop = topLeft.Y;
+            anchorWidth = CenteredSurfaceBorder.ActualWidth;
+            anchorBottom = topLeft.Y + CenteredSurfaceBorder.ActualHeight;
+            hostWidth = ActualWidth;
+            hostHeight = ActualHeight;
+        }
+        else
+        {
+            return;
         }
 
-        var baked = new RenderTargetBitmap(
-            _fullScreenshot.PixelWidth,
-            _fullScreenshot.PixelHeight,
-            _fullScreenshot.DpiX,
-            _fullScreenshot.DpiY,
-            PixelFormats.Pbgra32);
-        baked.Render(visual);
-        baked.Freeze();
-        _fullScreenshot = baked;
-        FullScreenImage.Source = _fullScreenshot;
+        const double gap = 10;
+        var left = anchorLeft + (anchorWidth - barWidth) / 2;
+        double top;
+        var spaceBelow = hostHeight - anchorBottom - 8;
+        var spaceAbove = anchorTop - 8;
+        if (spaceBelow >= barHeight + gap)
+            top = anchorBottom + gap;
+        else if (spaceAbove >= barHeight + gap)
+            top = anchorTop - barHeight - gap;
+        else
+            // Prefer hugging the region over jumping to the window edge.
+            top = spaceBelow >= spaceAbove
+                ? Math.Max(8, hostHeight - barHeight - 8)
+                : Math.Max(8, anchorTop - barHeight - gap);
+
+        left = Math.Clamp(left, 8, Math.Max(8, hostWidth - barWidth - 8));
+        top = Math.Clamp(top, 8, Math.Max(8, hostHeight - barHeight - 8));
+
+        if (ReferenceEquals(EditorToolbar.Parent, InPlaceCanvas))
+        {
+            Canvas.SetLeft(EditorToolbar, left);
+            Canvas.SetTop(EditorToolbar, top);
+            EditorToolbar.Margin = new Thickness(0);
+        }
+        else
+        {
+            EditorToolbar.Margin = new Thickness(left, top, 0, 0);
+        }
     }
 
     private void UpdateInPlaceSizeBadgeText()
     {
+        if (_regionPixels is { } region)
+        {
+            InPlaceSizeText.Text = $"{region.Width} × {region.Height}";
+            return;
+        }
+
         if (_fullScreenshot is null)
             return;
 
-        var hostWidth = Math.Max(ActualWidth > 1 ? ActualWidth : SystemParameters.PrimaryScreenWidth, 1);
-        var hostHeight = Math.Max(ActualHeight > 1 ? ActualHeight : SystemParameters.PrimaryScreenHeight, 1);
-        var pixels = ToPixelRect(_regionBounds, _fullScreenshot, hostWidth, hostHeight);
+        var pixels = ToPixelRect(_regionBounds, _fullScreenshot, HostWidth(), HostHeight());
         InPlaceSizeText.Text = $"{pixels.Width} × {pixels.Height}";
     }
 
@@ -2144,8 +2594,26 @@ public partial class ScreenshotEditorWindow : Window
         if (_fullScreenshot is null)
             return;
 
-        var pixels = ToPixelRect(_regionBounds, _fullScreenshot, ActualWidth > 1 ? ActualWidth : SystemParameters.PrimaryScreenWidth,
-            ActualHeight > 1 ? ActualHeight : SystemParameters.PrimaryScreenHeight);
+        Int32Rect pixels;
+        if (_regionPixels is { } region && _coverPixels is { } cover)
+        {
+            var scaleX = _fullScreenshot.PixelWidth / (double)Math.Max(1, cover.Width);
+            var scaleY = _fullScreenshot.PixelHeight / (double)Math.Max(1, cover.Height);
+            var x = (int)Math.Round((region.Left - cover.Left) * scaleX);
+            var y = (int)Math.Round((region.Top - cover.Top) * scaleY);
+            var width = (int)Math.Round(region.Width * scaleX);
+            var height = (int)Math.Round(region.Height * scaleY);
+            x = Math.Clamp(x, 0, Math.Max(0, _fullScreenshot.PixelWidth - 1));
+            y = Math.Clamp(y, 0, Math.Max(0, _fullScreenshot.PixelHeight - 1));
+            width = Math.Clamp(width, 1, _fullScreenshot.PixelWidth - x);
+            height = Math.Clamp(height, 1, _fullScreenshot.PixelHeight - y);
+            pixels = new Int32Rect(x, y, width, height);
+        }
+        else
+        {
+            pixels = ToPixelRect(_regionBounds, _fullScreenshot, HostWidth(), HostHeight());
+        }
+
         if (pixels.Width < 1 || pixels.Height < 1)
             return;
 
@@ -2153,6 +2621,53 @@ public partial class ScreenshotEditorWindow : Window
         cropped.Freeze();
         PreviewImage.Source = cropped;
         InPlaceSizeText.Text = $"{pixels.Width} × {pixels.Height}";
+    }
+
+    private void EnsureRegionPixels()
+    {
+        if (_regionPixels is not null || _pendingRegion is not { } fractions || _coverPixels is not { } cover)
+            return;
+        if (ActualWidth <= 1 || ActualHeight <= 1 || PresentationSource.FromVisual(this) is null)
+            return;
+
+        _pendingRegion = null;
+        _regionPixels = new DrawingRectangle(
+            cover.Left + (int)Math.Round(fractions.Left * cover.Width),
+            cover.Top + (int)Math.Round(fractions.Top * cover.Height),
+            Math.Max(1, (int)Math.Round(fractions.Width * cover.Width)),
+            Math.Max(1, (int)Math.Round(fractions.Height * cover.Height)));
+    }
+
+    private bool TryPhysicalToLocal(DrawingRectangle pixels, out Rect local)
+    {
+        local = Rect.Empty;
+        if (PresentationSource.FromVisual(InPlaceCanvas) is null)
+            return false;
+
+        var topLeft = InPlaceCanvas.PointFromScreen(new Point(pixels.Left, pixels.Top));
+        var bottomRight = InPlaceCanvas.PointFromScreen(new Point(pixels.Right, pixels.Bottom));
+        local = new Rect(topLeft, bottomRight);
+        return local.Width > 1 && local.Height > 1;
+    }
+
+    private DrawingRectangle LocalToPhysical(Rect local)
+    {
+        var cover = _coverPixels ?? DrawingRectangle.Empty;
+        var topLeft = InPlaceCanvas.PointToScreen(new Point(local.Left, local.Top));
+        var bottomRight = InPlaceCanvas.PointToScreen(new Point(local.Right, local.Bottom));
+        var left = (int)Math.Round(Math.Min(topLeft.X, bottomRight.X));
+        var top = (int)Math.Round(Math.Min(topLeft.Y, bottomRight.Y));
+        var right = (int)Math.Round(Math.Max(topLeft.X, bottomRight.X));
+        var bottom = (int)Math.Round(Math.Max(topLeft.Y, bottomRight.Y));
+        if (cover.Width > 0 && cover.Height > 0)
+        {
+            left = Math.Clamp(left, cover.Left, Math.Max(cover.Left, cover.Right - 1));
+            top = Math.Clamp(top, cover.Top, Math.Max(cover.Top, cover.Bottom - 1));
+            right = Math.Clamp(right, left + 1, cover.Right);
+            bottom = Math.Clamp(bottom, top + 1, cover.Bottom);
+        }
+
+        return DrawingRectangle.FromLTRB(left, top, right, bottom);
     }
 
     private void RefreshInPlaceDim(double width, double height)
@@ -2258,13 +2773,17 @@ public partial class ScreenshotEditorWindow : Window
                 top = bottom - minSize;
         }
 
-        var hostWidth = Math.Max(ActualWidth, SystemParameters.PrimaryScreenWidth);
-        var hostHeight = Math.Max(ActualHeight, SystemParameters.PrimaryScreenHeight);
-        _regionBounds = ClampRegionBounds(new Rect(left, top, right - left, bottom - top), hostWidth, hostHeight);
+        var hostWidth = HostWidth();
+        var hostHeight = HostHeight();
 
-        // Resizing replaces the crop; clear annotations so coordinates stay coherent.
+        // Snapshot the previous region before the bounds change, so undo restores that crop.
         if (AnnotationCanvas.Strokes.Count > 0 || AnnotationCanvas.Children.Count > 0)
             SaveUndoPoint();
+        _regionBounds = ClampRegionBounds(new Rect(left, top, right - left, bottom - top), hostWidth, hostHeight);
+        if (PresentationSource.FromVisual(InPlaceCanvas) is not null)
+            _regionPixels = LocalToPhysical(_regionBounds);
+
+        // Resizing replaces the crop; clear annotations so coordinates stay coherent.
         AnnotationCanvas.Strokes.Clear();
         AnnotationCanvas.Children.Clear();
         ClearAnnotationSelection();

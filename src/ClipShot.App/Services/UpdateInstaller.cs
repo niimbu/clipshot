@@ -8,7 +8,7 @@ internal static class UpdateInstaller
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(3) };
 
-    public static async Task DownloadAndRestartAsync(
+    public static async Task DownloadAndInstallAsync(
         Uri downloadUri,
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default)

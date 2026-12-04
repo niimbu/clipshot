@@ -8,23 +8,17 @@ $installDir = Join-Path $env:LOCALAPPDATA "Programs\ClipShot"
 $shortcutPath = Join-Path ([Environment]::GetFolderPath("Programs")) "ClipShot.lnk"
 $apiUrl = "https://api.github.com/repos/$repo/releases/latest"
 $exePath = Join-Path $installDir "ClipShot.exe"
+$uninstallScript = Join-Path $installDir "uninstall.ps1"
+$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipShot"
 
 function Stop-ClipShotProcesses {
     $running = @(Get-Process -Name "ClipShot" -ErrorAction SilentlyContinue)
     if ($running.Count -eq 0) { return }
 
-    Write-Host "ClipShot is running — closing it so the install can update the file..." -ForegroundColor Yellow
-    foreach ($proc in $running) {
-        try { $proc.CloseMainWindow() | Out-Null } catch {}
-    }
-
-    Start-Sleep -Milliseconds 800
-    $stillRunning = @(Get-Process -Name "ClipShot" -ErrorAction SilentlyContinue)
-    if ($stillRunning.Count -gt 0) {
-        Write-Host "Force-stopping ClipShot..." -ForegroundColor Yellow
-        $stillRunning | Stop-Process -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 500
-    }
+    # Closing the window only hides ClipShot to the tray, so force-stop the process.
+    Write-Host "ClipShot is running — stopping it so the install can update the file..." -ForegroundColor Yellow
+    $running | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
 
     $deadline = (Get-Date).AddSeconds(10)
     while ((Get-Date) -lt $deadline) {
@@ -32,7 +26,7 @@ function Stop-ClipShotProcesses {
         Start-Sleep -Milliseconds 250
     }
 
-    throw "ClipShot is still running and locking $exePath. Close it from the system tray (right-click → Exit), then run the installer again."
+    throw "ClipShot is still running and locking $exePath. Open Task Manager, end ClipShot, then run the installer again."
 }
 
 Write-Host "Finding the latest ClipShot release..." -ForegroundColor Cyan
@@ -46,6 +40,8 @@ $asset = $release.assets | Where-Object { $_.name -eq "ClipShot.exe" } | Select-
 if (-not $asset) {
     throw "The latest release does not contain ClipShot.exe yet. Please check https://github.com/$repo/releases"
 }
+
+$version = ($release.tag_name -replace '^v', '')
 
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 Stop-ClipShotProcesses
@@ -81,9 +77,39 @@ $shortcut.WorkingDirectory = $installDir
 $shortcut.Description = "Capture and share screenshots with ClipShot"
 $shortcut.Save()
 
+@'
+# ClipShot uninstaller
+$ErrorActionPreference = "Stop"
+$installDir = Join-Path $env:LOCALAPPDATA "Programs\ClipShot"
+$shortcutPath = Join-Path ([Environment]::GetFolderPath("Programs")) "ClipShot.lnk"
+$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipShot"
+$runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+Get-Process -Name "ClipShot" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 400
+if (Test-Path $shortcutPath) { Remove-Item -LiteralPath $shortcutPath -Force -ErrorAction SilentlyContinue }
+if (Test-Path $runKey) { Remove-ItemProperty -LiteralPath $runKey -Name "ClipShot" -ErrorAction SilentlyContinue }
+if (Test-Path $uninstallKey) { Remove-Item -LiteralPath $uninstallKey -Recurse -Force -ErrorAction SilentlyContinue }
+if (Test-Path $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue }
+'@ | Set-Content -LiteralPath $uninstallScript -Encoding UTF8
+
+New-Item -Path $uninstallKey -Force | Out-Null
+Set-ItemProperty -LiteralPath $uninstallKey -Name "DisplayName" -Value "ClipShot"
+Set-ItemProperty -LiteralPath $uninstallKey -Name "DisplayVersion" -Value $version
+Set-ItemProperty -LiteralPath $uninstallKey -Name "Publisher" -Value "niimbu"
+Set-ItemProperty -LiteralPath $uninstallKey -Name "InstallLocation" -Value $installDir
+Set-ItemProperty -LiteralPath $uninstallKey -Name "DisplayIcon" -Value $exePath
+Set-ItemProperty -LiteralPath $uninstallKey -Name "UninstallString" -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$uninstallScript`""
+Set-ItemProperty -LiteralPath $uninstallKey -Name "QuietUninstallString" -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$uninstallScript`""
+Set-ItemProperty -LiteralPath $uninstallKey -Name "NoModify" -Value 1 -Type DWord
+Set-ItemProperty -LiteralPath $uninstallKey -Name "NoRepair" -Value 1 -Type DWord
+
 Write-Host ""
 Write-Host "ClipShot $($release.tag_name) was installed successfully." -ForegroundColor Green
-Write-Host "You can launch it from the Start Menu or run: $exePath"
+Write-Host "Installed to: $exePath"
+Write-Host "It also appears under Settings → Apps as ClipShot."
+Write-Host ""
+Write-Host "Starting ClipShot..." -ForegroundColor Cyan
+Start-Process -FilePath $exePath
 Write-Host ""
 Write-Host "If Windows shows 'Windows protected your PC':" -ForegroundColor Yellow
 Write-Host "  1. Click More info"

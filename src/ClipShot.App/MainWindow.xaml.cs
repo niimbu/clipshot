@@ -36,6 +36,11 @@ public partial class MainWindow : Window
     private bool _updateDialogOpen;
     private TrayBalloonKind _activeBalloon = TrayBalloonKind.None;
     private Forms.ToolStripMenuItem? _trayUpdateMenuItem;
+    private DispatcherTimer? _shellWait;
+    private DispatcherTimer? _hotkeyRetry;
+    private int _hotkeyAttempts;
+    private bool _openedFromTray;
+    private readonly int _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
     private enum TrayBalloonKind
     {
@@ -64,10 +69,6 @@ public partial class MainWindow : Window
             CheckForUpdatesButton.Visibility = Visibility.Collapsed;
             UpdateNoticePanel.Visibility = Visibility.Collapsed;
         }
-        InitializeTrayIcon();
-        if (App.StartMinimizedToTray)
-            PrepareQuietTrayStart();
-        SourceInitialized += MainWindow_SourceInitialized;
         Closing += MainWindow_Closing;
         Loaded += MainWindow_Loaded;
         _updateCheckTimer.Tick += async (_, _) => await CheckForUpdatesAsync();
@@ -76,6 +77,8 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _updateCheckTimer.Stop();
+            _shellWait?.Stop();
+            _hotkeyRetry?.Stop();
             _hotkeyManager?.Dispose();
             if (_trayIcon is not null)
             {
@@ -86,16 +89,125 @@ public partial class MainWindow : Window
         };
     }
 
-    private void PrepareQuietTrayStart()
+    /// <summary>
+    /// Start menu and normal launches show the window right away.
+    /// </summary>
+    internal void StartNormally()
     {
-        // Avoid a visible flash when Windows launches ClipShot at sign-in.
-        ShowInTaskbar = false;
-        ShowActivated = false;
-        WindowState = WindowState.Minimized;
-        Visibility = Visibility.Hidden;
-        _trayNoticeShown = true;
-        StatusText.Text = "ClipShot is running in the system tray";
+        StartupLog.Write("StartNormally");
+        FinishStartup(showWindow: true);
     }
+
+    /// <summary>
+    /// Sign-in starts this process before the desktop exists. Shortcuts and the
+    /// tray icon do nothing until Explorer is up, so wait for it, then stay hidden.
+    /// </summary>
+    internal void StartWhenShellIsReady()
+    {
+        StartupLog.Write("StartWhenShellIsReady");
+        if (NativeMethods.IsShellReady())
+        {
+            FinishStartup(showWindow: false);
+            return;
+        }
+
+        _shellWait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        var attempts = 0;
+        _shellWait.Tick += (_, _) =>
+        {
+            attempts++;
+            if (!NativeMethods.IsShellReady() && attempts < 75)
+                return;
+
+            _shellWait.Stop();
+            FinishStartup(showWindow: false);
+        };
+        _shellWait.Start();
+    }
+
+    private void FinishStartup(bool showWindow)
+    {
+        StartupLog.Write(showWindow ? "FinishStartup show" : "FinishStartup tray");
+        if (!showWindow)
+        {
+            // Set this before the window handle exists. Changing it later makes WPF show the window.
+            ShowActivated = false;
+            ShowInTaskbar = false;
+            Visibility = Visibility.Hidden;
+            _trayNoticeShown = true;
+            StatusText.Text = "ClipShot is running in the system tray";
+        }
+        else
+        {
+            Show();
+        }
+
+        try
+        {
+            EnsureMessageHook();
+            InitializeTrayIcon();
+            EnsureHotkeys();
+            StartupLog.Write("Tray and shortcuts ready");
+        }
+        catch (Exception ex)
+        {
+            StartupLog.WriteException("FinishStartup", ex);
+            StatusText.Text = "ClipShot opened, but the tray or shortcuts need attention";
+            MessageBox.Show(
+                $"ClipShot opened, but something blocked the tray icon or shortcuts.\n\n{ex.Message}",
+                "ClipShot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
+        _ = CheckForUpdatesAsync();
+    }
+
+    private void EnsureMessageHook()
+    {
+        if (_source is not null)
+            return;
+
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+            handle = new WindowInteropHelper(this).EnsureHandle();
+        _source = HwndSource.FromHwnd(handle);
+        _source?.AddHook(WindowMessageHook);
+    }
+
+    private void EnsureHotkeys()
+    {
+        EnsureMessageHook();
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+            handle = new WindowInteropHelper(this).EnsureHandle();
+
+        _hotkeyManager?.Dispose();
+        _hotkeyManager = new GlobalHotkeyManager(handle);
+        if (_hotkeyManager.TryRegister(_activeSettings.AsHotkeys(), out var error) && error is null)
+        {
+            _hotkeyRetry?.Stop();
+            _hotkeyRetry = null;
+            if (StatusText.Text.StartsWith("Shortcut registration failed", StringComparison.Ordinal))
+                StatusText.Text = IsVisible ? "Ready" : "ClipShot is running in the system tray";
+            return;
+        }
+
+        StatusText.Text = $"Shortcut registration failed: {error}";
+        if (_hotkeyAttempts >= 40)
+        {
+            _hotkeyRetry?.Stop();
+            return;
+        }
+
+        _hotkeyAttempts++;
+        _hotkeyRetry ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _hotkeyRetry.Tick -= HotkeyRetryTick;
+        _hotkeyRetry.Tick += HotkeyRetryTick;
+        _hotkeyRetry.Start();
+    }
+
+    private void HotkeyRetryTick(object? sender, EventArgs e) => EnsureHotkeys();
 
     private void InitializeTrayIcon()
     {
@@ -119,6 +231,12 @@ public partial class MainWindow : Window
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.BeginInvoke(ExitApplication));
         _trayIcon.ContextMenuStrip = menu;
+        // One left click should open the window. Right click still shows the menu.
+        _trayIcon.MouseClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left)
+                Dispatcher.BeginInvoke(RestoreFromTray);
+        };
         _trayIcon.DoubleClick += (_, _) => Dispatcher.BeginInvoke(RestoreFromTray);
         _trayIcon.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(OnTrayBalloonTipClicked);
     }
@@ -176,13 +294,43 @@ public partial class MainWindow : Window
         }
     }
 
+    internal void ListenForShowRequests(EventWaitHandle request)
+    {
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                while (request.WaitOne())
+                    Dispatcher.BeginInvoke(RestoreFromTray);
+            }
+            catch (ObjectDisposedException)
+            {
+                // The event is released when the process exits.
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "ClipShot.Show"
+        };
+        thread.Start();
+    }
+
     private void RestoreFromTray()
     {
+        _openedFromTray = true;
+        _hotkeyAttempts = 0;
+        EnsureMessageHook();
+        EnsureHotkeys();
         ShowInTaskbar = true;
+        ShowActivated = true;
+        Visibility = Visibility.Visible;
         Show();
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
         Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
         _ = CheckForUpdatesAsync();
     }
 
@@ -197,13 +345,12 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        if (App.StartMinimizedToTray)
+        // The first show after a sign-in launch is the user opening the tray.
+        // Hide only the automatic one, or that click would close the window again.
+        if (App.StartMinimizedToTray && !_openedFromTray)
         {
-            // Ensure we stay tray-only even if WPF briefly activated the window.
             ShowInTaskbar = false;
             Hide();
-            if (WindowState == WindowState.Minimized)
-                WindowState = WindowState.Normal;
             StatusText.Text = "ClipShot is running in the system tray";
         }
 
@@ -361,36 +508,48 @@ public partial class MainWindow : Window
         }
     }
 
-    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
-    {
-        var handle = new WindowInteropHelper(this).Handle;
-        _source = HwndSource.FromHwnd(handle);
-        _source?.AddHook(WindowMessageHook);
-        _hotkeyManager = new GlobalHotkeyManager(handle);
-
-        if (!_hotkeyManager.TryRegister(_activeSettings.AsHotkeys(), out var error))
-            StatusText.Text = $"Shortcut registration failed: {error}";
-        else
-            StatusText.Text = error is null ? "Ready" : error;
-    }
-
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (message != NativeMethods.WmHotkey)
-            return IntPtr.Zero;
-
-        handled = true;
-        switch (wParam.ToInt32())
+        if (message == NativeMethods.WmHotkey)
         {
-            case 1:
-                CaptureRegion(IsVisible);
-                break;
-            case 2:
-                CaptureScreenFromHotkey();
-                break;
+            handled = true;
+            switch (wParam.ToInt32())
+            {
+                case 1:
+                    CaptureRegion(IsVisible);
+                    break;
+                case 2:
+                    CaptureScreenFromHotkey();
+                    break;
+            }
+
+            return IntPtr.Zero;
+        }
+
+        if (_taskbarCreated != 0 && message == _taskbarCreated)
+        {
+            handled = true;
+            RecreateTrayIcon();
+            _hotkeyAttempts = 0;
+            EnsureHotkeys();
         }
 
         return IntPtr.Zero;
+    }
+
+    private void RecreateTrayIcon()
+    {
+        if (_trayIcon is null)
+            return;
+
+        var showUpdate = _trayUpdateMenuItem?.Visible == true;
+        var version = _latestRelease?.Version;
+        _trayIcon.Visible = false;
+        _trayIcon.Dispose();
+        _trayIcon = null;
+        InitializeTrayIcon();
+        if (showUpdate)
+            SetTrayUpdateMenuVisible(true, version);
     }
 
     private static string FormatVersion(Version version) =>
@@ -404,8 +563,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            var bitmap = _captureService.CapturePrimaryScreen();
-            OpenScreenshotEditor(bitmap);
+            var desktop = _captureService.CaptureDesktop();
+            OpenScreenshotEditor(desktop.Image, desktop.Bounds);
         }
         catch (Exception ex)
         {
@@ -424,8 +583,8 @@ public partial class MainWindow : Window
         var keepPreviousAppFocused = false;
         try
         {
-            var bitmap = _captureService.CapturePrimaryScreen();
-            keepPreviousAppFocused = OpenScreenshotEditor(bitmap);
+            var desktop = _captureService.CaptureDesktop();
+            keepPreviousAppFocused = OpenScreenshotEditor(desktop.Image, desktop.Bounds);
         }
         catch (Exception ex)
         {
@@ -442,15 +601,15 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool OpenScreenshotEditor(BitmapSource bitmap) =>
-        OpenScreenshotEditor(bitmap, fullScreenshot: null, regionBounds: null, dimOpacity: _activeSettings.RegionDimOpacity);
+    private bool OpenScreenshotEditor(BitmapSource bitmap, System.Drawing.Rectangle? cover = null) =>
+        ShowEditor(new ScreenshotEditorWindow(bitmap, cover), bitmap);
 
     /// <returns>True when the user copied or saved — callers should not steal focus back.</returns>
-    private bool OpenScreenshotEditor(BitmapSource bitmap, BitmapSource? fullScreenshot, Rect? regionBounds, double dimOpacity)
+    private bool OpenScreenshotEditor(BitmapSource bitmap, BitmapSource fullScreenshot, NormalizedRect fractions, double dimOpacity, System.Drawing.Rectangle cover) =>
+        ShowEditor(new ScreenshotEditorWindow(bitmap, fullScreenshot, fractions, dimOpacity, cover), bitmap);
+
+    private bool ShowEditor(ScreenshotEditorWindow editor, BitmapSource bitmap)
     {
-        var editor = fullScreenshot is not null && regionBounds is { Width: > 0, Height: > 0 } bounds
-            ? new ScreenshotEditorWindow(bitmap, fullScreenshot, bounds, dimOpacity)
-            : new ScreenshotEditorWindow(bitmap);
         editor.ShowDialog();
         StatusText.Text = editor.WasCopied
             ? $"Copied screenshot  ·  {bitmap.PixelWidth} × {bitmap.PixelHeight}"
@@ -464,7 +623,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var bitmap = _captureService.CapturePrimaryScreen();
+            var bitmap = _captureService.CaptureDesktop().Image;
             var dialog = new SaveFileDialog
             {
                 Title = "Save screenshot",
@@ -506,11 +665,14 @@ public partial class MainWindow : Window
         var keepPreviousAppFocused = false;
         try
         {
-            var screenshot = _captureService.CapturePrimaryScreen();
-            var selector = new RegionSelectionWindow(screenshot, _activeSettings.RegionDimOpacity);
-            var selected = selector.ShowDialog();
-            if (selected == true && selector.SelectedImage is { } region)
-                keepPreviousAppFocused = OpenScreenshotEditor(region, selector.FullScreenshot, selector.SelectionBounds, _activeSettings.RegionDimOpacity);
+            var desktop = _captureService.CaptureDesktop();
+            var session = new RegionCaptureSession(desktop, _activeSettings.RegionDimOpacity);
+            if (session.TrySelect(out var pick) && pick is not null)
+            {
+                keepPreviousAppFocused = pick.InPlace && pick.Background is not null
+                    ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
+                    : OpenScreenshotEditor(pick.Image, pick.Cover);
+            }
             else
                 StatusText.Text = "Region capture cancelled";
         }

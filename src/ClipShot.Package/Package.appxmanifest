@@ -13,7 +13,7 @@
   <Identity
     Name="ClipShot.niimbu"
     Publisher="CN=ClipShot Temporary Packaging"
-    Version="1.0.15.0" />
+    Version="1.0.35.0" />
 
   <Properties>
     <DisplayName>ClipShot</DisplayName>

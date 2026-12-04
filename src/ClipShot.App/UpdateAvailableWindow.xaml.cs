@@ -59,7 +59,7 @@ public partial class UpdateAvailableWindow : Window
         _isUpdating = true;
         _downloadCts = new CancellationTokenSource();
         SetBusyState(true, "Downloading…");
-        StatusText.Text = "Downloading the update. ClipShot will restart when it is ready.";
+        StatusText.Text = "Downloading the update. ClipShot will restart when it is installed.";
 
         var progress = new Progress<double>(value =>
         {
@@ -79,11 +79,12 @@ public partial class UpdateAvailableWindow : Window
 
         try
         {
-            await UpdateInstaller.DownloadAndRestartAsync(_release.ExecutableUrl, progress, _downloadCts.Token);
+            await UpdateInstaller.DownloadAndInstallAsync(_release.ExecutableUrl, progress, _downloadCts.Token);
             BusyLabel.Text = "Restarting…";
-            StatusText.Text = "Update ready. ClipShot is restarting.";
+            StatusText.Text = "Update installed. ClipShot is restarting.";
             await Task.Delay(400);
-            System.Windows.Application.Current.Shutdown();
+            // Exit so the update script can replace this exe and start the new one.
+            Environment.Exit(0);
         }
         catch (OperationCanceledException)
         {
