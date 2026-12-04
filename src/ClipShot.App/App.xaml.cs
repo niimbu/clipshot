@@ -4,6 +4,8 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using ClipShot.Services;
+using Windows.ApplicationModel;
+using Windows.ApplicationModel.Activation;
 using MessageBox = System.Windows.MessageBox;
 
 namespace ClipShot;
@@ -28,7 +30,7 @@ public partial class App : System.Windows.Application
 
         // MainWindow is created below. App.xaml must not set StartupUri.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        StartMinimizedToTray = e.Args.Any(IsAutostartArgument);
+        StartMinimizedToTray = e.Args.Any(IsAutostartArgument) || WasStartedByStartupTask();
         StartupLog.Write(StartMinimizedToTray ? "Mode: tray autostart" : "Mode: normal window");
 
         if (!TryClaimInstance(out var created))
@@ -154,6 +156,22 @@ public partial class App : System.Windows.Application
         catch (WaitHandleCannotBeOpenedException)
         {
             // An older build is running and does not listen for this signal.
+        }
+    }
+
+    private static bool WasStartedByStartupTask()
+    {
+        if (!PackageEnvironment.IsPackaged)
+            return false;
+
+        try
+        {
+            var args = AppInstance.GetActivatedEventArgs();
+            return args?.Kind == ActivationKind.StartupTask;
+        }
+        catch
+        {
+            return false;
         }
     }
 
