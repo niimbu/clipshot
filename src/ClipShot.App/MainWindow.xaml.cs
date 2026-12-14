@@ -776,10 +776,6 @@ public partial class MainWindow : Window
             RegionHotkeyHint.Text = region;
         if (ScreenHotkeyHint is not null)
             ScreenHotkeyHint.Text = screen;
-        if (GuideRegionHotkey is not null)
-            GuideRegionHotkey.Text = region;
-        if (GuideScreenHotkey is not null)
-            GuideScreenHotkey.Text = screen;
     }
 
     private void StarOnGitHub_Click(object sender, RoutedEventArgs e)

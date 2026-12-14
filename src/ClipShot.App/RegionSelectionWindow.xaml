@@ -28,28 +28,28 @@
                 MouseRightButtonDown="SelectionCanvas_MouseRightButtonDown">
             <Border x:Name="SelectionShade"
                     Visibility="Collapsed"
-                    BorderBrush="#16181D"
+                    BorderBrush="#14181F"
                     BorderThickness="1"
                     CornerRadius="3"
                     Background="Transparent"
                     IsHitTestVisible="False"/>
             <Border x:Name="SelectionRect"
                     Visibility="Collapsed"
-                    BorderBrush="White"
-                    BorderThickness="1.5"
+                    BorderBrush="#00AA4F"
+                    BorderThickness="2"
                     CornerRadius="2"
-                    Background="#18FFFFFF"
+                    Background="#1400AA4F"
                     IsHitTestVisible="False">
                 <Border.Effect>
-                    <DropShadowEffect Color="Black" BlurRadius="3" ShadowDepth="0" Opacity="0.55"/>
+                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.45"/>
                 </Border.Effect>
             </Border>
             <Border x:Name="SizeBadge"
                     Visibility="Collapsed"
-                    Background="#F216181D"
-                    BorderBrush="#33FFFFFF"
+                    Background="#F214181F"
+                    BorderBrush="#2AFFFFFF"
                     BorderThickness="1"
-                    CornerRadius="7"
+                    CornerRadius="8"
                     Padding="8,4"
                     IsHitTestVisible="False">
                 <TextBlock x:Name="SizeText" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
@@ -58,16 +58,16 @@
         <Border x:Name="HintBorder"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Top"
-                Margin="0,28,0,0"
-                Background="#F216181D"
-                BorderBrush="#33FFFFFF"
+                Margin="0,24,0,0"
+                Background="#E814181F"
+                BorderBrush="#2AFFFFFF"
                 BorderThickness="1"
                 CornerRadius="999"
-                Padding="16,8"
+                Padding="14,7"
                 IsHitTestVisible="False">
-            <TextBlock Text="Drag to select    ·    Shift for square    ·    Esc cancels"
-                       Foreground="White"
-                       FontSize="13"/>
+            <TextBlock Text="Drag to select  ·  Shift for square  ·  Esc cancels"
+                       Foreground="#F2F4F7"
+                       FontSize="12.5"/>
         </Border>
     </Grid>
 </Window>
