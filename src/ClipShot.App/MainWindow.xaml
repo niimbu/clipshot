@@ -143,17 +143,20 @@
                             Style="{StaticResource SecondaryButton}"
                             HorizontalContentAlignment="Stretch"
                             AutomationProperties.Name="Capture screen">
-                        <DockPanel LastChildFill="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Capture screen" VerticalAlignment="Center" TextWrapping="NoWrap"/>
                             <TextBlock x:Name="ScreenHotkeyHint"
-                                       DockPanel.Dock="Right"
+                                       Grid.Column="1"
                                        Opacity="0.62"
                                        FontWeight="Normal"
                                        VerticalAlignment="Center"
-                                       Margin="12,0,0,0"
-                                       MaxWidth="120"
-                                       TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="Capture screen" VerticalAlignment="Center"/>
-                        </DockPanel>
+                                       Margin="10,0,0,0"
+                                       FontSize="12"/>
+                        </Grid>
                     </Button>
                 </StackPanel>
             </Grid>
