@@ -11,11 +11,22 @@
 - CI builds and GitHub Releases (self-contained Windows x64)
 - Capture every connected display, including region selection on a secondary monitor
 - MSIX packaging project for Microsoft Store submission
+- Capture-first hub redesign (v1.0.36)
 
 ## Next
 
 - Recent captures and output folder setting
 - Pin screenshot above other windows
+- Capture delay timer (menus and hover UI)
+- Window / active-app capture
 - Accessibility polish
 - Optional Authenticode-signed GitHub Releases (SignPath OSS)
 - First Microsoft Store listing (Partner Center submission)
+
+## Later
+
+- Scrolling / long-page capture
+- OCR / copy text from a region
+- Color picker on the capture
+- JPG and other export options
+- History tray with re-edit / re-copy
