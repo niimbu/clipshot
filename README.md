@@ -1,14 +1,15 @@
 <p align="center">
-  <img src="docs/images/clipshot-logo.png" alt="ClipShot logo" width="72" height="72">
+  <img src="docs/images/clipshot-logo.png" alt="ClipShot logo" width="80" height="80">
 </p>
 
 <p align="center">
-  <b>A free, open-source screenshot tool for Windows.</b><br>
-  Press a key, drag a region or grab every display, mark it up, then copy it or save a PNG.
+  <b>Press a key. Capture. Annotate. Copy.</b><br>
+  A free, open-source screenshot tool for Windows — region or every display,<br>
+  mark it up in place, then copy with <kbd>Space</kbd> or save a PNG.
 </p>
 
 <p align="center">
-  <a href="https://github.com/niimbu/clipshot/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/niimbu/clipshot/releases/latest"><b>Download latest</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#use-it">Use it</a> ·
   <a href="#features">Features</a> ·
@@ -25,19 +26,21 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-16181D" alt="MIT license"></a>
 </p>
 
+<p align="center"><sub>Get ClipShot only from this repository’s <a href="https://github.com/niimbu/clipshot/releases/latest">Releases</a>. Each release includes <code>SHA256SUMS.txt</code>.</sub></p>
+
 <table>
   <tr>
-    <td width="33%" valign="top">
-      <b>Region or full screen</b><br>
-      <kbd>PrtScn</kbd> starts a region on any display. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> captures every display. Both shortcuts can be changed in the main window.
+    <td width="33%" valign="top" align="center">
+      <b>Hotkey → capture</b><br>
+      <sub>Global shortcuts from the tray. Region on any display, or every screen at once.</sub>
     </td>
-    <td width="33%" valign="top">
+    <td width="33%" valign="top" align="center">
       <b>Annotate before you share</b><br>
-      Pen, highlighter, arrows, shapes, text, and numbered steps. Blur or pixelate a region, then copy with <kbd>Space</kbd> or save a PNG.
+      <sub>Pen, arrows, shapes, text, numbered steps, blur, and pixelate — then <kbd>Space</kbd> to copy.</sub>
     </td>
-    <td width="33%" valign="top">
-      <b>Screenshots stay on this PC</b><br>
-      Nothing is uploaded. ClipShot works offline. GitHub installs contact GitHub only for updates; Store installs update through the Store.
+    <td width="33%" valign="top" align="center">
+      <b>Stays on this PC</b><br>
+      <sub>No account, no ads, no telemetry. Offline by default; GitHub only for updates.</sub>
     </td>
   </tr>
 </table>
@@ -45,13 +48,18 @@
 ## See it
 
 <p align="center">
-  <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot main window with region and full-screen capture" width="560"><br>
-  <sub>Open ClipShot, capture a region or every display, then annotate.</sub>
+  <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot main window — capture-first hub" width="560"><br>
+  <sub>Capture-first hub. Shortcuts and options live under Settings.</sub>
 </p>
 
 <p align="center">
   <img src="docs/images/clipshot-annotate.jpg" alt="ClipShot annotation editor with arrows, highlights, blur, and numbered steps" width="820"><br>
-  <sub>The editor opens on the capture. <kbd>Space</kbd> copies it and closes. Save writes a PNG.</sub>
+  <sub>The editor opens on the capture. <kbd>Space</kbd> copies and closes. Save writes a PNG.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/clipshot-settings-redesign.png" alt="ClipShot settings expander with shortcuts and region dim" width="560"><br>
+  <sub>Change shortcuts, start with Windows, and tune region dim when you need them.</sub>
 </p>
 
 ## Install
@@ -93,7 +101,7 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 
 ### Updates
 
-The main window has **Check for updates**. When a newer GitHub release exists, a banner and the tray menu offer **View update**. That window lists what changed, without who published it. **Update now** downloads `ClipShot.exe` from this repository, replaces the app, and opens the new version. Shortcuts and the region-dim setting are kept.
+The main window has **Updates**. When a newer GitHub release exists, a banner and the tray menu offer **View update**. That window lists what changed. **Update now** downloads `ClipShot.exe` from this repository, replaces the app, and opens the new version. Shortcuts and the region-dim setting are kept.
 
 ## Use it
 
@@ -111,19 +119,18 @@ Closing the main window hides ClipShot to the tray. Shortcuts stay active. The f
 
 ## Features
 
-- **Region capture.** Drag the area you want. The desktop outside the selection dims. The **Region dim** slider on the main window runs from 0% (outside stays fully visible) to 90%.
+- **Region capture.** Drag the area you want. The desktop outside the selection dims. The **Region dim** slider runs from 0% to 90%.
 - **Full screen.** Captures every connected display, then opens the editor across them.
 - **Editor tools.** Pen, highlighter, arrow, line, rectangle, ellipse, text, and numbered steps.
 - **Colors.** Red, orange, yellow, green, blue, purple, white, and black.
 - **Text.** Click to place a label. <kbd>Enter</kbd> commits it. <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused.
 - **Privacy tools.** Blur and pixelate preview on the capture. Select a box afterward to move it or drag its handles.
 - **Select.** Move any annotation. Lines and arrows have endpoint grips. Shapes, blur, and pixelate have box handles. <kbd>Delete</kbd> removes the selection, or the last annotation when nothing is selected.
-- **Eraser.** Scrub pen strokes, shapes, text, and numbers. It removes only the top mark under the pointer, so a number sitting on pixelation does not delete the pixelation.
-- **Undo and redo.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes one mark. <kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redoes. Pixelation and a number on top of it stay separate.
-- **Straight marks.** Hold <kbd>Shift</kbd> while drawing for straight pen and highlight strokes, axis-aligned lines and arrows, and squares or circles. Hold <kbd>Shift</kbd> while resizing a shape to keep it square.
-- **Shortcuts.** Defaults are <kbd>PrtScn</kbd> for a region and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for the full screen. Click a field, press the new combination, and it saves immediately. **Reset** restores the defaults. If Windows will not register a combination, the status line says so. The main window lists every shortcut, including <kbd>Space</kbd> to copy.
-- **Star on GitHub.** The button on the main window opens https://github.com/niimbu/clipshot so you can star the repository.
-- **Settings file.** `%APPDATA%\ClipShot\settings.json` stores the two shortcuts and the region-dim value.
+- **Eraser.** Scrub pen strokes, shapes, text, and numbers. It removes only the top mark under the pointer.
+- **Undo and redo.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. <kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redoes.
+- **Straight marks.** Hold <kbd>Shift</kbd> for straight strokes, axis-aligned lines and arrows, and squares or circles.
+- **Shortcuts.** Defaults are <kbd>PrtScn</kbd> for a region and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for the full screen. Click a field, press the new combination, and it saves immediately.
+- **Settings file.** `%APPDATA%\ClipShot\settings.json` stores the shortcuts and the region-dim value.
 
 ## Screenshots
 
@@ -138,8 +145,8 @@ Closing the main window hides ClipShot to the tray. Shortcuts stay active. The f
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/images/clipshot-main.jpg" alt="ClipShot main window with region and full-screen actions and shortcut fields" width="560"><br>
-      <sub>Main window: region, full screen, shortcuts, startup, and the region-dim slider.</sub>
+      <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot redesigned main window" width="560"><br>
+      <sub>Main window: capture first, Settings when you need them.</sub>
     </td>
   </tr>
 </table>
