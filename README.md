@@ -1,19 +1,25 @@
 <p align="center">
-  <img src="docs/images/clipshot-logo.png" alt="ClipShot logo" width="80" height="80">
+  <img src="docs/images/clipshot-logo.png" alt="ClipShot logo" width="88" height="88">
 </p>
 
 <p align="center">
-  <b>Press a key. Capture. Annotate. Copy.</b><br>
-  A free, open-source screenshot tool for Windows — region or every display,<br>
-  mark it up in place, then copy with <kbd>Space</kbd> or save a PNG.
+  <b>A screenshot tool that stays out of the way until you need it.</b><br>
+  Press a key, drag a region or grab every display, mark it up in place,<br>
+  then copy with <kbd>Space</kbd> or save a PNG — all on this PC.
 </p>
 
 <p align="center">
-  <a href="https://github.com/niimbu/clipshot/releases/latest"><b>Download latest</b></a> ·
+  <a href="https://github.com/niimbu/clipshot/releases/latest"><img src="https://img.shields.io/badge/Download-latest%20release-00AA4F?style=for-the-badge&labelColor=16181D" alt="Download latest release"></a>
+</p>
+
+<p align="center">
+  <a href="#why-clipshot">Why ClipShot</a> ·
+  <a href="#see-it">See it</a> ·
+  <a href="#what-it-does">What it does</a> ·
   <a href="#install">Install</a> ·
   <a href="#use-it">Use it</a> ·
-  <a href="#features">Features</a> ·
   <a href="#shortcuts">Shortcuts</a> ·
+  <a href="#privacy">Privacy</a> ·
   <a href="#development">Development</a>
 </p>
 
@@ -26,45 +32,140 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-16181D" alt="MIT license"></a>
 </p>
 
-<p align="center"><sub>Get ClipShot only from this repository’s <a href="https://github.com/niimbu/clipshot/releases/latest">Releases</a>. Each release includes <code>SHA256SUMS.txt</code>.</sub></p>
+> [!IMPORTANT]
+> **Get ClipShot only from this repository’s [Releases](https://github.com/niimbu/clipshot/releases/latest).**  
+> Each release ships `ClipShot.exe`, `ClipShot.zip`, and `SHA256SUMS.txt`. Prefer the [one-line installer](#one-line-installer) or those assets. Nobody from ClipShot will ask you to paste a random command from a comment or DM.
+
+> [!WARNING]
+> **Windows SmartScreen may say “Windows protected your PC” on first launch.**  
+> Tagged builds are published from this repo’s GitHub Actions. Signing via [SignPath](https://signpath.io/) OSS is in progress; until then releases can be unsigned. Click **More info → Run anyway**, or use the installer (it clears the download mark). Details: [docs/RELEASING.md](docs/RELEASING.md).
+
+---
+
+## Why ClipShot
 
 <table>
   <tr>
-    <td width="33%" valign="top" align="center">
-      <b>Hotkey → capture</b><br>
-      <sub>Global shortcuts from the tray. Region on any display, or every screen at once.</sub>
+    <td width="33%" valign="top">
+      <h3>Hotkey → capture</h3>
+      Lives in the tray with global shortcuts. <kbd>PrtScn</kbd> starts a region on any display. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> grabs every screen. Both are editable.
     </td>
-    <td width="33%" valign="top" align="center">
-      <b>Annotate before you share</b><br>
-      <sub>Pen, arrows, shapes, text, numbered steps, blur, and pixelate — then <kbd>Space</kbd> to copy.</sub>
+    <td width="33%" valign="top">
+      <h3>Annotate before you share</h3>
+      Pen, highlighter, arrows, shapes, text, numbered steps, blur, and pixelate — drawn on the capture itself. <kbd>Space</kbd> copies and closes.
     </td>
-    <td width="33%" valign="top" align="center">
-      <b>Stays on this PC</b><br>
-      <sub>No account, no ads, no telemetry. Offline by default; GitHub only for updates.</sub>
+    <td width="33%" valign="top">
+      <h3>Free and yours</h3>
+      No account, no ads, no telemetry. Screenshots never leave this PC unless you paste or save them. MIT licensed, every line here to read.
     </td>
   </tr>
 </table>
 
+### Compared to what you already have
+
+Honest feature check — not a speed race. ClipShot aims to be the calm middle: lighter than a full ShareX toolkit, more annotate-ready than Snipping Tool.
+
+| | ClipShot | Snipping Tool | ShareX |
+|---|:---:|:---:|:---:|
+| Region + multi-monitor | Yes | Yes | Yes |
+| Annotate before copy | Yes (in place) | Limited | Yes |
+| Blur / pixelate | Yes | — | Yes |
+| Numbered steps | Yes | — | Plugins / workarounds |
+| Tray + global hotkeys | Yes | Partial | Yes |
+| Configurable shortcuts | Yes | Limited | Yes |
+| Local only / no account | Yes | Yes | Optional uploads |
+| Open source | MIT | — | GPL |
+| Feels like one job | Capture → mark → copy | Capture | Capture + upload + automate |
+
+If you want a Swiss-army workflow with a hundred destinations, use ShareX. If you want **press a key, mark it, paste it**, use ClipShot.
+
+---
+
 ## See it
 
 <p align="center">
-  <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot main window — capture-first hub" width="560"><br>
-  <sub>Capture-first hub. Shortcuts and options live under Settings.</sub>
+  <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot capture-first hub" width="620"><br>
+  <sub><b>Hub.</b> Capture first. Shortcuts, startup, and region dim sit under Settings.</sub>
 </p>
 
-<p align="center">
-  <img src="docs/images/clipshot-annotate.jpg" alt="ClipShot annotation editor with arrows, highlights, blur, and numbered steps" width="820"><br>
-  <sub>The editor opens on the capture. <kbd>Space</kbd> copies and closes. Save writes a PNG.</sub>
-</p>
+<br>
 
 <p align="center">
-  <img src="docs/images/clipshot-settings-redesign.png" alt="ClipShot settings expander with shortcuts and region dim" width="560"><br>
-  <sub>Change shortcuts, start with Windows, and tune region dim when you need them.</sub>
+  <img src="docs/images/clipshot-region.jpg" alt="Region selection with dimmed desktop" width="820"><br>
+  <sub><b>Region.</b> Drag on any display. Outside dims. <kbd>Shift</kbd> keeps a square. Esc or right-click cancels.</sub>
 </p>
+
+<br>
+
+<p align="center">
+  <img src="docs/images/clipshot-annotate.jpg" alt="Annotation editor on a capture" width="820"><br>
+  <sub><b>Editor.</b> Tools and colors on a compact bar. <kbd>Space</kbd> copies. Save writes a PNG. Esc discards.</sub>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/images/clipshot-settings-redesign.png" alt="Settings expander with shortcuts and region dim" width="620"><br>
+  <sub><b>Settings.</b> Click a field, press a new combo — it saves immediately. Tune region dim 0–90%.</sub>
+</p>
+
+---
+
+## What it does
+
+- **Capture.** Region on any monitor, or every connected display at once.
+- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps.
+- **Privacy.** Blur and pixelate with live preview; move and rescale afterward.
+- **Edit.** Select, move, endpoint grips, box handles, eraser, undo / redo.
+- **Ship it.** Copy to clipboard or save a PNG. Nothing is uploaded.
+- **Stay ready.** Tray presence, Start with Windows, in-app update check from GitHub Releases.
+
+<details>
+<summary><b>Every feature in detail</b></summary>
+
+### Capture
+
+**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
+
+**Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
+
+### Annotation
+
+**Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle and ellipse (hold <kbd>Shift</kbd> for square / circle).
+
+**Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps for how-to sequences.
+
+**Colors.** Red, orange, yellow, green, blue, purple, white, black.
+
+**Privacy.** Blur and pixelate preview on the capture. Afterward, select the box to move it or drag its handles. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
+
+### Editing
+
+**Select.** Move any annotation. Lines and arrows have endpoint grips. Shapes, blur, and pixelate have box handles. <kbd>Delete</kbd> removes the selection, or the last annotation when nothing is selected.
+
+**Eraser.** Scrub pen strokes, shapes, text, and numbers. It removes only the top mark under the pointer, so a number sitting on pixelation does not delete the pixelation.
+
+**History.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes one mark. <kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redoes. Pixelation and a number on top of it stay separate in the stack.
+
+### App shell
+
+**Tray.** Closing the main window hides ClipShot to the tray; shortcuts stay active. The first time, a balloon says so. Double-click the icon or choose **Open ClipShot** to bring the window back. **Exit** quits.
+
+**Shortcuts.** Defaults are <kbd>PrtScn</kbd> (region) and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (full screen). Click a field, press a combination, it saves immediately. **Reset** restores defaults. If Windows will not register a combo, the status line says so.
+
+**Startup.** Optional “Start ClipShot in the tray when I sign in to Windows” (current-user Run entry — not a service).
+
+**Settings file.** `%APPDATA%\ClipShot\settings.json` stores the shortcuts and region-dim value.
+
+**Updates.** In-app **Updates** checks GitHub Releases. A banner and tray item appear when a newer version exists. **Update now** downloads `ClipShot.exe` from this repo, replaces the app, and reopens it. Store builds update through the Store instead.
+
+</details>
+
+---
 
 ## Install
 
-Windows 10 or 11, 64-bit. Releases are self-contained, so the .NET SDK is only needed if you build from source.
+Windows 10 or 11, **64-bit**. Releases are self-contained — you do not need the .NET SDK to run ClipShot.
 
 ### One-line installer
 
@@ -74,7 +175,7 @@ In PowerShell:
 irm https://raw.githubusercontent.com/niimbu/clipshot/main/install.ps1 | iex
 ```
 
-The script downloads the latest `ClipShot.exe` into `%LOCALAPPDATA%\Programs\ClipShot`, clears the download mark on that file, and creates a Start Menu shortcut. If ClipShot is already running, it closes the process first so the file can be replaced. After that, launch ClipShot from the Start Menu or run:
+This downloads the latest `ClipShot.exe` into `%LOCALAPPDATA%\Programs\ClipShot`, clears the download mark, and creates a Start Menu shortcut. If ClipShot is already running, it closes first so the file can be replaced. Then launch from the Start Menu or:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\ClipShot\ClipShot.exe"
@@ -82,74 +183,29 @@ The script downloads the latest `ClipShot.exe` into `%LOCALAPPDATA%\Programs\Cli
 
 ### Portable
 
-Download **`ClipShot.zip`** or **`ClipShot.exe`** from the [latest release](https://github.com/niimbu/clipshot/releases/latest) and run `ClipShot.exe`. Each release also includes `SHA256SUMS.txt`. A portable copy keeps its settings in `%APPDATA%\ClipShot\settings.json`, the same place as an installed copy.
+Download **`ClipShot.exe`** or **`ClipShot.zip`** from the [latest release](https://github.com/niimbu/clipshot/releases/latest). Run `ClipShot.exe`. Settings still live in `%APPDATA%\ClipShot\settings.json`.
 
-### If Windows says “Windows protected your PC”
-
-SmartScreen can block the first run of a new or unsigned app.
-
-1. On that screen, click **More info**.
-2. Click **Run anyway**.
-
-The PowerShell installer is the usual path. If a file downloaded in a browser still will not start:
+### Uninstall
 
 ```powershell
-Unblock-File "$env:USERPROFILE\Downloads\ClipShot.exe"
+irm https://raw.githubusercontent.com/niimbu/clipshot/main/uninstall.ps1 | iex
 ```
 
-More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md). Microsoft Store packaging: [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
+More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md). Store packaging: [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
 
-### Updates
-
-The main window has **Updates**. When a newer GitHub release exists, a banner and the tray menu offer **View update**. That window lists what changed. **Update now** downloads `ClipShot.exe` from this repository, replaces the app, and opens the new version. Shortcuts and the region-dim setting are kept.
+---
 
 ## Use it
 
-1. Launch ClipShot. It stays available from the system tray, so the global shortcuts work while the window is closed.
-2. Press <kbd>PrtScn</kbd> (region on any display) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the buttons on the main window.
-3. For a region, drag the area you want. Hold <kbd>Shift</kbd> to keep the selection square. Right-click or press <kbd>Esc</kbd> to cancel. A drag smaller than a few pixels is ignored.
-4. The editor opens on top of the capture. Pick a tool and a color, then draw.
-5. Press <kbd>Space</kbd> to copy the image to the clipboard and close the editor, or use **Save** to write a PNG. <kbd>Esc</kbd> closes the editor and discards the shot.
+1. Launch ClipShot — it stays in the tray so hotkeys work with the window closed.
+2. Press <kbd>PrtScn</kbd> (region) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the hub buttons.
+3. For a region, drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
+4. Annotate on the capture. Pick a tool and a color.
+5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`ClipShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
 
-The suggested PNG name is `ClipShot-yyyyMMdd-HHmmss.png`. You choose the folder in the save dialog. **Save PNG** on the full-screen card writes every display with no editor.
+That is the whole loop: **capture → mark → paste somewhere else.**
 
-Closing the main window hides ClipShot to the tray. Shortcuts stay active. The first time this happens, a tray balloon says so. Right-click the tray icon and choose **Exit** to quit. Double-click the icon, or choose **Open ClipShot**, to bring the window back.
-
-**Start ClipShot in the tray when I sign in to Windows** adds a current-user Run entry. It does not install a Windows service.
-
-## Features
-
-- **Region capture.** Drag the area you want. The desktop outside the selection dims. The **Region dim** slider runs from 0% to 90%.
-- **Full screen.** Captures every connected display, then opens the editor across them.
-- **Editor tools.** Pen, highlighter, arrow, line, rectangle, ellipse, text, and numbered steps.
-- **Colors.** Red, orange, yellow, green, blue, purple, white, and black.
-- **Text.** Click to place a label. <kbd>Enter</kbd> commits it. <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused.
-- **Privacy tools.** Blur and pixelate preview on the capture. Select a box afterward to move it or drag its handles.
-- **Select.** Move any annotation. Lines and arrows have endpoint grips. Shapes, blur, and pixelate have box handles. <kbd>Delete</kbd> removes the selection, or the last annotation when nothing is selected.
-- **Eraser.** Scrub pen strokes, shapes, text, and numbers. It removes only the top mark under the pointer.
-- **Undo and redo.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. <kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redoes.
-- **Straight marks.** Hold <kbd>Shift</kbd> for straight strokes, axis-aligned lines and arrows, and squares or circles.
-- **Shortcuts.** Defaults are <kbd>PrtScn</kbd> for a region and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for the full screen. Click a field, press the new combination, and it saves immediately.
-- **Settings file.** `%APPDATA%\ClipShot\settings.json` stores the shortcuts and the region-dim value.
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/clipshot-region.jpg" alt="Region selection overlay with the desktop dimmed outside the selection"></td>
-    <td width="50%"><img src="docs/images/clipshot-annotate.jpg" alt="Annotation toolbar on a captured region"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Drag a region. The rest of the desktop dims.</sub></td>
-    <td align="center"><sub>Annotate, then copy or save.</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot redesigned main window" width="560"><br>
-      <sub>Main window: capture first, Settings when you need them.</sub>
-    </td>
-  </tr>
-</table>
+---
 
 ## Shortcuts
 
@@ -160,13 +216,28 @@ Closing the main window hides ClipShot to the tray. Shortcuts stay active. The f
 | Region overlay | drag | Choose the area |
 | Region overlay | <kbd>Shift</kbd> while dragging | Keep the selection square |
 | Region overlay | right-click or <kbd>Esc</kbd> | Cancel |
-| Editor | <kbd>Space</kbd> | Copy and close. Ignored while typing text |
-| Editor | <kbd>Esc</kbd> | Close and discard the capture. While typing, cancels that label |
-| Editor | <kbd>Enter</kbd> | Commit the text label you are typing |
+| Editor | <kbd>Space</kbd> | Copy and close (ignored while typing text) |
+| Editor | <kbd>Esc</kbd> | Discard the capture (or cancel the label while typing) |
+| Editor | <kbd>Enter</kbd> | Commit the text label |
 | Editor | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo |
 | Editor | <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo |
-| Editor | <kbd>Delete</kbd> | Delete the selected annotation, or the last one |
-| Editor | <kbd>Shift</kbd> | Straight strokes, axis-aligned lines and arrows, squares and circles |
+| Editor | <kbd>Delete</kbd> | Delete selection (or last mark) |
+| Editor | <kbd>Shift</kbd> | Straight / square / axis-aligned constraints |
+
+---
+
+## Privacy
+
+ClipShot captures the screen **on your computer**. Images go to the clipboard or a folder you choose. There is **no telemetry** and **no account**.
+
+GitHub installs talk to the network only when you:
+
+- check for updates (`api.github.com`)
+- download an update (`github.com` release assets)
+
+Microsoft Store installs do not use those GitHub update calls; they update through the Store.
+
+---
 
 ## Development
 
@@ -179,30 +250,26 @@ dotnet build ClipShot.slnx -c Release
 dotnet run --project src/ClipShot.App/ClipShot.App.csproj -c Release
 ```
 
-The app is WPF. Windows Forms is used for the tray icon and for copying the screen. `assets/branding/build-branding.ps1` turns the SVG mark into `clipshot.ico` and `clipshot-icon.png` with ImageMagick. `assets/branding/build-store-assets.ps1` builds the MSIX tile images. GitHub Actions runs those scripts, publishes a self-contained single-file `win-x64` build, and attempts an MSIX Store package artifact. A `v*` tag also uploads `ClipShot.exe`, `ClipShot.zip`, and `SHA256SUMS.txt` to the release.
+WPF for the UI; Windows Forms for the tray icon and screen copy helpers. Branding scripts under `assets/branding/` build the `.ico` / Store tiles (ImageMagick). CI publishes a self-contained `win-x64` exe; a `v*` tag also creates the GitHub Release assets.
 
 [Distribution](docs/DISTRIBUTION.md) · [Microsoft Store](docs/MICROSOFT_STORE.md) · [Releasing](docs/RELEASING.md) · [Roadmap](docs/ROADMAP.md)
 
-Issues and pull requests are welcome. For a bug, include your Windows version and the steps to reproduce it.
+Issues and pull requests are welcome. For a bug, include your Windows version and steps to reproduce.
 
-## Code signing
+### Code signing
 
-ClipShot is published by [niimbu](https://github.com/niimbu). Release builds come from this repository's GitHub Actions workflow.
+Published by [niimbu](https://github.com/niimbu) from this repository’s Actions. SignPath OSS signing is configured in docs; until secrets are live, tagged releases may be unsigned and SmartScreen can warn. See [docs/RELEASING.md](docs/RELEASING.md).
 
-Signing is set up for [SignPath](https://signpath.io/) open-source signing. Until that project is approved and the Actions secrets are in place, tagged releases stay unsigned, and SmartScreen can warn on first launch. A local Authenticode certificate can be used as a fallback. The steps are in [docs/RELEASING.md](docs/RELEASING.md).
-
-### Privacy
-
-ClipShot captures the screen on your computer. Screenshots are copied to the clipboard or saved where you choose. The app collects no usage data and sends no telemetry. GitHub installs connect to the internet only:
-
-- when you check for updates, to ask GitHub (`api.github.com`) whether a newer release exists
-- when you start an update, to download `ClipShot.exe` from this repository's GitHub releases (`github.com`)
-
-Microsoft Store installs do not use those GitHub update calls; they update through the Store.
+---
 
 ## License
 
 [MIT](LICENSE) — © 2026 ClipShot contributors.
+
+<p align="center">
+  Made for people who just need a clean shot.<br>
+  If ClipShot becomes your everyday screenshot tool, a star helps others find it.
+</p>
 
 <p align="center">
   <a href="https://star-history.com/#niimbu/clipshot&Date"><img src="https://api.star-history.com/svg?repos=niimbu/clipshot&type=Date" alt="Star history" width="600"></a>
