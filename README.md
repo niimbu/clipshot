@@ -45,6 +45,11 @@
 ## See it
 
 <p align="center">
+  <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot main window with region and full-screen capture" width="560"><br>
+  <sub>Open ClipShot, capture a region or every display, then annotate.</sub>
+</p>
+
+<p align="center">
   <img src="docs/images/clipshot-annotate.jpg" alt="ClipShot annotation editor with arrows, highlights, blur, and numbered steps" width="820"><br>
   <sub>The editor opens on the capture. <kbd>Space</kbd> copies it and closes. Save writes a PNG.</sub>
 </p>

@@ -1,9 +1,6 @@
-- ClipShot opens again after an update.
+## ClipShot 1.0.36
 
-
-
-
-
-
-
-
+- Redesigned hub: capture-first layout, brand-green actions, Settings collapsed by default
+- Quieter annotation toolbar with clearer tool groups and a stronger Copy action
+- Region overlay and update dialog polish to match the new chrome
+- Fixed Full screen button label clipping next to the hotkey hint
