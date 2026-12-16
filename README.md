@@ -84,6 +84,13 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 ## See it
 
 <p align="center">
+  <img src="docs/images/clipshot-hero.gif" alt="ClipShot: hotkey, region, annotate, copy" width="720"><br>
+  <sub>Region → annotate → <kbd>Space</kbd> to copy.</sub>
+</p>
+
+<br>
+
+<p align="center">
   <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot capture-first hub" width="620"><br>
   <sub><b>Hub.</b> Capture first. Shortcuts, startup, and region dim sit under Settings.</sub>
 </p>
