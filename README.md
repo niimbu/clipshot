@@ -63,19 +63,19 @@
 
 ### Compared to what you already have
 
-Honest feature check — not a speed race. ClipShot aims to be the calm middle: lighter than a full ShareX toolkit, more annotate-ready than Snipping Tool.
+Honest feature check — not a speed race. ClipShot aims to be the calm middle: lighter than a full ShareX toolkit, more annotate-ready than Snipping Tool, simpler than Greenshot’s older desktop footprint.
 
-| | ClipShot | Snipping Tool | ShareX |
-|---|:---:|:---:|:---:|
-| Region + multi-monitor | Yes | Yes | Yes |
-| Annotate before copy | Yes (in place) | Limited | Yes |
-| Blur / pixelate | Yes | — | Yes |
-| Numbered steps | Yes | — | Plugins / workarounds |
-| Tray + global hotkeys | Yes | Partial | Yes |
-| Configurable shortcuts | Yes | Limited | Yes |
-| Local only / no account | Yes | Yes | Optional uploads |
-| Open source | MIT | — | GPL |
-| Feels like one job | Capture → mark → copy | Capture | Capture + upload + automate |
+| | ClipShot | Snipping Tool | Greenshot | ShareX |
+|---|:---:|:---:|:---:|:---:|
+| Region + multi-monitor | Yes | Yes | Yes | Yes |
+| Annotate before copy | Yes (in place) | Limited | Yes | Yes |
+| Blur / pixelate | Yes | — | Limited | Yes |
+| Numbered steps | Yes | — | — | Plugins / workarounds |
+| Tray + global hotkeys | Yes | Partial | Yes | Yes |
+| Configurable shortcuts | Yes | Limited | Yes | Yes |
+| Local only / no account | Yes | Yes | Yes | Optional uploads |
+| Open source | MIT | — | GPL | GPL |
+| Feels like one job | Capture → mark → copy | Capture | Capture + editor | Capture + upload + automate |
 
 If you want a Swiss-army workflow with a hundred destinations, use ShareX. If you want **press a key, mark it, paste it**, use ClipShot.
 
@@ -259,7 +259,7 @@ dotnet run --project src/ClipShot.App/ClipShot.App.csproj -c Release
 
 WPF for the UI; Windows Forms for the tray icon and screen copy helpers. Branding scripts under `assets/branding/` build the `.ico` / Store tiles (ImageMagick). CI publishes a self-contained `win-x64` exe; a `v*` tag also creates the GitHub Release assets.
 
-[Distribution](docs/DISTRIBUTION.md) · [Microsoft Store](docs/MICROSOFT_STORE.md) · [Releasing](docs/RELEASING.md) · [Roadmap](docs/ROADMAP.md)
+[Distribution](docs/DISTRIBUTION.md) · [Microsoft Store](docs/MICROSOFT_STORE.md) · [Releasing](docs/RELEASING.md) · [Roadmap](docs/ROADMAP.md) · [Launch kit](docs/LAUNCH.md)
 
 Issues and pull requests are welcome. For a bug, include your Windows version and steps to reproduce.
 
