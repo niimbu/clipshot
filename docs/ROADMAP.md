@@ -15,6 +15,7 @@
 
 ## Next
 
+- Run the free launch plan in [LAUNCH.md](LAUNCH.md) (About topics, Show HN, one Reddit post, directories)
 - Recent captures and output folder setting
 - Pin screenshot above other windows
 - Capture delay timer (menus and hover UI)
