@@ -2,4 +2,5 @@
 
 - Fix: ClipShot installs can see and apply the VelvetShot update again (bridge asset + updater accepts both exe names)
 - Capture region border and chrome use VelvetShot purple instead of green
+- Numbering tool reuses free step numbers after you delete a marker (no gaps)
 - README / launch kit About copy updated for VelvetShot
