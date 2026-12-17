@@ -7,3 +7,5 @@ obj/
 *.userosscache
 *.sln.docstates
 artifacts/
+publish/
+capture-work/
