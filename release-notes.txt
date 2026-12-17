@@ -1,4 +1,5 @@
 ## ClipShot 1.0.41
 
 - Fix: region select no longer flash-closes the editor (deferred open past MouseUp; Space/Copy gated briefly on open)
-- Harden: sticker icon path parsing cannot crash the editor; dispatcher error dialogs are rate-limited
+- Fix: tintable sticker icons no longer throw under non-English locales (es-ES etc.) — was spamming error dialogs on every paint
+- Harden: dispatcher error dialogs are rate-limited

@@ -231,7 +231,15 @@ public partial class ScreenshotEditorWindow : Window
 
             if (StickerId.StartsWith("icon:", StringComparison.Ordinal))
             {
-                DrawTintedIcon(drawingContext, StickerId["icon:".Length..], width, height, Color);
+                try
+                {
+                    DrawTintedIcon(drawingContext, StickerId["icon:".Length..], width, height, Color);
+                }
+                catch
+                {
+                    // Never throw from OnRender — under non-en cultures a frozen
+                    // Geometry.Parse result used to spam dispatcher MessageBoxes.
+                }
             }
         }
 
@@ -254,7 +262,9 @@ public partial class ScreenshotEditorWindow : Window
             var geo = CreateIconGeometry(key);
             if (geo is null)
                 return;
-            geo.Transform = new MatrixTransform(matrix);
+            // Geometry.Parse / StreamGeometry may be frozen — clone before Transform.
+            var drawable = geo.IsFrozen ? geo.Clone() : geo;
+            drawable.Transform = new MatrixTransform(matrix);
             var stroke = new Pen(ink, Math.Max(1.5, scale * 1.7))
             {
                 StartLineCap = PenLineCap.Round,
@@ -264,29 +274,109 @@ public partial class ScreenshotEditorWindow : Window
             stroke.Freeze();
             // Closed shapes get a fill; open glyphs (check/cross) rely on the stroke.
             var filled = key is "warn" or "star" or "bug" or "pin";
-            dc.DrawGeometry(filled ? ink : null, stroke, geo);
+            dc.DrawGeometry(filled ? ink : null, stroke, drawable);
         }
 
-        private static Geometry? CreateIconGeometry(string key)
+        /// <summary>
+        /// Icon glyphs as StreamGeometry with invariant Point coords — never
+        /// Geometry.Parse (culture-sensitive under es-ES and similar locales).
+        /// </summary>
+        private static Geometry? CreateIconGeometry(string key) => key switch
         {
-            try
+            "check" => BuildStroke(false, new Point(4, 10.5), new Point(8.2, 14.5), new Point(16, 5.5)),
+            "cross" => BuildMultiStroke(
+                [new Point(5, 5), new Point(15, 15)],
+                [new Point(15, 5), new Point(5, 15)]),
+            "info" => BuildInfoGlyph(),
+            "warn" => BuildStroke(true, new Point(10, 4), new Point(17, 16), new Point(3, 16)),
+            "pin" => BuildPinGlyph(),
+            "bug" => BuildBugGlyph(),
+            "star" => BuildStroke(true,
+                new Point(10, 3.5), new Point(11.8, 8.2), new Point(16.8, 8.4), new Point(12.9, 11.4),
+                new Point(14.2, 16.2), new Point(10, 13.6), new Point(5.8, 16.2), new Point(7.1, 11.4),
+                new Point(3.2, 8.4), new Point(8.2, 8.2)),
+            _ => null
+        };
+
+        private static Geometry BuildStroke(bool closed, params Point[] points)
+        {
+            var geometry = new StreamGeometry { FillRule = FillRule.Nonzero };
+            using (var ctx = geometry.Open())
             {
-                return key switch
+                ctx.BeginFigure(points[0], isFilled: closed, isClosed: closed);
+                for (var i = 1; i < points.Length; i++)
+                    ctx.LineTo(points[i], isStroked: true, isSmoothJoin: false);
+            }
+
+            geometry.Freeze();
+            return geometry;
+        }
+
+        private static Geometry BuildMultiStroke(params Point[][] strokes)
+        {
+            var geometry = new StreamGeometry();
+            using (var ctx = geometry.Open())
+            {
+                foreach (var stroke in strokes)
                 {
-                    "check" => Geometry.Parse("M4,10.5 L8.2,14.5 L16,5.5"),
-                    "cross" => Geometry.Parse("M5,5 L15,15 M15,5 L5,15"),
-                    "info" => Geometry.Parse("M10,5.5 A1.2,1.2 0 1 1 9.99,5.5 M10,8.5 V15"),
-                    "warn" => Geometry.Parse("M10,4 L17,16 H3 Z"),
-                    "pin" => Geometry.Parse("M10,3.5 C12.8,3.5 14.5,5.6 14.5,7.8 C14.5,10.4 10,15.5 10,15.5 C10,15.5 5.5,10.4 5.5,7.8 C5.5,5.6 7.2,3.5 10,3.5 Z"),
-                    "bug" => Geometry.Parse("M7,9 A3,3.5 0 0 1 13,9 V12 A3,3 0 0 1 7,12 Z"),
-                    "star" => Geometry.Parse("M10,3.5 L11.8,8.2 L16.8,8.4 L12.9,11.4 L14.2,16.2 L10,13.6 L5.8,16.2 L7.1,11.4 L3.2,8.4 L8.2,8.2 Z"),
-                    _ => null
-                };
+                    ctx.BeginFigure(stroke[0], isFilled: false, isClosed: false);
+                    for (var i = 1; i < stroke.Length; i++)
+                        ctx.LineTo(stroke[i], isStroked: true, isSmoothJoin: false);
+                }
             }
-            catch
+
+            geometry.Freeze();
+            return geometry;
+        }
+
+        private static Geometry BuildInfoGlyph()
+        {
+            var geometry = new StreamGeometry();
+            using (var ctx = geometry.Open())
             {
-                return null;
+                // Dot
+                ctx.BeginFigure(new Point(10, 4.3), isFilled: true, isClosed: true);
+                ctx.ArcTo(new Point(10, 6.7), new Size(1.2, 1.2), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.ArcTo(new Point(10, 4.3), new Size(1.2, 1.2), 0, false, SweepDirection.Clockwise, true, false);
+                // Stem
+                ctx.BeginFigure(new Point(10, 8.5), isFilled: false, isClosed: false);
+                ctx.LineTo(new Point(10, 15), isStroked: true, isSmoothJoin: false);
             }
+
+            geometry.Freeze();
+            return geometry;
+        }
+
+        private static Geometry BuildPinGlyph()
+        {
+            var geometry = new StreamGeometry { FillRule = FillRule.Nonzero };
+            using (var ctx = geometry.Open())
+            {
+                ctx.BeginFigure(new Point(10, 3.5), isFilled: true, isClosed: true);
+                ctx.BezierTo(new Point(12.8, 3.5), new Point(14.5, 5.6), new Point(14.5, 7.8), true, false);
+                ctx.BezierTo(new Point(14.5, 10.4), new Point(10, 15.5), new Point(10, 15.5), true, false);
+                ctx.BezierTo(new Point(10, 15.5), new Point(5.5, 10.4), new Point(5.5, 7.8), true, false);
+                ctx.BezierTo(new Point(5.5, 5.6), new Point(7.2, 3.5), new Point(10, 3.5), true, false);
+            }
+
+            geometry.Freeze();
+            return geometry;
+        }
+
+        private static Geometry BuildBugGlyph()
+        {
+            var geometry = new StreamGeometry { FillRule = FillRule.Nonzero };
+            using (var ctx = geometry.Open())
+            {
+                ctx.BeginFigure(new Point(7, 9), isFilled: true, isClosed: true);
+                ctx.ArcTo(new Point(13, 9), new Size(3, 3.5), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.LineTo(new Point(13, 12), true, false);
+                ctx.ArcTo(new Point(7, 12), new Size(3, 3), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.LineTo(new Point(7, 9), true, false);
+            }
+
+            geometry.Freeze();
+            return geometry;
         }
     }
 
