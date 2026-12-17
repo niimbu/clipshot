@@ -19,6 +19,11 @@ internal sealed class AppSettings
     /// </summary>
     public double RegionDimOpacity { get; set; } = 0.45;
 
+    /// <summary>
+    /// Step-marker style: 0=1,2,3 · 1=a,b,c · 2=1.1 · 3=1a.
+    /// </summary>
+    public int NumberingStyle { get; set; } = 0;
+
     private static string SettingsPath => Path.Combine(AppPaths.RoamingDataDirectory, "settings.json");
 
     public static AppSettings Load()
@@ -40,6 +45,7 @@ internal sealed class AppSettings
             settings.RegionModifiers &= 0x0F;
             settings.FullScreenModifiers &= 0x0F;
             settings.RegionDimOpacity = Math.Clamp(settings.RegionDimOpacity, 0, 0.9);
+            settings.NumberingStyle = Math.Clamp(settings.NumberingStyle, 0, 3);
             return settings;
         }
         catch
@@ -51,6 +57,7 @@ internal sealed class AppSettings
     public void Save()
     {
         RegionDimOpacity = Math.Clamp(RegionDimOpacity, 0, 0.9);
+        NumberingStyle = Math.Clamp(NumberingStyle, 0, 3);
         var directory = Path.GetDirectoryName(SettingsPath)!;
         Directory.CreateDirectory(directory);
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, new JsonSerializerOptions
@@ -65,7 +72,8 @@ internal sealed class AppSettings
         RegionModifiers = RegionModifiers,
         FullScreenKey = FullScreenKey,
         FullScreenModifiers = FullScreenModifiers,
-        RegionDimOpacity = RegionDimOpacity
+        RegionDimOpacity = RegionDimOpacity,
+        NumberingStyle = NumberingStyle
     };
 
     public HotkeySettings AsHotkeys() => new()

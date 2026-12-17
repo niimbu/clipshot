@@ -404,6 +404,73 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Numbering style: 1 · a · 1.1 · 1a (+ Sub nest for outline) -->
+                <Border x:Name="NumberStyleStrip"
+                        Margin="2,4,2,0"
+                        Padding="4,0,4,4"
+                        BorderBrush="#22FFFFFF"
+                        BorderThickness="0,1,0,0"
+                        ClipToBounds="False"
+                        Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,2">
+                        <TextBlock Text="Style"
+                                   FontSize="11.5"
+                                   Foreground="#B8C0CC"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0"/>
+                        <Button x:Name="NumberStyleDecimalButton"
+                                Uid="Decimal"
+                                Content="1"
+                                Style="{StaticResource EditorToolButton}"
+                                Width="30"
+                                Height="28"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                ToolTip="Numbers: 1, 2, 3…"
+                                Click="NumberStyle_Click"/>
+                        <Button x:Name="NumberStyleAlphaButton"
+                                Uid="Alpha"
+                                Content="a"
+                                Style="{StaticResource EditorToolButton}"
+                                Width="30"
+                                Height="28"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                ToolTip="Letters: a, b, c…"
+                                Click="NumberStyle_Click"/>
+                        <Button x:Name="NumberStyleOutlineDotButton"
+                                Uid="OutlineDot"
+                                Content="1.1"
+                                Style="{StaticResource EditorToolButton}"
+                                Width="36"
+                                Height="28"
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                ToolTip="Outline: 1, 1.1, 1.2… — Shift or Sub nests under the last marker"
+                                Click="NumberStyle_Click"/>
+                        <Button x:Name="NumberStyleOutlineLetterButton"
+                                Uid="OutlineLetter"
+                                Content="1a"
+                                Style="{StaticResource EditorToolButton}"
+                                Width="34"
+                                Height="28"
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                ToolTip="Outline: 1, 1a, 1b… — Shift or Sub nests under the last marker"
+                                Click="NumberStyle_Click"/>
+                        <Border Style="{StaticResource EditorToolDivider}" Margin="8,0"/>
+                        <Button x:Name="NumberNestButton"
+                                Content="Sub"
+                                Style="{StaticResource EditorToolButton}"
+                                Width="40"
+                                Height="28"
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                ToolTip="Nest next marker under the last one (outline styles). Hold Shift while clicking the canvas for one nest."
+                                Click="NumberNest_Click"/>
+                    </StackPanel>
+                </Border>
+
                 <!-- Sticker pack: curated emoji + tintable icons -->
                 <Border x:Name="StickerStrip"
                         Margin="2,4,2,0"

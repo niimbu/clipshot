@@ -43,6 +43,9 @@ public partial class ScreenshotEditorWindow : Window
     private readonly Stack<AnnotationSnapshot> _undo = new();
     private readonly Stack<AnnotationSnapshot> _redo = new();
     private int _stepNumber = 1;
+    private NumberingStyle _numberingStyle = NumberingStyle.Decimal;
+    private bool _numberNestMode;
+    private string? _lastPlacedStepLabel;
     private bool _drawing;
     private bool _eraseChanged;
     private Border? _inlineTextHost;
@@ -157,12 +160,14 @@ public partial class ScreenshotEditorWindow : Window
             if (PresentationSource.FromVisual(this) is not null)
                 pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
+            // Longer labels (1.12, 1a, aa) shrink so they still fit in the disc.
+            var scale = Text.Length <= 2 ? 0.46 : Text.Length <= 3 ? 0.38 : 0.30;
             var formatted = new FormattedText(
                 Text,
                 System.Globalization.CultureInfo.CurrentCulture,
                 System.Windows.FlowDirection.LeftToRight,
                 new Typeface(new System.Windows.Media.FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
-                Math.Max(11, Math.Min(width, height) * 0.46),
+                Math.Max(9, Math.Min(width, height) * scale),
                 Brushes.White,
                 pixelsPerDip);
             drawingContext.DrawText(formatted, new Point((width - formatted.Width) / 2, (height - formatted.Height) / 2));
@@ -409,6 +414,7 @@ public partial class ScreenshotEditorWindow : Window
     public ScreenshotEditorWindow(BitmapSource image, DrawingRectangle? coverPixels = null)
     {
         InitializeComponent();
+        LoadNumberingPreferences();
         Cover(coverPixels);
         ConfigureSurface(image);
         ArmSpaceCopyGate();
@@ -423,12 +429,40 @@ public partial class ScreenshotEditorWindow : Window
         _pendingRegion = regionFractions;
         _dimOpacity = Math.Clamp(dimOpacity, 0, 0.9);
         InitializeComponent();
+        LoadNumberingPreferences();
         Cover(coverPixels);
         ConfigureSurface(regionImage);
         EnableInPlaceMode();
         ArmSpaceCopyGate();
         SetAnnotationColor(_annotationColor);
         SetTool(EditorTool.Pen);
+    }
+
+    private void LoadNumberingPreferences()
+    {
+        try
+        {
+            var settings = AppSettings.Load();
+            _numberingStyle = (NumberingStyle)Math.Clamp(settings.NumberingStyle, 0, 3);
+        }
+        catch
+        {
+            _numberingStyle = NumberingStyle.Decimal;
+        }
+    }
+
+    private void SaveNumberingPreferences()
+    {
+        try
+        {
+            var settings = AppSettings.Load();
+            settings.NumberingStyle = (int)_numberingStyle;
+            settings.Save();
+        }
+        catch
+        {
+            // Preference save is best-effort; placing markers still works.
+        }
     }
 
     private void ArmSpaceCopyGate()
@@ -606,6 +640,7 @@ public partial class ScreenshotEditorWindow : Window
         ApplyDrawingAttributes();
         UpdateActiveToolButton();
         UpdateOptionsStrip();
+        UpdateNumberStyleStrip();
         UpdateStickerStrip();
         AnnotationCanvas?.Focus();
     }
@@ -878,6 +913,72 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         PositionEditorToolbar();
+    }
+
+    private void UpdateNumberStyleStrip()
+    {
+        if (NumberStyleStrip is null)
+            return;
+
+        var show = _tool == EditorTool.Number || _selectedElement is StepMarker;
+        NumberStyleStrip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show)
+        {
+            PositionEditorToolbar();
+            return;
+        }
+
+        void sync(Button button, NumberingStyle style)
+        {
+            button.Tag = _numberingStyle == style ? "Active" : null;
+        }
+
+        sync(NumberStyleDecimalButton, NumberingStyle.Decimal);
+        sync(NumberStyleAlphaButton, NumberingStyle.Alpha);
+        sync(NumberStyleOutlineDotButton, NumberingStyle.OutlineDot);
+        sync(NumberStyleOutlineLetterButton, NumberingStyle.OutlineLetter);
+
+        var nestEnabled = StepNumbering.SupportsNesting(_numberingStyle);
+        NumberNestButton.IsEnabled = nestEnabled;
+        NumberNestButton.Opacity = nestEnabled ? 1 : 0.4;
+        NumberNestButton.Tag = nestEnabled && _numberNestMode ? "Active" : null;
+        if (!nestEnabled)
+            _numberNestMode = false;
+
+        PositionEditorToolbar();
+    }
+
+    private void NumberStyle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        var style = button.Uid switch
+        {
+            "Alpha" => NumberingStyle.Alpha,
+            "OutlineDot" => NumberingStyle.OutlineDot,
+            "OutlineLetter" => NumberingStyle.OutlineLetter,
+            _ => NumberingStyle.Decimal
+        };
+
+        if (_numberingStyle == style)
+            return;
+
+        _numberingStyle = style;
+        if (!StepNumbering.SupportsNesting(style))
+            _numberNestMode = false;
+        _lastPlacedStepLabel = null;
+        SaveNumberingPreferences();
+        UpdateNumberStyleStrip();
+    }
+
+    private void NumberNest_Click(object sender, RoutedEventArgs e)
+    {
+        if (!StepNumbering.SupportsNesting(_numberingStyle))
+            return;
+
+        _numberNestMode = !_numberNestMode;
+        UpdateNumberStyleStrip();
     }
 
     private void UpdateStickerStrip()
@@ -1510,10 +1611,15 @@ public partial class ScreenshotEditorWindow : Window
             AnnotationCanvas.Children.Add(CloneAnnotation(element));
         // Always derive the next number from what's on the canvas (fills gaps after delete/undo).
         _stepNumber = NextAvailableStepNumber();
+        var markers = AnnotationCanvas.Children.OfType<StepMarker>().ToArray();
+        if (_lastPlacedStepLabel is not null &&
+            markers.All(marker => !string.Equals(marker.Text, _lastPlacedStepLabel, StringComparison.Ordinal)))
+            _lastPlacedStepLabel = markers.LastOrDefault()?.Text;
         foreach (var effect in AnnotationCanvas.Children.OfType<Rectangle>().Where(IsEffectAnnotation))
             RefreshEffectPreview(effect);
 
         UpdateOptionsStrip();
+        UpdateNumberStyleStrip();
         UpdateStickerStrip();
     }
 
@@ -1641,15 +1747,17 @@ public partial class ScreenshotEditorWindow : Window
             if (_beforeAction is { } beforeNumber)
                 SaveUndoPointFrom(beforeNumber);
             var half = _numberSize / 2;
-            // Reuse the lowest free positive number so deleting "8" lets you place 8 again.
-            var number = NextAvailableStepNumber();
-            var marker = new StepMarker(number.ToString(System.Globalization.CultureInfo.InvariantCulture), _annotationColor)
+            var nest = StepNumbering.SupportsNesting(_numberingStyle)
+                       && (_numberNestMode || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            var label = AllocateNextStepLabel(nest);
+            var marker = new StepMarker(label, _annotationColor)
             {
                 Width = _numberSize,
                 Height = _numberSize
             };
             PlaceElement(marker, _start.X - half, _start.Y - half);
             AnnotationCanvas.Children.Add(marker);
+            _lastPlacedStepLabel = label;
             _stepNumber = NextAvailableStepNumber();
             _drawing = false;
             e.Handled = true;
@@ -2252,6 +2360,7 @@ public partial class ScreenshotEditorWindow : Window
         SyncDefaultsFromSelection();
         UpdateSelectionChrome();
         UpdateOptionsStrip();
+        UpdateNumberStyleStrip();
         UpdateStickerStrip();
     }
 
@@ -2262,6 +2371,7 @@ public partial class ScreenshotEditorWindow : Window
         SyncDefaultsFromSelection();
         UpdateSelectionChrome();
         UpdateOptionsStrip();
+        UpdateNumberStyleStrip();
         UpdateStickerStrip();
     }
 
@@ -2284,6 +2394,7 @@ public partial class ScreenshotEditorWindow : Window
 
         HideResizeHandles();
         UpdateOptionsStrip();
+        UpdateNumberStyleStrip();
         UpdateStickerStrip();
     }
 
@@ -3132,25 +3243,28 @@ public partial class ScreenshotEditorWindow : Window
     };
 
     /// <summary>
-    /// Lowest positive integer not already used by a step marker on the canvas.
-    /// Deleting "8" makes 8 available again instead of forever skipping it.
+    /// Lowest positive integer not already used by a plain decimal step marker.
+    /// Kept for undo snapshot bookkeeping; placement uses <see cref="AllocateNextStepLabel"/>.
     /// </summary>
     private int NextAvailableStepNumber()
     {
-        var used = new HashSet<int>();
-        foreach (var marker in AnnotationCanvas.Children.OfType<StepMarker>())
-        {
-            if (int.TryParse(marker.Text, System.Globalization.NumberStyles.Integer,
-                    System.Globalization.CultureInfo.InvariantCulture, out var value) &&
-                value > 0)
-                used.Add(value);
-        }
-
-        var next = 1;
-        while (used.Contains(next))
-            next++;
-        return next;
+        var label = StepNumbering.NextLabel(
+            NumberingStyle.Decimal,
+            AnnotationCanvas.Children.OfType<StepMarker>().Select(m => m.Text),
+            nest: false,
+            lastPlaced: null);
+        return int.TryParse(label, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var value)
+            ? value
+            : 1;
     }
+
+    private string AllocateNextStepLabel(bool nest) =>
+        StepNumbering.NextLabel(
+            _numberingStyle,
+            AnnotationCanvas.Children.OfType<StepMarker>().Select(m => m.Text),
+            nest,
+            _lastPlacedStepLabel);
 
     private UIElement CloneAnnotation(UIElement element)
     {
