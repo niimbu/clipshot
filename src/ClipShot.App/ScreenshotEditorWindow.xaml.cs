@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Point = System.Windows.Point;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using Brushes = System.Windows.Media.Brushes;
@@ -71,6 +72,9 @@ public partial class ScreenshotEditorWindow : Window
     private bool _suppressOptionSync;
     private AnnotationSnapshot? _optionEditUndo;
     private bool _optionEditDirty;
+    private bool _optionSliderDragging;
+    private Rectangle? _pendingEffectPreview;
+    private DispatcherTimer? _effectPreviewTimer;
     private bool _inkStraightMode;
     private readonly bool _inPlaceMode;
     private BitmapSource? _fullScreenshot;
@@ -369,11 +373,10 @@ public partial class ScreenshotEditorWindow : Window
         if (_selectedStroke is not null)
         {
             SaveUndoPoint();
-            var attrs = _selectedStroke.DrawingAttributes.Clone();
+            var attrs = _selectedStroke.DrawingAttributes;
             attrs.Color = attrs.IsHighlighter
                 ? Color.FromArgb(attrs.Color.A == 0 ? _highlightAlpha : attrs.Color.A, color.R, color.G, color.B)
                 : color;
-            _selectedStroke.DrawingAttributes = attrs;
             _annotationColor = Color.FromRgb(color.R, color.G, color.B);
             ApplyDrawingAttributes();
             UpdateColorSwatches();
@@ -593,17 +596,40 @@ public partial class ScreenshotEditorWindow : Window
 
     private void OptionSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        _optionSliderDragging = true;
         if (_selectedElement is null && _selectedStroke is null)
             return;
-        _optionEditUndo = CaptureAnnotationSnapshot();
+        // Capture undo lazily on the first real change so the thumb stays responsive.
+        _optionEditUndo = null;
         _optionEditDirty = false;
     }
 
     private void OptionSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
-        CommitOptionEditUndo();
+        EndOptionSliderDrag();
 
     private void OptionSlider_LostMouseCapture(object sender, MouseEventArgs e) =>
+        EndOptionSliderDrag();
+
+    private void EndOptionSliderDrag()
+    {
+        if (!_optionSliderDragging)
+            return;
+
+        _optionSliderDragging = false;
+        FlushPendingEffectPreview();
+        if (_selectedElement is not null || _selectedStroke is not null)
+            UpdateSelectionChrome();
         CommitOptionEditUndo();
+    }
+
+    private void EnsureOptionEditUndo()
+    {
+        if (_optionEditUndo is not null)
+            return;
+        if (_selectedElement is null && _selectedStroke is null)
+            return;
+        _optionEditUndo = CaptureAnnotationSnapshot();
+    }
 
     private void CommitOptionEditUndo()
     {
@@ -611,6 +637,38 @@ public partial class ScreenshotEditorWindow : Window
             SaveUndoPointFrom(_optionEditUndo);
         _optionEditUndo = null;
         _optionEditDirty = false;
+    }
+
+    private void ScheduleEffectPreviewRefresh(Rectangle effect)
+    {
+        _pendingEffectPreview = effect;
+        // Apply block size immediately; rebuild the mosaic on the next tick so the
+        // slider thumb keeps moving while strength changes.
+        _effectPreviewTimer ??= new DispatcherTimer(DispatcherPriority.Input)
+        {
+            Interval = TimeSpan.FromMilliseconds(16)
+        };
+        _effectPreviewTimer.Tick -= EffectPreviewTimer_Tick;
+        _effectPreviewTimer.Tick += EffectPreviewTimer_Tick;
+        _effectPreviewTimer.Stop();
+        _effectPreviewTimer.Start();
+    }
+
+    private void EffectPreviewTimer_Tick(object? sender, EventArgs e)
+    {
+        _effectPreviewTimer?.Stop();
+        FlushPendingEffectPreview();
+    }
+
+    private void FlushPendingEffectPreview()
+    {
+        _effectPreviewTimer?.Stop();
+        if (_pendingEffectPreview is null)
+            return;
+        var effect = _pendingEffectPreview;
+        _pendingEffectPreview = null;
+        if (AnnotationCanvas.Children.Contains(effect))
+            RefreshEffectPreview(effect);
     }
 
     private void OptionPrimarySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -679,11 +737,13 @@ public partial class ScreenshotEditorWindow : Window
 
         if (_selectedStroke is { DrawingAttributes.IsHighlighter: true })
         {
+            EnsureOptionEditUndo();
             _optionEditDirty = true;
-            var attrs = _selectedStroke.DrawingAttributes.Clone();
+            // Mutate in place so InkCanvas repaints on every tick while dragging.
+            var attrs = _selectedStroke.DrawingAttributes;
             attrs.Color = Color.FromArgb(_highlightAlpha, attrs.Color.R, attrs.Color.G, attrs.Color.B);
-            _selectedStroke.DrawingAttributes = attrs;
-            UpdateSelectionChrome();
+            if (!_optionSliderDragging)
+                UpdateSelectionChrome();
         }
     }
 
@@ -693,18 +753,21 @@ public partial class ScreenshotEditorWindow : Window
         {
             if (mode is not (OptionMode.Pen or OptionMode.Highlight))
                 return;
+            EnsureOptionEditUndo();
             _optionEditDirty = true;
-            var attrs = _selectedStroke.DrawingAttributes.Clone();
+            // Mutate in place — replacing DrawingAttributes can defer the visual until mouse-up.
+            var attrs = _selectedStroke.DrawingAttributes;
             attrs.Width = value;
             attrs.Height = value;
-            _selectedStroke.DrawingAttributes = attrs;
-            UpdateSelectionChrome();
+            if (!_optionSliderDragging)
+                UpdateSelectionChrome();
             return;
         }
 
         if (_selectedElement is null)
             return;
 
+        EnsureOptionEditUndo();
         _optionEditDirty = true;
         switch (mode)
         {
@@ -726,12 +789,16 @@ public partial class ScreenshotEditorWindow : Window
                 if (effect.Tag is EffectAnnotation annotation)
                 {
                     annotation.BlockSize = (int)Math.Round(value);
-                    RefreshEffectPreview(effect);
+                    if (_optionSliderDragging)
+                        ScheduleEffectPreviewRefresh(effect);
+                    else
+                        RefreshEffectPreview(effect);
                 }
                 break;
         }
 
-        UpdateSelectionChrome();
+        if (!_optionSliderDragging)
+            UpdateSelectionChrome();
     }
 
     private void UpdateActiveToolButton()
