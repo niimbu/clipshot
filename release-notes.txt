@@ -1,3 +1,5 @@
 ## VelvetShot 1.1.1
 
 - Fix: ClipShot installs can see and apply the VelvetShot update again (bridge asset + updater accepts both exe names)
+- Capture region border and chrome use VelvetShot purple instead of green
+- README / launch kit About copy updated for VelvetShot

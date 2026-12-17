@@ -3,7 +3,7 @@
 Copy-paste ready posts, directory blurbs, and a day-by-day plan.  
 **Spend nothing until organic stars, issues, or downloads move.** Ads come after that — if ever.
 
-Assets to attach everywhere: the hero GIF at [`docs/images/clipshot-hero.gif`](images/clipshot-hero.gif) (also on the README under **See it**).
+Assets to attach everywhere: the hero GIF at [`docs/images/clipshot-hero.gif`](images/clipshot-hero.gif), banner [`docs/images/velvetshot-banner.png`](images/velvetshot-banner.png), and social card [`docs/images/velvetshot-social-preview.png`](images/velvetshot-social-preview.png).
 
 Canonical links:
 
@@ -24,7 +24,7 @@ GitHub’s API from this agent **cannot** edit About (403). You must set it in t
 2. **Description** (paste exactly):
 
    ```
-   Minimal Windows screenshot tool: hotkey → region → annotate → copy. Local-only, MIT.
+   VelvetShot — hotkey → region → annotate → copy. Local-only Windows screenshots. MIT.
    ```
 
 3. **Website**:
@@ -35,7 +35,7 @@ GitHub’s API from this agent **cannot** edit About (403). You must set it in t
 
 4. **Topics** (add all):
 
-   `screenshot` · `windows` · `windows-11` · `wpf` · `annotation` · `screen-capture` · `screenshot-tool` · `tray-app` · `productivity` · `open-source` · `dotnet` · `mit-license`
+   `velvetshot` · `screenshot` · `windows` · `windows-11` · `wpf` · `annotation` · `screen-capture` · `screenshot-tool` · `tray-app` · `productivity` · `open-source` · `dotnet` · `mit-license`
 
 5. Confirm the README hero GIF loads on the public repo page.
 6. Star the repo yourself if you haven’t (social proof starts at >0).

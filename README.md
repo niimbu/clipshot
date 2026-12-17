@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="#why-clipshot">Why VelvetShot</a> ·
+  <a href="#why-velvetshot">Why VelvetShot</a> ·
   <a href="#see-it">See it</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#install">Install</a> ·
