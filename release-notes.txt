@@ -1,6 +1,5 @@
-## ClipShot 1.0.37
+## ClipShot 1.0.38
 
-- Select an annotation, then click a color swatch to recolor it (pen, highlight, shapes, text, numbers)
-- Options strip under the toolbar: thickness, highlight opacity, blur strength, pixelate block size, text/number size
-- Sliders edit the selection when one is active; otherwise they set the next draw
-- Blur/pixelate strength is stored per region through undo and export
+- Annotation option sliders now update the selected mark live while dragging
+- Smoother blur/pixelate strength preview while adjusting
+- Includes 1.0.37: recolor selection, thickness/opacity/size/strength options strip
