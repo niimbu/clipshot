@@ -88,35 +88,35 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 ## See it
 
 <p align="center">
-  <img src="docs/images/clipshot-hero.gif" alt="VelvetShot: hotkey, region, annotate, copy" width="720"><br>
+  <img src="docs/images/velvetshot-hero.gif" alt="VelvetShot: hotkey, region, annotate, copy" width="720"><br>
   <sub>Region → annotate → <kbd>Space</kbd> to copy.</sub>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/images/clipshot-main-redesign.png" alt="VelvetShot capture-first hub" width="620"><br>
+  <img src="docs/images/velvetshot-hub.png" alt="VelvetShot capture-first hub" width="620"><br>
   <sub><b>Hub.</b> Capture first. Shortcuts, startup, and region dim sit under Settings.</sub>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/images/clipshot-region.jpg" alt="Region selection with dimmed desktop" width="820"><br>
+  <img src="docs/images/velvetshot-region.png" alt="Region selection with dimmed desktop" width="820"><br>
   <sub><b>Region.</b> Drag on any display. Outside dims. <kbd>Shift</kbd> keeps a square. Esc or right-click cancels.</sub>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/images/clipshot-annotate.jpg" alt="Annotation editor on a capture" width="820"><br>
+  <img src="docs/images/velvetshot-editor.png" alt="Annotation editor on a capture" width="820"><br>
   <sub><b>Editor.</b> Tools and colors on a compact bar. <kbd>Space</kbd> copies. Save writes a PNG. Esc discards.</sub>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/images/clipshot-settings-redesign.png" alt="Settings expander with shortcuts and region dim" width="620"><br>
+  <img src="docs/images/velvetshot-settings.png" alt="Settings expander with shortcuts and region dim" width="620"><br>
   <sub><b>Settings.</b> Click a field, press a new combo — it saves immediately. Tune region dim 0–90%.</sub>
 </p>
 

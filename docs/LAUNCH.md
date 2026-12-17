@@ -3,7 +3,7 @@
 Copy-paste ready posts, directory blurbs, and a day-by-day plan.  
 **Spend nothing until organic stars, issues, or downloads move.** Ads come after that — if ever.
 
-Assets to attach everywhere: the hero GIF at [`docs/images/clipshot-hero.gif`](images/clipshot-hero.gif), banner [`docs/images/velvetshot-banner.png`](images/velvetshot-banner.png), and social card [`docs/images/velvetshot-social-preview.png`](images/velvetshot-social-preview.png).
+Assets to attach everywhere: the hero GIF at [`docs/images/velvetshot-hero.gif`](images/velvetshot-hero.gif), banner [`docs/images/velvetshot-banner.png`](images/velvetshot-banner.png), and social card [`docs/images/velvetshot-social-preview.png`](images/velvetshot-social-preview.png).
 
 Canonical links:
 
@@ -225,7 +225,7 @@ Local-only Windows screenshots. No account. MIT.
 https://github.com/niimbu/clipshot
 ```
 
-Attach `clipshot-hero.gif`.
+Attach `velvetshot-hero.gif`.
 
 **LinkedIn** (slightly longer)
 
@@ -239,7 +239,7 @@ If you live in Slack/docs/bug reports all day, I’d love a star or a bug report
 https://github.com/niimbu/clipshot
 ```
 
-**Shorts / Reels / TikTok (15–30s):** export the hero GIF to MP4 (`ffmpeg -i clipshot-hero.gif -movflags faststart -pix_fmt yuv420p clipshot-hero.mp4`). Caption = the one-liner. Hook in first 2 seconds: start mid-region-drag if needed.
+**Shorts / Reels / TikTok (15–30s):** export the hero GIF to MP4 (`ffmpeg -i velvetshot-hero.gif -movflags faststart -pix_fmt yuv420p velvetshot-hero.mp4`). Caption = the one-liner. Hook in first 2 seconds: start mid-region-drag if needed.
 
 ---
 
