@@ -1,0 +1,11 @@
+VelvetShot | Brand files
+
+Master — Editable SVG and transparent logo PNGs. Use dark-bg over dark surfaces. The app tile has a pale background.
+App — Windows ICO, macOS ICNS, iOS 1024 px source, Android launcher resources and Play Store icon, plus PNGs for desktop and Linux. Android icons are legacy, not adaptive layers.
+GitHub — README starter and banner, avatar and 1280 × 640 social preview. Merge the starter into an existing README to keep your project documentation.
+Social — Square avatar with room for circular cropping, X and LinkedIn personal profile headers, square post and vertical story.
+Web — Favicons, Apple touch icon, manifest and Open Graph card. Keep the manifest beside its icons.
+
+Wordmark colors   #240933   #7900DF
+Capture frame   #40005B
+Fonts are outlined in the logo. The ribbon uses vector gradients. Scale proportionally.

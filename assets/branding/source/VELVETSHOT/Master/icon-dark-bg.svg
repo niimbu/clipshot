@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 72 576 576" width="576" height="576">
+<title>VelvetShot</title>
+<defs>
+<linearGradient id="left" x1="0" y1=".8" x2="1" y2=".1"><stop stop-color="#250037"/><stop offset=".38" stop-color="#4c0074"/><stop offset=".58" stop-color="#8000ba"/><stop offset=".85" stop-color="#c424f9"/><stop offset="1" stop-color="#f272ff"/></linearGradient>
+<linearGradient id="lining" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#230039"/><stop offset=".5" stop-color="#620066"/><stop offset=".85" stop-color="#bc0084"/><stop offset="1" stop-color="#ff22ab"/></linearGradient>
+<linearGradient id="face" x1="0" y1=".2" x2="1" y2=".8"><stop stop-color="#a300ff"/><stop offset=".22" stop-color="#dc00cb"/><stop offset=".48" stop-color="#980077"/><stop offset=".72" stop-color="#f40093"/><stop offset="1" stop-color="#ff7cc3"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2=".95" y2=".4"><stop stop-color="#dc70ff"/><stop offset=".37" stop-color="#7c00ce"/><stop offset="1" stop-color="#ff79c3"/></linearGradient>
+</defs>
+<g id="Capture" fill="none" stroke="#dfbcff" stroke-width="41" stroke-linecap="round">
+<path d="M80 244V207A67 67 0 0 1 147 140H198M445 140H492A67 67 0 0 1 559 207V244M559 469V513A67 67 0 0 1 492 580H445M198 580H147A67 67 0 0 1 80 513V469"/>
+</g>
+<g id="Ribbon">
+<path fill="url(#left)" d="M118 242Q105 195 151 195H223Q251 195 263 221L363 438L251 539Z"/>
+<path fill="#240039" opacity=".8" d="M119 240Q114 202 142 218Q156 225 166 248L271 477L249 535Z"/>
+<path fill="url(#lining)" d="M246 509L456 198H487Q536 199 518 249L392 520Q376 558 335 558H300Q247 558 246 509Z"/>
+<path fill="url(#face)" d="M247 526C241 502 256 480 267 456L376 226Q390 195 420 195H487Q530 195 521 239Q511 194 476 247L410 373C381 427 336 422 282 464Q248 490 247 526Z"/>
+<path fill="url(#rim)" d="M248 531Q237 504 265 459L376 226Q390 195 419 195H487Q523 195 522 227Q513 198 482 199H420Q392 199 380 228L270 461Q246 505 248 531Z"/>
+<path fill="#ba22ff" d="M115 236Q108 193 151 193H223Q251 193 263 221Q248 197 220 198H151Q117 198 115 236Z"/>
+</g>
+</svg>
