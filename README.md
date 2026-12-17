@@ -144,11 +144,11 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle and ellipse (hold <kbd>Shift</kbd> for square / circle).
 
-**Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps for how-to sequences. Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
+**Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (Shift or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
 
 **Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, text, numbers).
 
-**Options strip.** Under the toolbar: thickness for pen / shapes, thickness + opacity for highlight, size for text / numbers, strength for blur, block size for pixelate. Sliders edit the selection when one is active; otherwise they set the next draw.
+**Options strip.** Under the toolbar: thickness for pen / shapes, thickness + opacity for highlight, size for text / numbers, numbering style (1 / a / 1.1 / 1a), strength for blur, block size for pixelate. Sliders edit the selection when one is active; otherwise they set the next draw.
 
 **Privacy.** Blur and pixelate preview on the capture. Afterward, select the box to move it, drag its handles, or tune strength. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
 

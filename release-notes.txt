@@ -1,6 +1,5 @@
-## VelvetShot 1.1.1
+## VelvetShot 1.1.2
 
-- Fix: ClipShot installs can see and apply the VelvetShot update again (bridge asset + updater accepts both exe names)
-- Capture region border and chrome use VelvetShot purple instead of green
-- Numbering tool reuses free step numbers after you delete a marker (no gaps)
-- README / launch kit About copy updated for VelvetShot
+- Numbering styles: pick **1**, **a**, **1.1**, or **1a** in the number options strip
+- Outline styles support nesting with **Sub** or **Shift+click** (1 → 1.1 / 1a, then siblings)
+- Gap reuse still applies after deleting a marker
