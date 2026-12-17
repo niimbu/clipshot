@@ -1,5 +1,6 @@
-## ClipShot 1.0.41
+## VelvetShot 1.1.0
 
-- Fix: region select no longer flash-closes the editor (deferred open past MouseUp; Space/Copy gated briefly on open)
-- Fix: tintable sticker icons no longer throw under non-English locales (es-ES etc.) — was spamming error dialogs on every paint
-- Harden: dispatcher error dialogs are rate-limited
+- Rebrand: ClipShot is now VelvetShot everywhere (app, tray, installer, Store package)
+- New liquid-glass hub UI using the VelvetShot brand palette
+- Official VelvetShot icons, wordmark, and Store/tray assets from the design handoff
+- Settings and logs migrate automatically from the old ClipShot AppData folder

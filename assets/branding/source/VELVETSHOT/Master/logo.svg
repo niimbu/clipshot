@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 92 2124 536" width="2124" height="536">
+<title>VelvetShot</title>
+<defs>
+<linearGradient id="left" x1="0" y1=".8" x2="1" y2=".1"><stop stop-color="#250037"/><stop offset=".38" stop-color="#4c0074"/><stop offset=".58" stop-color="#8000ba"/><stop offset=".85" stop-color="#c424f9"/><stop offset="1" stop-color="#f272ff"/></linearGradient>
+<linearGradient id="lining" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#230039"/><stop offset=".5" stop-color="#620066"/><stop offset=".85" stop-color="#bc0084"/><stop offset="1" stop-color="#ff22ab"/></linearGradient>
+<linearGradient id="face" x1="0" y1=".2" x2="1" y2=".8"><stop stop-color="#a300ff"/><stop offset=".22" stop-color="#dc00cb"/><stop offset=".48" stop-color="#980077"/><stop offset=".72" stop-color="#f40093"/><stop offset="1" stop-color="#ff7cc3"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2=".95" y2=".4"><stop stop-color="#dc70ff"/><stop offset=".37" stop-color="#7c00ce"/><stop offset="1" stop-color="#ff79c3"/></linearGradient>
+</defs>
+<g id="Capture" fill="none" stroke="#40005b" stroke-width="41" stroke-linecap="round">
+<path d="M80 244V207A67 67 0 0 1 147 140H198M445 140H492A67 67 0 0 1 559 207V244M559 469V513A67 67 0 0 1 492 580H445M198 580H147A67 67 0 0 1 80 513V469"/>
+</g>
+<g id="Ribbon">
+<path fill="url(#left)" d="M118 242Q105 195 151 195H223Q251 195 263 221L363 438L251 539Z"/>
+<path fill="#240039" opacity=".8" d="M119 240Q114 202 142 218Q156 225 166 248L271 477L249 535Z"/>
+<path fill="url(#lining)" d="M246 509L456 198H487Q536 199 518 249L392 520Q376 558 335 558H300Q247 558 246 509Z"/>
+<path fill="url(#face)" d="M247 526C241 502 256 480 267 456L376 226Q390 195 420 195H487Q530 195 521 239Q511 194 476 247L410 373C381 427 336 422 282 464Q248 490 247 526Z"/>
+<path fill="url(#rim)" d="M248 531Q237 504 265 459L376 226Q390 195 419 195H487Q523 195 522 227Q513 198 482 199H420Q392 199 380 228L270 461Q246 505 248 531Z"/>
+<path fill="#ba22ff" d="M115 236Q108 193 151 193H223Q251 193 263 221Q248 197 220 198H151Q117 198 115 236Z"/>
+</g>
+<g id="Velvet" fill="#240933" fill-rule="evenodd">
+<path d="M610 244H677L730 402L784 244H849L756 488H704Z"/>
+<path id="e" d="M986 415H870Q878 442 908 442Q932 442 949 425L982 458Q953 492 904 492C849 492 812 453 812 398C812 344 849 304 900 304C960 304 991 348 986 415ZM870 375H933Q928 348 901 348Q877 348 870 375Z"/>
+<path d="M994 238H1046V488H994ZM1058 308H1118L1149 415L1184 308H1242L1176 488H1121Z"/>
+<path d="M1394 415H1278Q1286 442 1316 442Q1340 442 1357 425L1390 458Q1361 492 1312 492C1257 492 1220 453 1220 398C1220 344 1257 304 1308 304C1368 304 1399 348 1394 415ZM1278 375H1341Q1336 348 1309 348Q1285 348 1278 375Z"/>
+<path d="M1406 264H1460V308H1495V352H1460V420Q1460 447 1494 435V481C1453 500 1406 486 1406 436V352H1390V308H1406Z"/>
+</g>
+<g id="Shot" fill="#7900df" fill-rule="evenodd">
+<path d="M1664 278L1625 315C1606 290 1559 283 1559 310C1559 339 1668 331 1668 415C1668 465 1632 492 1579 492Q1529 492 1497 453L1534 411C1564 445 1610 444 1610 420C1610 388 1503 398 1503 312C1503 268 1538 239 1585 239Q1635 239 1664 278Z"/>
+<path d="M1671 238H1726V327C1759 282 1832 298 1832 370V488H1778V382C1778 339 1726 342 1726 386V488H1671Z"/>
+<path d="M1837 397A92 95 0 1 0 2021 397A92 95 0 1 0 1837 397ZM1893 397A36 42 0 1 0 1965 397A36 42 0 1 0 1893 397Z"/>
+<path d="M2032 264H2086V308H2121V352H2086V420Q2086 447 2126 435V481C2079 500 2032 486 2032 436V352H2018V308H2032Z"/>
+</g></svg>

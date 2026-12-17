@@ -1,4 +1,4 @@
-# ClipShot roadmap
+# VelvetShot roadmap
 
 ## Done
 

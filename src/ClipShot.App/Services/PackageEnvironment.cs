@@ -4,7 +4,7 @@ using System.Text;
 namespace ClipShot.Services;
 
 /// <summary>
-/// Detects whether ClipShot is running inside an MSIX / Store package.
+/// Detects whether VelvetShot is running inside an MSIX / Store package.
 /// </summary>
 internal static class PackageEnvironment
 {

@@ -6,8 +6,8 @@ namespace ClipShot.Services;
 internal static class StartupManager
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "ClipShot";
-    private const string StartupTaskId = "ClipShotStartup";
+    private const string ValueName = "VelvetShot";
+    private const string StartupTaskId = "VelvetShotStartup";
     public const string AutostartArgument = "--autostart";
 
     public static bool IsEnabled()
@@ -38,7 +38,7 @@ internal static class StartupManager
     }
 
     /// <summary>
-    /// Rewrites the Run key to the current command (includes --autostart) when ClipShot
+    /// Rewrites the Run key to the current command (includes --autostart) when VelvetShot
     /// is already configured to start with Windows. No-op for packaged Store installs.
     /// </summary>
     public static void EnsureCurrentCommand()
@@ -68,12 +68,12 @@ internal static class StartupManager
                     if (result is StartupTaskState.DisabledByUser)
                     {
                         throw new InvalidOperationException(
-                            "Windows blocked enabling ClipShot at startup. Turn it on in Settings → Apps → Startup.");
+                            "Windows blocked enabling VelvetShot at startup. Turn it on in Settings → Apps → Startup.");
                     }
                     break;
                 case StartupTaskState.DisabledByUser:
                     throw new InvalidOperationException(
-                        "ClipShot startup was turned off in Windows Settings. Enable it under Settings → Apps → Startup.");
+                        "VelvetShot startup was turned off in Windows Settings. Enable it under Settings → Apps → Startup.");
                 case StartupTaskState.Enabled:
                 case StartupTaskState.EnabledByPolicy:
                     break;
@@ -123,7 +123,7 @@ internal static class StartupManager
     {
         var executablePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(executablePath))
-            throw new InvalidOperationException("Couldn't determine the ClipShot application path.");
+            throw new InvalidOperationException("Couldn't determine the VelvetShot application path.");
 
         return executablePath;
     }

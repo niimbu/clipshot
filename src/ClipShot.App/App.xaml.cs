@@ -12,8 +12,8 @@ namespace ClipShot;
 
 public partial class App : System.Windows.Application
 {
-    private const string InstanceMutexName = @"Local\ClipShot";
-    private const string ShowEventName = @"Local\ClipShot.Show";
+    private const string InstanceMutexName = @"Local\VelvetShot";
+    private const string ShowEventName = @"Local\VelvetShot.Show";
     private static Mutex? _instance;
     private static EventWaitHandle? _showRequest;
 
@@ -37,9 +37,9 @@ public partial class App : System.Windows.Application
         {
             StartupLog.Write("Exit: could not claim instance mutex");
             MessageBox.Show(
-                "ClipShot could not start because Windows blocked a second copy from opening.\n\n" +
-                "Open Task Manager, end every ClipShot process, then try again.",
-                "ClipShot",
+                "VelvetShot could not start because Windows blocked a second copy from opening.\n\n" +
+                "Open Task Manager, end every VelvetShot process, then try again.",
+                "VelvetShot",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
             Environment.Exit(1);
@@ -48,14 +48,14 @@ public partial class App : System.Windows.Application
 
         if (!created)
         {
-            StartupLog.Write("Exit: another ClipShot is already running");
+            StartupLog.Write("Exit: another VelvetShot is already running");
             SignalRunningInstance();
             if (!NativeMethods.TryActivateMainWindow() && !StartMinimizedToTray)
             {
                 MessageBox.Show(
-                    "ClipShot is already running.\n\n" +
-                    "Look for it in the system tray (the ^ arrow near the clock), or open Task Manager and end ClipShot, then start it again.",
-                    "ClipShot",
+                    "VelvetShot is already running.\n\n" +
+                    "Look for it in the system tray (the ^ arrow near the clock), or open Task Manager and end VelvetShot, then start it again.",
+                    "VelvetShot",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
@@ -83,10 +83,10 @@ public partial class App : System.Windows.Application
         {
             StartupLog.WriteException("OnStartup failed", ex);
             MessageBox.Show(
-                "ClipShot could not open.\n\n" + ex.Message +
+                "VelvetShot could not open.\n\n" + ex.Message +
                 "\n\nDetails were saved to:\n" +
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipShot", "startup.log"),
-                "ClipShot",
+                Path.Combine(AppPaths.RoamingDataDirectory, "startup.log"),
+                AppPaths.ProductName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Environment.Exit(1);
@@ -103,7 +103,7 @@ public partial class App : System.Windows.Application
         }
         catch (AbandonedMutexException)
         {
-            // A previous ClipShot exited without releasing the lock. Take it and continue.
+            // A previous VelvetShot exited without releasing the lock. Take it and continue.
             _instance = new Mutex(true, InstanceMutexName, out created);
             created = true;
             StartupLog.Write("Recovered an abandoned instance lock");
@@ -146,10 +146,10 @@ public partial class App : System.Windows.Application
         _lastDispatcherDialogUtc = DateTime.UtcNow;
 
         MessageBox.Show(
-            "ClipShot hit an unexpected error.\n\n" + e.Exception.Message +
+            "VelvetShot hit an unexpected error.\n\n" + e.Exception.Message +
             "\n\nDetails were saved to:\n" +
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipShot", "startup.log"),
-            "ClipShot",
+            Path.Combine(AppPaths.RoamingDataDirectory, "startup.log"),
+            AppPaths.ProductName,
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }

@@ -18,7 +18,7 @@ internal static class UpdateChecker
     public static async Task<LatestRelease?> GetLatestReleaseAsync()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/repos/niimbu/clipshot/releases/latest");
-        request.Headers.UserAgent.ParseAdd("ClipShot-UpdateChecker");
+        request.Headers.UserAgent.ParseAdd("VelvetShot-UpdateChecker");
         using var response = await Client.SendAsync(request);
         if (!response.IsSuccessStatusCode) return null;
         await using var stream = await response.Content.ReadAsStreamAsync();
@@ -34,7 +34,7 @@ internal static class UpdateChecker
         Uri? downloadUri = null;
         foreach (var asset in assets.EnumerateArray())
         {
-            if (!string.Equals(asset.GetProperty("name").GetString(), "ClipShot.exe", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(asset.GetProperty("name").GetString(), "VelvetShot.exe", StringComparison.OrdinalIgnoreCase))
                 continue;
             var download = asset.GetProperty("browser_download_url").GetString();
             if (Uri.TryCreate(download, UriKind.Absolute, out var uri) &&
@@ -57,7 +57,7 @@ internal static class UpdateChecker
             : null;
 
         var title = string.IsNullOrWhiteSpace(name)
-            ? $"ClipShot {version.ToString(3)}"
+            ? $"VelvetShot {version.ToString(3)}"
             : name.Trim();
         var notes = FormatReleaseNotes(body);
 

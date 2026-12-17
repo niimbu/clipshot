@@ -2,33 +2,56 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
-        <Color x:Key="Ink">#14181F</Color>
-        <Color x:Key="Muted">#6A727E</Color>
-        <Color x:Key="Line">#E4E7EC</Color>
-        <Color x:Key="Canvas">#F4F6F8</Color>
-        <Color x:Key="Brand">#00AA4F</Color>
-        <Color x:Key="BrandHover">#009645</Color>
-        <Color x:Key="BrandPressed">#007736</Color>
-        <Color x:Key="BrandTint">#E8F7EE</Color>
+        <!-- VelvetShot liquid-glass palette (from brand Guide + Master/logo.svg) -->
+        <Color x:Key="Ink">#F4EEFF</Color>
+        <Color x:Key="Muted">#B9A8D4</Color>
+        <Color x:Key="Line">#55FFFFFF</Color>
+        <Color x:Key="Canvas">#210E33</Color>
+        <Color x:Key="Brand">#7900DF</Color>
+        <Color x:Key="BrandHover">#A300FF</Color>
+        <Color x:Key="BrandPressed">#6200B0</Color>
+        <Color x:Key="BrandTint">#40240A4D</Color>
+        <Color x:Key="GlassFill">#28FFFFFF</Color>
+        <Color x:Key="GlassFillStrong">#3AFFFFFF</Color>
+        <Color x:Key="VelvetDeep">#210E33</Color>
+        <Color x:Key="VelvetMid">#40005B</Color>
+        <Color x:Key="VelvetHot">#C424F9</Color>
+        <Color x:Key="Highlight">#FF79C3</Color>
+
         <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Ink}" />
         <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource Muted}" />
         <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Line}" />
         <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource Canvas}" />
-        <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="KeycapBrush" Color="#EEF1F4" />
-        <SolidColorBrush x:Key="HoverBrush" Color="#F5F7F9" />
-        <SolidColorBrush x:Key="PressBrush" Color="#E8EBEE" />
+        <SolidColorBrush x:Key="CardBrush" Color="{StaticResource GlassFill}" />
+        <SolidColorBrush x:Key="KeycapBrush" Color="#22FFFFFF" />
+        <SolidColorBrush x:Key="HoverBrush" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="PressBrush" Color="#44FFFFFF" />
         <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Brand}" />
         <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource BrandHover}" />
         <SolidColorBrush x:Key="PrimaryPressedBrush" Color="{StaticResource BrandPressed}" />
         <SolidColorBrush x:Key="BrandBrush" Color="{StaticResource Brand}" />
         <SolidColorBrush x:Key="BrandTintBrush" Color="{StaticResource BrandTint}" />
-        <SolidColorBrush x:Key="FocusBrush" Color="#3D7EFF" />
+        <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource VelvetHot}" />
+        <SolidColorBrush x:Key="GlassStrokeBrush" Color="#66FFFFFF" />
+
+        <LinearGradientBrush x:Key="VelvetBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#1A0828" Offset="0"/>
+            <GradientStop Color="#210E33" Offset="0.35"/>
+            <GradientStop Color="#40005B" Offset="0.72"/>
+            <GradientStop Color="#2A0840" Offset="1"/>
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#A300FF" Offset="0"/>
+            <GradientStop Color="#7900DF" Offset="0.45"/>
+            <GradientStop Color="#C424F9" Offset="0.78"/>
+            <GradientStop Color="#FF79C3" Offset="1"/>
+        </LinearGradientBrush>
 
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassStrokeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="14,10"/>
             <Setter Property="FontSize" Value="13"/>
@@ -43,7 +66,7 @@
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10"
+                                CornerRadius="14"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -73,17 +96,15 @@
 
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+            <Setter Property="Background" Value="{StaticResource BrandGradientBrush}"/>
+            <Setter Property="BorderBrush" Value="#66FFFFFF"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{StaticResource PrimaryHoverBrush}"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryHoverBrush}"/>
+                    <Setter Property="Opacity" Value="0.92"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="{StaticResource PrimaryPressedBrush}"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryPressedBrush}"/>
+                    <Setter Property="Opacity" Value="0.82"/>
                 </Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
@@ -102,7 +123,7 @@
             <Setter Property="Padding" Value="10,6"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#ECEEF2"/>
+                    <Setter Property="Background" Value="#22FFFFFF"/>
                     <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
@@ -110,25 +131,23 @@
                 </Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
-                    <Setter Property="Background" Value="#ECEEF2"/>
+                    <Setter Property="Background" Value="#22FFFFFF"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="OverlayPrimaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="{StaticResource BrandBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrandBrush}"/>
+            <Setter Property="Background" Value="{StaticResource BrandGradientBrush}"/>
+            <Setter Property="BorderBrush" Value="#66FFFFFF"/>
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="MinWidth" Value="88"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{StaticResource PrimaryHoverBrush}"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryHoverBrush}"/>
+                    <Setter Property="Opacity" Value="0.92"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="{StaticResource PrimaryPressedBrush}"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryPressedBrush}"/>
+                    <Setter Property="Opacity" Value="0.82"/>
                 </Trigger>
                 <Trigger Property="IsKeyboardFocused" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
@@ -162,7 +181,7 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
             <Setter Property="Background" Value="{StaticResource KeycapBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource KeycapBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassStrokeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,10"/>
             <Setter Property="IsReadOnly" Value="True"/>
@@ -178,7 +197,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="12"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ScrollViewer x:Name="PART_ContentHost"
@@ -188,18 +207,18 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Border" Property="Background" Value="White"/>
+                                <Setter TargetName="Border" Property="Background" Value="#3AFFFFFF"/>
                                 <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource BrandBrush}"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Border" Property="Background" Value="#E6EAEE"/>
+                                <Setter TargetName="Border" Property="Background" Value="#33FFFFFF"/>
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsKeyboardFocused" Value="True"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Border" Property="Background" Value="White"/>
+                                <Setter TargetName="Border" Property="Background" Value="#3AFFFFFF"/>
                                 <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource BrandBrush}"/>
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
@@ -223,8 +242,8 @@
                                     Margin="0,0,8,0"
                                     CornerRadius="5"
                                     BorderThickness="1.5"
-                                    BorderBrush="{StaticResource LineBrush}"
-                                    Background="White"
+                                    BorderBrush="{StaticResource GlassStrokeBrush}"
+                                    Background="#22FFFFFF"
                                     VerticalAlignment="Center"
                                     SnapsToDevicePixels="True">
                                 <Viewbox Width="10" Height="10">
@@ -282,7 +301,7 @@
                                     <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False" IsTabStop="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" VerticalAlignment="Center" Background="{StaticResource LineBrush}" CornerRadius="0,2,2,0"/>
+                                                <Border Height="4" VerticalAlignment="Center" Background="#33FFFFFF" CornerRadius="0,2,2,0"/>
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -291,7 +310,7 @@
                                     <Thumb Focusable="False">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Width="16" Height="16" CornerRadius="8" Background="White" BorderBrush="{StaticResource BrandBrush}" BorderThickness="2"/>
+                                                <Border Width="16" Height="16" CornerRadius="8" Background="#F8F0FF" BorderBrush="{StaticResource BrandBrush}" BorderThickness="2"/>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -305,16 +324,16 @@
 
         <Style x:Key="ActionCard" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassStrokeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="CornerRadius" Value="18"/>
             <Setter Property="Padding" Value="16"/>
             <Setter Property="SnapsToDevicePixels" Value="True"/>
         </Style>
 
         <Style x:Key="SurfaceCard" TargetType="Border" BasedOn="{StaticResource ActionCard}">
             <Setter Property="Padding" Value="16,14"/>
-            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="CornerRadius" Value="18"/>
         </Style>
 
         <Style TargetType="Expander">
@@ -327,9 +346,9 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">
                         <Border Background="{StaticResource CardBrush}"
-                                BorderBrush="{StaticResource LineBrush}"
+                                BorderBrush="{StaticResource GlassStrokeBrush}"
                                 BorderThickness="1"
-                                CornerRadius="14"
+                                CornerRadius="18"
                                 SnapsToDevicePixels="True">
                             <DockPanel LastChildFill="True">
                                 <ToggleButton x:Name="HeaderSite"
@@ -350,8 +369,8 @@
                                                     <Border DockPanel.Dock="Right"
                                                             Width="28"
                                                             Height="28"
-                                                            CornerRadius="8"
-                                                            Background="{StaticResource KeycapBrush}"
+                                                            CornerRadius="10"
+                                                            Background="#22FFFFFF"
                                                             VerticalAlignment="Center"
                                                             Margin="12,0,0,0">
                                                         <Path x:Name="Arrow"

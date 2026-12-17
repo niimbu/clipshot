@@ -9,20 +9,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ClipShot</RootNamespace>
-    <AssemblyName>ClipShot</AssemblyName>
-    <Version>1.0.41</Version>
+    <AssemblyName>VelvetShot</AssemblyName>
+    <Version>1.1.0</Version>
     <Authors>niimbu</Authors>
     <Company>niimbu</Company>
-    <Product>ClipShot</Product>
+    <Product>VelvetShot</Product>
     <Copyright>Copyright (c) niimbu</Copyright>
     <Description>A lightweight Windows screenshot tool by niimbu.</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon Condition="Exists('..\..\assets\branding\clipshot.ico')">..\..\assets\branding\clipshot.ico</ApplicationIcon>
+    <ApplicationIcon Condition="Exists('..\..\assets\branding\velvetshot.ico')">..\..\assets\branding\velvetshot.ico</ApplicationIcon>
   </PropertyGroup>
-  <ItemGroup Condition="Exists('..\..\assets\branding\clipshot.ico')">
-    <Resource Include="..\..\assets\branding\clipshot.ico" Link="Assets\clipshot.ico" />
+  <ItemGroup Condition="Exists('..\..\assets\branding\velvetshot.ico')">
+    <Resource Include="..\..\assets\branding\velvetshot.ico" Link="Assets\velvetshot.ico" />
   </ItemGroup>
-  <ItemGroup Condition="Exists('..\..\assets\branding\clipshot-icon.png')">
-    <Resource Include="..\..\assets\branding\clipshot-icon.png" Link="Assets\clipshot-icon.png" />
+  <ItemGroup Condition="Exists('..\..\assets\branding\velvetshot-icon.png')">
+    <Resource Include="..\..\assets\branding\velvetshot-icon.png" Link="Assets\velvetshot-icon.png" />
   </ItemGroup>
 </Project>

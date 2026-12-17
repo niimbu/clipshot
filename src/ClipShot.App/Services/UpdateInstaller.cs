@@ -15,14 +15,14 @@ internal static class UpdateInstaller
     {
         if (downloadUri.Scheme != Uri.UriSchemeHttps || downloadUri.Host != "github.com" ||
             !downloadUri.AbsolutePath.StartsWith("/niimbu/clipshot/releases/download/", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The update URL is not an official ClipShot release asset.");
+            throw new InvalidOperationException("The update URL is not an official VelvetShot release asset.");
 
         var executable = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(executable) || !string.Equals(Path.GetFileName(executable), "ClipShot.exe", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(executable) || !string.Equals(Path.GetFileName(executable), "VelvetShot.exe", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The current application path could not be determined.");
 
-        var staged = Path.Combine(Path.GetDirectoryName(executable)!, ".ClipShot.update.exe");
-        var scriptPath = Path.Combine(Path.GetTempPath(), "ClipShot-update-" + Guid.NewGuid().ToString("N") + ".ps1");
+        var staged = Path.Combine(Path.GetDirectoryName(executable)!, ".VelvetShot.update.exe");
+        var scriptPath = Path.Combine(Path.GetTempPath(), "VelvetShot-update-" + Guid.NewGuid().ToString("N") + ".ps1");
 
         using var response = await Client.GetAsync(downloadUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();

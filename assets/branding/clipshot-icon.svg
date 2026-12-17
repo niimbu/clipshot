@@ -1,24 +1,20 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 16 16">
-  <!-- Original ClipShot logo supplied by the project owner. -->
-  <defs>
-    <style>
-      .st0 { fill: url(#Foliage_23); }
-      .st1 { fill: url(#Foliage_21); }
-      .st2 { fill: url(#Foliage_22); }
-      .st3 { fill: url(#Foliage_2); }
-    </style>
-    <linearGradient id="Foliage_2" data-name="Foliage 2" x1="0" y1="8" x2="16" y2="8" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#54ae6f"/>
-      <stop offset=".49" stop-color="#00aa4f"/>
-      <stop offset="1" stop-color="#007736"/>
-    </linearGradient>
-    <linearGradient id="Foliage_21" data-name="Foliage 2" x1="7.74" y1="9.43" x2="8.26" y2="9.43" xlink:href="#Foliage_2"/>
-    <linearGradient id="Foliage_22" data-name="Foliage 2" x1="9.86" y1="11.08" x2="11" y2="11.08" xlink:href="#Foliage_2"/>
-    <linearGradient id="Foliage_23" data-name="Foliage 2" x1="5" y1="11.08" x2="6.14" y2="11.08" xlink:href="#Foliage_2"/>
-  </defs>
-  <path class="st3" d="M16,8c0,4.42-3.58,8-8,8S0,12.42,0,8,3.58,0,8,0s8,3.58,8,8ZM12.77,4.08v6.75s.27,0,.27,0V3.82s-10.08,0-10.08,0v7.03s.27,0,.27,0v-6.75s9.54,0,9.54,0ZM7.12,9.33l.78-.77-3.24-3.24c-.48.64.03,1.56.55,2.09l1.91,1.92ZM10.82,7.37c.51-.52.98-1.46.52-2.05l-4.52,4.52.78.77,3.23-3.24ZM8.42,10.62l.77-.77-.31-.31-.78.78.31.3ZM6.31,11.89l1.17-1.17-.77-.77-.36.36c-.45-.44-1.14-.42-1.57.01s-.42,1.1,0,1.54c.39.4,1.09.47,1.52.03ZM9.7,11.9c.45.44,1.16.34,1.54-.08.4-.45.37-1.12-.05-1.52s-1.11-.42-1.54,0l-.37-.36-.78.77,1.19,1.18Z"/>
-  <circle class="st1" cx="8" cy="9.43" r=".26"/>
-  <circle class="st2" cx="10.43" cy="11.08" r=".57"/>
-  <circle class="st0" cx="5.57" cy="11.08" r=".57"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="32 72 576 576" width="576" height="576">
+<title>VelvetShot</title>
+<defs>
+<linearGradient id="left" x1="0" y1=".8" x2="1" y2=".1"><stop stop-color="#250037"/><stop offset=".38" stop-color="#4c0074"/><stop offset=".58" stop-color="#8000ba"/><stop offset=".85" stop-color="#c424f9"/><stop offset="1" stop-color="#f272ff"/></linearGradient>
+<linearGradient id="lining" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#230039"/><stop offset=".5" stop-color="#620066"/><stop offset=".85" stop-color="#bc0084"/><stop offset="1" stop-color="#ff22ab"/></linearGradient>
+<linearGradient id="face" x1="0" y1=".2" x2="1" y2=".8"><stop stop-color="#a300ff"/><stop offset=".22" stop-color="#dc00cb"/><stop offset=".48" stop-color="#980077"/><stop offset=".72" stop-color="#f40093"/><stop offset="1" stop-color="#ff7cc3"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2=".95" y2=".4"><stop stop-color="#dc70ff"/><stop offset=".37" stop-color="#7c00ce"/><stop offset="1" stop-color="#ff79c3"/></linearGradient>
+</defs>
+<g id="Capture" fill="none" stroke="#40005b" stroke-width="41" stroke-linecap="round">
+<path d="M80 244V207A67 67 0 0 1 147 140H198M445 140H492A67 67 0 0 1 559 207V244M559 469V513A67 67 0 0 1 492 580H445M198 580H147A67 67 0 0 1 80 513V469"/>
+</g>
+<g id="Ribbon">
+<path fill="url(#left)" d="M118 242Q105 195 151 195H223Q251 195 263 221L363 438L251 539Z"/>
+<path fill="#240039" opacity=".8" d="M119 240Q114 202 142 218Q156 225 166 248L271 477L249 535Z"/>
+<path fill="url(#lining)" d="M246 509L456 198H487Q536 199 518 249L392 520Q376 558 335 558H300Q247 558 246 509Z"/>
+<path fill="url(#face)" d="M247 526C241 502 256 480 267 456L376 226Q390 195 420 195H487Q530 195 521 239Q511 194 476 247L410 373C381 427 336 422 282 464Q248 490 247 526Z"/>
+<path fill="url(#rim)" d="M248 531Q237 504 265 459L376 226Q390 195 419 195H487Q523 195 522 227Q513 198 482 199H420Q392 199 380 228L270 461Q246 505 248 531Z"/>
+<path fill="#ba22ff" d="M115 236Q108 193 151 193H223Q251 193 263 221Q248 197 220 198H151Q117 198 115 236Z"/>
+</g>
 </svg>
