@@ -121,9 +121,9 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 ## What it does
 
 - **Capture.** Region on any monitor, or every connected display at once.
-- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps.
-- **Privacy.** Blur and pixelate with live preview; move and rescale afterward.
-- **Edit.** Select, move, endpoint grips, box handles, eraser, undo / redo.
+- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps — with thickness, opacity, and size you can tune while drawing or after select.
+- **Privacy.** Blur and pixelate with live preview; move, rescale, and dial strength / block size afterward.
+- **Edit.** Select, recolor with the swatches, move, endpoint grips, box handles, eraser, undo / redo.
 - **Ship it.** Copy to clipboard or save a PNG. Nothing is uploaded.
 - **Stay ready.** Tray presence, Start with Windows, in-app update check from GitHub Releases.
 
@@ -142,9 +142,11 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps for how-to sequences.
 
-**Colors.** Red, orange, yellow, green, blue, purple, white, black.
+**Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, text, numbers).
 
-**Privacy.** Blur and pixelate preview on the capture. Afterward, select the box to move it or drag its handles. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
+**Options strip.** Under the toolbar: thickness for pen / shapes, thickness + opacity for highlight, size for text / numbers, strength for blur, block size for pixelate. Sliders edit the selection when one is active; otherwise they set the next draw.
+
+**Privacy.** Blur and pixelate preview on the capture. Afterward, select the box to move it, drag its handles, or tune strength. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
 
 ### Editing
 
@@ -207,7 +209,7 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 1. Launch ClipShot — it stays in the tray so hotkeys work with the window closed.
 2. Press <kbd>PrtScn</kbd> (region) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the hub buttons.
 3. For a region, drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
-4. Annotate on the capture. Pick a tool and a color.
+4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
 5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`ClipShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
 
 That is the whole loop: **capture → mark → paste somewhere else.**

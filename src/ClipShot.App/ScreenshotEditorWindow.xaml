@@ -215,7 +215,7 @@
             </Grid>
         </ScrollViewer>
 
-        <!-- One compact toolbar: Draw · Shapes/Text · Colors · Privacy · Select/History · Actions -->
+        <!-- One compact toolbar: tools + contextual options for the active / selected mark -->
         <Border x:Name="EditorToolbar"
                 Panel.ZIndex="100"
                 HorizontalAlignment="Left"
@@ -227,95 +227,171 @@
                 CornerRadius="14"
                 Padding="8,7"
                 IsHitTestVisible="True">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Draw -->
-                <Button x:Name="PenButton" Click="Pen_Click" ToolTip="Pen · hold Shift for straight" Style="{StaticResource EditorToolButton}" Tag="Active" AutomationProperties.Name="Pen">
-                    <Path Style="{StaticResource ToolIcon}" Data="M4,16 L6,10 L14,2 L18,6 L10,14 Z M14,2 L17,1 L19,3 L18,6"/>
-                </Button>
-                <Button x:Name="HighlightButton" Click="Highlight_Click" ToolTip="Highlight · hold Shift for straight" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Highlight">
-                    <Path Style="{StaticResource ToolIcon}" Data="M5,15 L9,3 L13,3 L9,15 Z M4,17 H14"/>
-                </Button>
-                <Border Style="{StaticResource EditorToolDivider}"/>
+            <StackPanel Orientation="Vertical">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Draw -->
+                    <Button x:Name="PenButton" Click="Pen_Click" ToolTip="Pen · hold Shift for straight" Style="{StaticResource EditorToolButton}" Tag="Active" AutomationProperties.Name="Pen">
+                        <Path Style="{StaticResource ToolIcon}" Data="M4,16 L6,10 L14,2 L18,6 L10,14 Z M14,2 L17,1 L19,3 L18,6"/>
+                    </Button>
+                    <Button x:Name="HighlightButton" Click="Highlight_Click" ToolTip="Highlight · hold Shift for straight" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Highlight">
+                        <Path Style="{StaticResource ToolIcon}" Data="M5,15 L9,3 L13,3 L9,15 Z M4,17 H14"/>
+                    </Button>
+                    <Border Style="{StaticResource EditorToolDivider}"/>
 
-                <!-- Shapes / Text -->
-                <Button x:Name="ArrowButton" Click="Arrow_Click" ToolTip="Arrow · hold Shift for straight angles" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Arrow">
-                    <Path Style="{StaticResource ToolIcon}" Data="M3,17 L17,3 M10,3 H17 V10"/>
-                </Button>
-                <Button x:Name="LineButton" Click="Line_Click" ToolTip="Line · hold Shift for straight angles" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Line">
-                    <Path Style="{StaticResource ToolIcon}" Data="M3,17 L17,3"/>
-                </Button>
-                <Button x:Name="RectangleButton" Click="Rectangle_Click" ToolTip="Rectangle · Shift for square · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Rectangle">
-                    <Path Style="{StaticResource ToolIcon}" Data="M3,4 H17 V16 H3 Z"/>
-                </Button>
-                <Button x:Name="EllipseButton" Click="Ellipse_Click" ToolTip="Ellipse · Shift for circle · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Ellipse">
-                    <Path Style="{StaticResource ToolIcon}" Data="M10,3 A7,7 0 1 1 9.9,3"/>
-                </Button>
-                <Button x:Name="TextButton" Click="Text_Click" ToolTip="Text" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Text">
-                    <Path Style="{StaticResource ToolIcon}" Data="M4,5 H16 M10,5 V17 M7,17 H13"/>
-                </Button>
-                <Button x:Name="NumberButton" Click="Number_Click" ToolTip="Numbered step" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Numbered step">
-                    <Grid Width="15" Height="15">
-                        <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5"/>
-                        <TextBlock Text="1" FontSize="9" FontWeight="SemiBold"
-                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
-                    </Grid>
-                </Button>
-                <Border Style="{StaticResource EditorToolDivider}"/>
+                    <!-- Shapes / Text -->
+                    <Button x:Name="ArrowButton" Click="Arrow_Click" ToolTip="Arrow · hold Shift for straight angles" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Arrow">
+                        <Path Style="{StaticResource ToolIcon}" Data="M3,17 L17,3 M10,3 H17 V10"/>
+                    </Button>
+                    <Button x:Name="LineButton" Click="Line_Click" ToolTip="Line · hold Shift for straight angles" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Line">
+                        <Path Style="{StaticResource ToolIcon}" Data="M3,17 L17,3"/>
+                    </Button>
+                    <Button x:Name="RectangleButton" Click="Rectangle_Click" ToolTip="Rectangle · Shift for square · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Rectangle">
+                        <Path Style="{StaticResource ToolIcon}" Data="M3,4 H17 V16 H3 Z"/>
+                    </Button>
+                    <Button x:Name="EllipseButton" Click="Ellipse_Click" ToolTip="Ellipse · Shift for circle · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Ellipse">
+                        <Path Style="{StaticResource ToolIcon}" Data="M10,3 A7,7 0 1 1 9.9,3"/>
+                    </Button>
+                    <Button x:Name="TextButton" Click="Text_Click" ToolTip="Text" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Text">
+                        <Path Style="{StaticResource ToolIcon}" Data="M4,5 H16 M10,5 V17 M7,17 H13"/>
+                    </Button>
+                    <Button x:Name="NumberButton" Click="Number_Click" ToolTip="Numbered step" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Numbered step">
+                        <Grid Width="15" Height="15">
+                            <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5"/>
+                            <TextBlock Text="1" FontSize="9" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                        </Grid>
+                    </Button>
+                    <Border Style="{StaticResource EditorToolDivider}"/>
 
-                <!-- Colors -->
-                <Button x:Name="ColorRedButton" Click="ColorSwatch_Click" Uid="#FFE11D48" Background="#FFE11D48" Style="{StaticResource ColorSwatchButton}" ToolTip="Red" AutomationProperties.Name="Color red" VerticalAlignment="Center"/>
-                <Button x:Name="ColorOrangeButton" Click="ColorSwatch_Click" Uid="#FFF97316" Background="#FFF97316" Style="{StaticResource ColorSwatchButton}" ToolTip="Orange" AutomationProperties.Name="Color orange" VerticalAlignment="Center"/>
-                <Button x:Name="ColorYellowButton" Click="ColorSwatch_Click" Uid="#FFFACC15" Background="#FFFACC15" Style="{StaticResource ColorSwatchButton}" ToolTip="Yellow" AutomationProperties.Name="Color yellow" VerticalAlignment="Center"/>
-                <Button x:Name="ColorGreenButton" Click="ColorSwatch_Click" Uid="#FF22C55E" Background="#FF22C55E" Style="{StaticResource ColorSwatchButton}" ToolTip="Green" AutomationProperties.Name="Color green" VerticalAlignment="Center"/>
-                <Button x:Name="ColorBlueButton" Click="ColorSwatch_Click" Uid="#FF3B82F6" Background="#FF3B82F6" Style="{StaticResource ColorSwatchButton}" ToolTip="Blue" AutomationProperties.Name="Color blue" VerticalAlignment="Center"/>
-                <Button x:Name="ColorPurpleButton" Click="ColorSwatch_Click" Uid="#FFA855F7" Background="#FFA855F7" Style="{StaticResource ColorSwatchButton}" ToolTip="Purple" AutomationProperties.Name="Color purple" VerticalAlignment="Center"/>
-                <Button x:Name="ColorWhiteButton" Click="ColorSwatch_Click" Uid="#FFF8FAFC" Background="#FFF8FAFC" Style="{StaticResource ColorSwatchButton}" ToolTip="White" AutomationProperties.Name="Color white" VerticalAlignment="Center"/>
-                <Button x:Name="ColorBlackButton" Click="ColorSwatch_Click" Uid="#FF0F172A" Background="#FF0F172A" Style="{StaticResource ColorSwatchButton}" ToolTip="Black" AutomationProperties.Name="Color black" VerticalAlignment="Center"/>
-                <Border Style="{StaticResource EditorToolDivider}"/>
+                    <!-- Colors (also recolors the selected annotation) -->
+                    <Button x:Name="ColorRedButton" Click="ColorSwatch_Click" Uid="#FFE11D48" Background="#FFE11D48" Style="{StaticResource ColorSwatchButton}" ToolTip="Red · recolors selection" AutomationProperties.Name="Color red" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorOrangeButton" Click="ColorSwatch_Click" Uid="#FFF97316" Background="#FFF97316" Style="{StaticResource ColorSwatchButton}" ToolTip="Orange · recolors selection" AutomationProperties.Name="Color orange" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorYellowButton" Click="ColorSwatch_Click" Uid="#FFFACC15" Background="#FFFACC15" Style="{StaticResource ColorSwatchButton}" ToolTip="Yellow · recolors selection" AutomationProperties.Name="Color yellow" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorGreenButton" Click="ColorSwatch_Click" Uid="#FF22C55E" Background="#FF22C55E" Style="{StaticResource ColorSwatchButton}" ToolTip="Green · recolors selection" AutomationProperties.Name="Color green" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorBlueButton" Click="ColorSwatch_Click" Uid="#FF3B82F6" Background="#FF3B82F6" Style="{StaticResource ColorSwatchButton}" ToolTip="Blue · recolors selection" AutomationProperties.Name="Color blue" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorPurpleButton" Click="ColorSwatch_Click" Uid="#FFA855F7" Background="#FFA855F7" Style="{StaticResource ColorSwatchButton}" ToolTip="Purple · recolors selection" AutomationProperties.Name="Color purple" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorWhiteButton" Click="ColorSwatch_Click" Uid="#FFF8FAFC" Background="#FFF8FAFC" Style="{StaticResource ColorSwatchButton}" ToolTip="White · recolors selection" AutomationProperties.Name="Color white" VerticalAlignment="Center"/>
+                    <Button x:Name="ColorBlackButton" Click="ColorSwatch_Click" Uid="#FF0F172A" Background="#FF0F172A" Style="{StaticResource ColorSwatchButton}" ToolTip="Black · recolors selection" AutomationProperties.Name="Color black" VerticalAlignment="Center"/>
+                    <Border Style="{StaticResource EditorToolDivider}"/>
 
-                <!-- Privacy -->
-                <Button x:Name="BlurButton" Click="Blur_Click" ToolTip="Blur · Shift for square · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Blur">
-                    <Path Style="{StaticResource ToolIcon}" Opacity="0.95"
-                          Data="M6,10 A4,4 0 1 1 6.1,10 M10,10 A4,4 0 1 1 10.1,10 M14,10 A4,4 0 1 1 14.1,10"/>
-                </Button>
-                <Button x:Name="PixelateButton" Click="Pixelate_Click" ToolTip="Pixelate · Shift for square · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Pixelate">
-                    <Path Style="{StaticResource ToolIcon}" Data="M3,3 H8 V8 H3 Z M12,3 H17 V8 H12 Z M3,12 H8 V17 H3 Z M12,12 H17 V17 H12 Z"/>
-                </Button>
-                <Button x:Name="EraseButton" Click="Erase_Click" ToolTip="Eraser — scrub pen, shapes, text, and numbers" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Erase">
-                    <Path Style="{StaticResource ToolIcon}" Data="M4,12 L10,4 L16,10 L10,16 Z M7,15 H17"/>
-                </Button>
-                <Border Style="{StaticResource EditorToolDivider}"/>
+                    <!-- Privacy -->
+                    <Button x:Name="BlurButton" Click="Blur_Click" ToolTip="Blur · Shift for square · Select to rescale / tune strength" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Blur">
+                        <Path Style="{StaticResource ToolIcon}" Opacity="0.95"
+                              Data="M6,10 A4,4 0 1 1 6.1,10 M10,10 A4,4 0 1 1 10.1,10 M14,10 A4,4 0 1 1 14.1,10"/>
+                    </Button>
+                    <Button x:Name="PixelateButton" Click="Pixelate_Click" ToolTip="Pixelate · Shift for square · Select to rescale / tune block size" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Pixelate">
+                        <Path Style="{StaticResource ToolIcon}" Data="M3,3 H8 V8 H3 Z M12,3 H17 V8 H12 Z M3,12 H8 V17 H3 Z M12,12 H17 V17 H12 Z"/>
+                    </Button>
+                    <Button x:Name="EraseButton" Click="Erase_Click" ToolTip="Eraser — scrub pen, shapes, text, and numbers" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Erase">
+                        <Path Style="{StaticResource ToolIcon}" Data="M4,12 L10,4 L16,10 L10,16 Z M7,15 H17"/>
+                    </Button>
+                    <Border Style="{StaticResource EditorToolDivider}"/>
 
-                <!-- Select / History -->
-                <Button x:Name="SelectButton" Click="Select_Click" ToolTip="Select — drag to move; endpoint grips for line/arrow; box handles for shapes" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Select">
-                    <Path Style="{StaticResource ToolIconFill}" Data="M4,3 L4,15 L8,12 L11,18 L13,17 L10,11 L15,11 Z"/>
-                </Button>
-                <Button x:Name="DeleteButton" Click="DeleteSelection_Click" ToolTip="Delete selected annotation (or the last one)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Delete selection">
-                    <Path Style="{StaticResource ToolIcon}" Data="M7,5 V4 H13 V5 M5,5 H15 M6,5 L7,17 H13 L14,5 M9,8 V14 M11,8 V14"/>
-                </Button>
-                <Button Click="Undo_Click" ToolTip="Undo (Ctrl+Z)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Undo">
-                    <Path Style="{StaticResource ToolIcon}" Data="M7,8 H4 V5 M4,8 A6,6 0 1 1 5,14"/>
-                </Button>
-                <Button Click="Redo_Click" ToolTip="Redo (Ctrl+Y)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Redo">
-                    <Path Style="{StaticResource ToolIcon}" Data="M13,8 H16 V5 M16,8 A6,6 0 1 0 15,14"/>
-                </Button>
-                <Border Style="{StaticResource EditorToolDivider}" Margin="8,0"/>
+                    <!-- Select / History -->
+                    <Button x:Name="SelectButton" Click="Select_Click" ToolTip="Select — move, rescale, recolor, and tune options" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Select">
+                        <Path Style="{StaticResource ToolIconFill}" Data="M4,3 L4,15 L8,12 L11,18 L13,17 L10,11 L15,11 Z"/>
+                    </Button>
+                    <Button x:Name="DeleteButton" Click="DeleteSelection_Click" ToolTip="Delete selected annotation (or the last one)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Delete selection">
+                        <Path Style="{StaticResource ToolIcon}" Data="M7,5 V4 H13 V5 M5,5 H15 M6,5 L7,17 H13 L14,5 M9,8 V14 M11,8 V14"/>
+                    </Button>
+                    <Button Click="Undo_Click" ToolTip="Undo (Ctrl+Z)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Undo">
+                        <Path Style="{StaticResource ToolIcon}" Data="M7,8 H4 V5 M4,8 A6,6 0 1 1 5,14"/>
+                    </Button>
+                    <Button Click="Redo_Click" ToolTip="Redo (Ctrl+Y)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Redo">
+                        <Path Style="{StaticResource ToolIcon}" Data="M13,8 H16 V5 M16,8 A6,6 0 1 0 15,14"/>
+                    </Button>
+                    <Border Style="{StaticResource EditorToolDivider}" Margin="8,0"/>
 
-                <!-- Actions -->
-                <Button Click="Copy_Click" ToolTip="Copy and close (Space — disabled while typing text)" Style="{StaticResource EditorCopyButton}" AutomationProperties.Name="Copy" Width="Auto" MinWidth="76" Padding="12,0" Margin="1,1,2,1">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource ToolIcon}" Width="14" Height="14" Data="M7,3 H15 V13 H7 Z M5,5 V17 H13"/>
-                        <TextBlock Text="Copy" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    <!-- Actions -->
+                    <Button Click="Copy_Click" ToolTip="Copy and close (Space — disabled while typing text)" Style="{StaticResource EditorCopyButton}" AutomationProperties.Name="Copy" Width="Auto" MinWidth="76" Padding="12,0" Margin="1,1,2,1">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource ToolIcon}" Width="14" Height="14" Data="M7,3 H15 V13 H7 Z M5,5 V17 H13"/>
+                            <TextBlock Text="Copy" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Save_Click" ToolTip="Save PNG" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Save PNG">
+                        <Path Style="{StaticResource ToolIcon}" Data="M4,4 H13 L16,7 V16 H4 Z M7,4 V8 H12 M7,12 H13"/>
+                    </Button>
+                    <Button Click="Close_Click" ToolTip="Close (Esc)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Close editor">
+                        <Path Style="{StaticResource ToolIcon}" Data="M5,5 L15,15 M15,5 L5,15"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- Contextual options: thickness, opacity, strength — selection or active tool -->
+                <Border x:Name="OptionsStrip"
+                        Margin="2,8,2,0"
+                        Padding="4,2,4,0"
+                        BorderBrush="#22FFFFFF"
+                        BorderThickness="0,1,0,0"
+                        Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,0">
+                        <TextBlock x:Name="OptionPrimaryLabel"
+                                   Text="Thickness"
+                                   FontSize="11.5"
+                                   Foreground="#B8C0CC"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"
+                                   MinWidth="58"/>
+                        <Slider x:Name="OptionPrimarySlider"
+                                Width="132"
+                                Minimum="1"
+                                Maximum="24"
+                                Value="3"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"
+                                Focusable="False"
+                                ToolTip="Adjusts the selected annotation, or the next draw when nothing is selected"
+                                ValueChanged="OptionPrimarySlider_ValueChanged"
+                                PreviewMouseLeftButtonDown="OptionSlider_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="OptionSlider_PreviewMouseLeftButtonUp"
+                                LostMouseCapture="OptionSlider_LostMouseCapture"/>
+                        <TextBlock x:Name="OptionPrimaryValue"
+                                   Text="3"
+                                   FontSize="11.5"
+                                   Foreground="#E8EEF5"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   MinWidth="28"
+                                   TextAlignment="Right"/>
+                        <StackPanel x:Name="OptionSecondaryHost"
+                                    Orientation="Horizontal"
+                                    Visibility="Collapsed"
+                                    Margin="16,0,0,0">
+                            <TextBlock x:Name="OptionSecondaryLabel"
+                                       Text="Opacity"
+                                       FontSize="11.5"
+                                       Foreground="#B8C0CC"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0"
+                                       MinWidth="52"/>
+                            <Slider x:Name="OptionSecondarySlider"
+                                    Width="110"
+                                    Minimum="20"
+                                    Maximum="90"
+                                    Value="47"
+                                    TickFrequency="5"
+                                    IsSnapToTickEnabled="True"
+                                    VerticalAlignment="Center"
+                                    Focusable="False"
+                                    ToolTip="Highlighter opacity"
+                                    ValueChanged="OptionSecondarySlider_ValueChanged"
+                                    PreviewMouseLeftButtonDown="OptionSlider_PreviewMouseLeftButtonDown"
+                                    PreviewMouseLeftButtonUp="OptionSlider_PreviewMouseLeftButtonUp"
+                                    LostMouseCapture="OptionSlider_LostMouseCapture"/>
+                            <TextBlock x:Name="OptionSecondaryValue"
+                                       Text="47%"
+                                       FontSize="11.5"
+                                       Foreground="#E8EEF5"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,0,0"
+                                       MinWidth="36"
+                                       TextAlignment="Right"/>
+                        </StackPanel>
                     </StackPanel>
-                </Button>
-                <Button Click="Save_Click" ToolTip="Save PNG" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Save PNG">
-                    <Path Style="{StaticResource ToolIcon}" Data="M4,4 H13 L16,7 V16 H4 Z M7,4 V8 H12 M7,12 H13"/>
-                </Button>
-                <Button Click="Close_Click" ToolTip="Close (Esc)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Close editor">
-                    <Path Style="{StaticResource ToolIcon}" Data="M5,5 L15,15 M15,5 L5,15"/>
-                </Button>
+                </Border>
             </StackPanel>
         </Border>
     </Grid>

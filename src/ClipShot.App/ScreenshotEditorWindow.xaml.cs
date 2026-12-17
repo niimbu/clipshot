@@ -60,6 +60,17 @@ public partial class ScreenshotEditorWindow : Window
     private double _selectionOriginTop;
     private StylusPointCollection? _selectionStrokeOrigin;
     private Color _annotationColor = Color.FromRgb(0xE1, 0x1D, 0x48);
+    private double _penThickness = 3;
+    private double _highlightThickness = 22;
+    private byte _highlightAlpha = 120;
+    private double _shapeThickness = 3;
+    private double _textFontSize = 22;
+    private double _numberSize = 34;
+    private int _blurBlockSize = 7;
+    private int _pixelateBlockSize = 16;
+    private bool _suppressOptionSync;
+    private AnnotationSnapshot? _optionEditUndo;
+    private bool _optionEditDirty;
     private bool _inkStraightMode;
     private readonly bool _inPlaceMode;
     private BitmapSource? _fullScreenshot;
@@ -91,16 +102,29 @@ public partial class ScreenshotEditorWindow : Window
 
     private sealed class StepMarker : FrameworkElement
     {
+        private Color _color;
+
         public StepMarker(string text, Color color)
         {
             Text = text;
-            Color = color;
+            _color = color;
             Width = 34;
             Height = 34;
         }
 
         public string Text { get; }
-        public Color Color { get; }
+
+        public Color Color
+        {
+            get => _color;
+            set
+            {
+                if (_color == value)
+                    return;
+                _color = value;
+                InvalidateVisual();
+            }
+        }
 
         protected override void OnRender(DrawingContext drawingContext)
         {
@@ -132,6 +156,7 @@ public partial class ScreenshotEditorWindow : Window
     private sealed class EffectAnnotation
     {
         public required string Kind { get; init; } // EffectBlurTag or EffectPixelateTag
+        public int BlockSize { get; set; }
     }
 
     public bool WasCopied { get; private set; }
@@ -305,19 +330,21 @@ public partial class ScreenshotEditorWindow : Window
         };
         ApplyDrawingAttributes();
         UpdateActiveToolButton();
+        UpdateOptionsStrip();
         AnnotationCanvas?.Focus();
     }
 
     private void ApplyDrawingAttributes()
     {
         var color = _tool == EditorTool.Highlight
-            ? Color.FromArgb(120, _annotationColor.R, _annotationColor.G, _annotationColor.B)
+            ? Color.FromArgb(_highlightAlpha, _annotationColor.R, _annotationColor.G, _annotationColor.B)
             : _annotationColor;
+        var size = _tool == EditorTool.Highlight ? _highlightThickness : _penThickness;
         AnnotationCanvas.DefaultDrawingAttributes = new DrawingAttributes
         {
             Color = color,
-            Width = _tool == EditorTool.Highlight ? 22 : 3,
-            Height = _tool == EditorTool.Highlight ? 22 : 3,
+            Width = size,
+            Height = size,
             FitToCurve = true,
             IgnorePressure = true,
             IsHighlighter = _tool == EditorTool.Highlight
@@ -326,9 +353,62 @@ public partial class ScreenshotEditorWindow : Window
 
     private void SetAnnotationColor(Color color)
     {
+        if (_selectedElement is not null || _selectedStroke is not null)
+        {
+            ApplyColorToSelection(color);
+            return;
+        }
+
         _annotationColor = color;
         ApplyDrawingAttributes();
         UpdateColorSwatches();
+    }
+
+    private void ApplyColorToSelection(Color color)
+    {
+        if (_selectedStroke is not null)
+        {
+            SaveUndoPoint();
+            var attrs = _selectedStroke.DrawingAttributes.Clone();
+            attrs.Color = attrs.IsHighlighter
+                ? Color.FromArgb(attrs.Color.A == 0 ? _highlightAlpha : attrs.Color.A, color.R, color.G, color.B)
+                : color;
+            _selectedStroke.DrawingAttributes = attrs;
+            _annotationColor = Color.FromRgb(color.R, color.G, color.B);
+            ApplyDrawingAttributes();
+            UpdateColorSwatches();
+            UpdateSelectionChrome();
+            return;
+        }
+
+        if (_selectedElement is null || IsEffectAnnotation(_selectedElement))
+            return;
+
+        SaveUndoPoint();
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+
+        switch (_selectedElement)
+        {
+            case StepMarker marker:
+                marker.Color = color;
+                break;
+            case TextBlock text:
+                text.Foreground = brush;
+                break;
+            case Path arrow:
+                arrow.Stroke = brush;
+                arrow.Fill = brush;
+                break;
+            case Shape shape:
+                shape.Stroke = brush;
+                break;
+        }
+
+        _annotationColor = Color.FromRgb(color.R, color.G, color.B);
+        ApplyDrawingAttributes();
+        UpdateColorSwatches();
+        UpdateSelectionChrome();
     }
 
     private void ColorSwatch_Click(object sender, RoutedEventArgs e)
@@ -374,6 +454,284 @@ public partial class ScreenshotEditorWindow : Window
         sync(ColorPurpleButton, "#FFA855F7");
         sync(ColorWhiteButton, "#FFF8FAFC");
         sync(ColorBlackButton, "#FF0F172A");
+    }
+
+    private enum OptionMode { None, Pen, Highlight, Shape, Text, Number, Blur, Pixelate }
+
+    private OptionMode ResolveOptionMode()
+    {
+        if (_selectedStroke is not null)
+            return _selectedStroke.DrawingAttributes.IsHighlighter ? OptionMode.Highlight : OptionMode.Pen;
+
+        if (_selectedElement is not null)
+        {
+            return _selectedElement switch
+            {
+                StepMarker => OptionMode.Number,
+                TextBlock => OptionMode.Text,
+                Rectangle effect when IsEffectAnnotation(effect) =>
+                    GetEffectKind(effect) == EffectBlurTag ? OptionMode.Blur : OptionMode.Pixelate,
+                Shape when !IsEffectAnnotation(_selectedElement) => OptionMode.Shape,
+                _ => OptionMode.None
+            };
+        }
+
+        return _tool switch
+        {
+            EditorTool.Pen => OptionMode.Pen,
+            EditorTool.Highlight => OptionMode.Highlight,
+            EditorTool.Arrow or EditorTool.Line or EditorTool.Rectangle or EditorTool.Ellipse => OptionMode.Shape,
+            EditorTool.Text => OptionMode.Text,
+            EditorTool.Number => OptionMode.Number,
+            EditorTool.Blur => OptionMode.Blur,
+            EditorTool.Pixelate => OptionMode.Pixelate,
+            _ => OptionMode.None
+        };
+    }
+
+    private void UpdateOptionsStrip()
+    {
+        if (OptionsStrip is null)
+            return;
+
+        var mode = ResolveOptionMode();
+        if (mode == OptionMode.None)
+        {
+            OptionsStrip.Visibility = Visibility.Collapsed;
+            PositionEditorToolbar();
+            return;
+        }
+
+        OptionsStrip.Visibility = Visibility.Visible;
+        OptionSecondaryHost.Visibility = mode == OptionMode.Highlight ? Visibility.Visible : Visibility.Collapsed;
+
+        _suppressOptionSync = true;
+        try
+        {
+            switch (mode)
+            {
+                case OptionMode.Pen:
+                    OptionPrimaryLabel.Text = "Thickness";
+                    OptionPrimarySlider.Minimum = 1;
+                    OptionPrimarySlider.Maximum = 24;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _penThickness;
+                    OptionPrimaryValue.Text = $"{_penThickness:0}";
+                    break;
+                case OptionMode.Highlight:
+                    OptionPrimaryLabel.Text = "Thickness";
+                    OptionPrimarySlider.Minimum = 8;
+                    OptionPrimarySlider.Maximum = 48;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _highlightThickness;
+                    OptionPrimaryValue.Text = $"{_highlightThickness:0}";
+                    OptionSecondaryLabel.Text = "Opacity";
+                    OptionSecondarySlider.Minimum = 20;
+                    OptionSecondarySlider.Maximum = 90;
+                    OptionSecondarySlider.TickFrequency = 5;
+                    OptionSecondarySlider.IsSnapToTickEnabled = true;
+                    var opacityPct = Math.Clamp((int)Math.Round(_highlightAlpha * 100d / 255d), 20, 90);
+                    OptionSecondarySlider.Value = opacityPct;
+                    OptionSecondaryValue.Text = $"{opacityPct}%";
+                    break;
+                case OptionMode.Shape:
+                    OptionPrimaryLabel.Text = "Thickness";
+                    OptionPrimarySlider.Minimum = 1;
+                    OptionPrimarySlider.Maximum = 24;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _shapeThickness;
+                    OptionPrimaryValue.Text = $"{_shapeThickness:0}";
+                    break;
+                case OptionMode.Text:
+                    OptionPrimaryLabel.Text = "Size";
+                    OptionPrimarySlider.Minimum = 10;
+                    OptionPrimarySlider.Maximum = 72;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _textFontSize;
+                    OptionPrimaryValue.Text = $"{_textFontSize:0}";
+                    break;
+                case OptionMode.Number:
+                    OptionPrimaryLabel.Text = "Size";
+                    OptionPrimarySlider.Minimum = 18;
+                    OptionPrimarySlider.Maximum = 72;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _numberSize;
+                    OptionPrimaryValue.Text = $"{_numberSize:0}";
+                    break;
+                case OptionMode.Blur:
+                    OptionPrimaryLabel.Text = "Strength";
+                    OptionPrimarySlider.Minimum = 3;
+                    OptionPrimarySlider.Maximum = 24;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _blurBlockSize;
+                    OptionPrimaryValue.Text = $"{_blurBlockSize}";
+                    break;
+                case OptionMode.Pixelate:
+                    OptionPrimaryLabel.Text = "Block";
+                    OptionPrimarySlider.Minimum = 4;
+                    OptionPrimarySlider.Maximum = 48;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _pixelateBlockSize;
+                    OptionPrimaryValue.Text = $"{_pixelateBlockSize}";
+                    break;
+            }
+        }
+        finally
+        {
+            _suppressOptionSync = false;
+        }
+
+        PositionEditorToolbar();
+    }
+
+    private void OptionSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_selectedElement is null && _selectedStroke is null)
+            return;
+        _optionEditUndo = CaptureAnnotationSnapshot();
+        _optionEditDirty = false;
+    }
+
+    private void OptionSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        CommitOptionEditUndo();
+
+    private void OptionSlider_LostMouseCapture(object sender, MouseEventArgs e) =>
+        CommitOptionEditUndo();
+
+    private void CommitOptionEditUndo()
+    {
+        if (_optionEditDirty && _optionEditUndo is not null)
+            SaveUndoPointFrom(_optionEditUndo);
+        _optionEditUndo = null;
+        _optionEditDirty = false;
+    }
+
+    private void OptionPrimarySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_suppressOptionSync || OptionsStrip?.Visibility != Visibility.Visible)
+            return;
+
+        var mode = ResolveOptionMode();
+        var value = e.NewValue;
+        switch (mode)
+        {
+            case OptionMode.Pen:
+                _penThickness = Math.Clamp(Math.Round(value), 1, 24);
+                OptionPrimaryValue.Text = $"{_penThickness:0}";
+                if (_tool is EditorTool.Pen or EditorTool.Highlight)
+                    ApplyDrawingAttributes();
+                ApplyPrimaryOptionToSelection(mode, _penThickness);
+                break;
+            case OptionMode.Highlight:
+                _highlightThickness = Math.Clamp(Math.Round(value), 8, 48);
+                OptionPrimaryValue.Text = $"{_highlightThickness:0}";
+                if (_tool is EditorTool.Pen or EditorTool.Highlight)
+                    ApplyDrawingAttributes();
+                ApplyPrimaryOptionToSelection(mode, _highlightThickness);
+                break;
+            case OptionMode.Shape:
+                _shapeThickness = Math.Clamp(Math.Round(value), 1, 24);
+                OptionPrimaryValue.Text = $"{_shapeThickness:0}";
+                ApplyPrimaryOptionToSelection(mode, _shapeThickness);
+                break;
+            case OptionMode.Text:
+                _textFontSize = Math.Clamp(Math.Round(value), 10, 72);
+                OptionPrimaryValue.Text = $"{_textFontSize:0}";
+                ApplyPrimaryOptionToSelection(mode, _textFontSize);
+                break;
+            case OptionMode.Number:
+                _numberSize = Math.Clamp(Math.Round(value), 18, 72);
+                OptionPrimaryValue.Text = $"{_numberSize:0}";
+                ApplyPrimaryOptionToSelection(mode, _numberSize);
+                break;
+            case OptionMode.Blur:
+                _blurBlockSize = (int)Math.Clamp(Math.Round(value), 3, 24);
+                OptionPrimaryValue.Text = $"{_blurBlockSize}";
+                ApplyPrimaryOptionToSelection(mode, _blurBlockSize);
+                break;
+            case OptionMode.Pixelate:
+                _pixelateBlockSize = (int)Math.Clamp(Math.Round(value), 4, 48);
+                OptionPrimaryValue.Text = $"{_pixelateBlockSize}";
+                ApplyPrimaryOptionToSelection(mode, _pixelateBlockSize);
+                break;
+        }
+    }
+
+    private void OptionSecondarySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_suppressOptionSync || OptionsStrip?.Visibility != Visibility.Visible)
+            return;
+        if (ResolveOptionMode() != OptionMode.Highlight)
+            return;
+
+        var pct = (int)Math.Clamp(Math.Round(e.NewValue), 20, 90);
+        _highlightAlpha = (byte)Math.Clamp((int)Math.Round(pct * 255d / 100d), 40, 230);
+        OptionSecondaryValue.Text = $"{pct}%";
+        if (_tool is EditorTool.Pen or EditorTool.Highlight)
+            ApplyDrawingAttributes();
+
+        if (_selectedStroke is { DrawingAttributes.IsHighlighter: true })
+        {
+            _optionEditDirty = true;
+            var attrs = _selectedStroke.DrawingAttributes.Clone();
+            attrs.Color = Color.FromArgb(_highlightAlpha, attrs.Color.R, attrs.Color.G, attrs.Color.B);
+            _selectedStroke.DrawingAttributes = attrs;
+            UpdateSelectionChrome();
+        }
+    }
+
+    private void ApplyPrimaryOptionToSelection(OptionMode mode, double value)
+    {
+        if (_selectedStroke is not null)
+        {
+            if (mode is not (OptionMode.Pen or OptionMode.Highlight))
+                return;
+            _optionEditDirty = true;
+            var attrs = _selectedStroke.DrawingAttributes.Clone();
+            attrs.Width = value;
+            attrs.Height = value;
+            _selectedStroke.DrawingAttributes = attrs;
+            UpdateSelectionChrome();
+            return;
+        }
+
+        if (_selectedElement is null)
+            return;
+
+        _optionEditDirty = true;
+        switch (mode)
+        {
+            case OptionMode.Shape when _selectedElement is Shape shape && !IsEffectAnnotation(shape):
+                shape.StrokeThickness = value;
+                break;
+            case OptionMode.Text when _selectedElement is TextBlock text:
+                text.FontSize = value;
+                break;
+            case OptionMode.Number when _selectedElement is StepMarker marker:
+                var centerX = (double.IsNaN(InkCanvas.GetLeft(marker)) ? 0 : InkCanvas.GetLeft(marker)) + marker.Width / 2;
+                var centerY = (double.IsNaN(InkCanvas.GetTop(marker)) ? 0 : InkCanvas.GetTop(marker)) + marker.Height / 2;
+                marker.Width = value;
+                marker.Height = value;
+                PlaceElement(marker, centerX - value / 2, centerY - value / 2);
+                marker.InvalidateVisual();
+                break;
+            case OptionMode.Blur or OptionMode.Pixelate when _selectedElement is Rectangle effect && IsEffectAnnotation(effect):
+                if (effect.Tag is EffectAnnotation annotation)
+                {
+                    annotation.BlockSize = (int)Math.Round(value);
+                    RefreshEffectPreview(effect);
+                }
+                break;
+        }
+
+        UpdateSelectionChrome();
     }
 
     private void UpdateActiveToolButton()
@@ -673,6 +1031,8 @@ public partial class ScreenshotEditorWindow : Window
             AnnotationCanvas.Children.Add(CloneAnnotation(element));
         foreach (var effect in AnnotationCanvas.Children.OfType<Rectangle>().Where(IsEffectAnnotation))
             RefreshEffectPreview(effect);
+
+        UpdateOptionsStrip();
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)
@@ -746,8 +1106,8 @@ public partial class ScreenshotEditorWindow : Window
                 _previewShape = new Line
                 {
                     Stroke = brush,
-                    StrokeThickness = _tool == EditorTool.Highlight ? 22 : 3,
-                    Opacity = _tool == EditorTool.Highlight ? 0.55 : 1,
+                    StrokeThickness = _tool == EditorTool.Highlight ? _highlightThickness : _penThickness,
+                    Opacity = _tool == EditorTool.Highlight ? _highlightAlpha / 255d : 1,
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round
                 };
@@ -798,8 +1158,13 @@ public partial class ScreenshotEditorWindow : Window
         {
             if (_beforeAction is { } beforeNumber)
                 SaveUndoPointFrom(beforeNumber);
-            var marker = new StepMarker((_stepNumber++).ToString(), _annotationColor);
-            PlaceElement(marker, _start.X - 17, _start.Y - 17);
+            var half = _numberSize / 2;
+            var marker = new StepMarker((_stepNumber++).ToString(), _annotationColor)
+            {
+                Width = _numberSize,
+                Height = _numberSize
+            };
+            PlaceElement(marker, _start.X - half, _start.Y - half);
             AnnotationCanvas.Children.Add(marker);
             _drawing = false;
             e.Handled = true;
@@ -993,9 +1358,16 @@ public partial class ScreenshotEditorWindow : Window
         AnnotationCanvas.Children.Add(shape);
     }
 
-    private static Rectangle CreateEffectShape(bool blur) => new()
+    private Rectangle CreateEffectShape(bool blur) =>
+        CreateEffectShape(blur, blur ? _blurBlockSize : _pixelateBlockSize);
+
+    private static Rectangle CreateEffectShape(bool blur, int blockSize) => new()
     {
-        Tag = new EffectAnnotation { Kind = blur ? EffectBlurTag : EffectPixelateTag },
+        Tag = new EffectAnnotation
+        {
+            Kind = blur ? EffectBlurTag : EffectPixelateTag,
+            BlockSize = Math.Clamp(blockSize, 2, 64)
+        },
         Stroke = blur
             ? new SolidColorBrush(Color.FromArgb(220, 96, 165, 250))
             : new SolidColorBrush(Color.FromArgb(220, 251, 146, 60)),
@@ -1020,7 +1392,7 @@ public partial class ScreenshotEditorWindow : Window
         if (double.IsNaN(left)) left = 0;
         if (double.IsNaN(top)) top = 0;
         var bounds = new Rect(left, top, Math.Max(1, effect.Width), Math.Max(1, effect.Height));
-        var block = kind == EffectBlurTag ? 7 : 16;
+        var block = GetEffectBlockSize(effect, kind);
 
         try
         {
@@ -1071,7 +1443,7 @@ public partial class ScreenshotEditorWindow : Window
 
     private Color GetStrokeColor() =>
         _tool == EditorTool.Highlight
-            ? Color.FromArgb(120, _annotationColor.R, _annotationColor.G, _annotationColor.B)
+            ? Color.FromArgb(_highlightAlpha, _annotationColor.R, _annotationColor.G, _annotationColor.B)
             : _annotationColor;
 
     private SolidColorBrush CreateAnnotationBrush()
@@ -1079,6 +1451,15 @@ public partial class ScreenshotEditorWindow : Window
         var brush = new SolidColorBrush(_annotationColor);
         brush.Freeze();
         return brush;
+    }
+
+    private static int GetEffectBlockSize(UIElement element, string? kind = null)
+    {
+        if (element is Shape { Tag: EffectAnnotation effect })
+            return Math.Clamp(effect.BlockSize <= 0 ? (effect.Kind == EffectBlurTag ? 7 : 16) : effect.BlockSize, 2, 64);
+
+        kind ??= GetEffectKind(element);
+        return kind == EffectBlurTag ? 7 : 16;
     }
 
     private static Point SnapPointToAxisOrDiagonal(Point start, Point current)
@@ -1110,20 +1491,21 @@ public partial class ScreenshotEditorWindow : Window
     private Shape CreateShape(EditorTool tool)
     {
         var brush = CreateAnnotationBrush();
+        var thickness = _shapeThickness;
         return tool switch
         {
-            EditorTool.Line => new Line { Stroke = brush, StrokeThickness = 3 },
+            EditorTool.Line => new Line { Stroke = brush, StrokeThickness = thickness },
             EditorTool.Arrow => new Path
             {
                 Stroke = brush,
-                StrokeThickness = 3,
+                StrokeThickness = thickness,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
                 StrokeLineJoin = PenLineJoin.Round,
                 Fill = brush
             },
-            EditorTool.Ellipse => new Ellipse { Stroke = brush, StrokeThickness = 3, Fill = Brushes.Transparent },
-            _ => new Rectangle { Stroke = brush, StrokeThickness = 3, Fill = Brushes.Transparent }
+            EditorTool.Ellipse => new Ellipse { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent },
+            _ => new Rectangle { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent }
         };
     }
 
@@ -1365,14 +1747,18 @@ public partial class ScreenshotEditorWindow : Window
     {
         _selectedStroke = null;
         _selectedElement = element;
+        SyncDefaultsFromSelection();
         UpdateSelectionChrome();
+        UpdateOptionsStrip();
     }
 
     private void SelectAnnotationStroke(Stroke stroke)
     {
         _selectedElement = null;
         _selectedStroke = stroke;
+        SyncDefaultsFromSelection();
         UpdateSelectionChrome();
+        UpdateOptionsStrip();
     }
 
     private void ClearAnnotationSelection()
@@ -1393,6 +1779,57 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         HideResizeHandles();
+        UpdateOptionsStrip();
+    }
+
+    private void SyncDefaultsFromSelection()
+    {
+        if (_selectedStroke is not null)
+        {
+            var attrs = _selectedStroke.DrawingAttributes;
+            _annotationColor = Color.FromRgb(attrs.Color.R, attrs.Color.G, attrs.Color.B);
+            if (attrs.IsHighlighter)
+            {
+                _highlightThickness = Math.Clamp(attrs.Width, 8, 48);
+                _highlightAlpha = attrs.Color.A == 0 ? _highlightAlpha : attrs.Color.A;
+            }
+            else
+            {
+                _penThickness = Math.Clamp(attrs.Width, 1, 24);
+            }
+
+            UpdateColorSwatches();
+            return;
+        }
+
+        switch (_selectedElement)
+        {
+            case StepMarker marker:
+                _annotationColor = marker.Color;
+                _numberSize = Math.Clamp(Math.Max(marker.Width, marker.Height), 18, 72);
+                UpdateColorSwatches();
+                break;
+            case TextBlock text:
+                if (text.Foreground is SolidColorBrush textBrush)
+                    _annotationColor = textBrush.Color;
+                _textFontSize = Math.Clamp(text.FontSize, 10, 96);
+                UpdateColorSwatches();
+                break;
+            case Shape shape when !IsEffectAnnotation(shape):
+                if (shape.Stroke is SolidColorBrush strokeBrush)
+                    _annotationColor = Color.FromRgb(strokeBrush.Color.R, strokeBrush.Color.G, strokeBrush.Color.B);
+                _shapeThickness = Math.Clamp(shape.StrokeThickness, 1, 24);
+                UpdateColorSwatches();
+                break;
+            case Rectangle effect when IsEffectAnnotation(effect):
+                var kind = GetEffectKind(effect);
+                var block = GetEffectBlockSize(effect, kind);
+                if (kind == EffectBlurTag)
+                    _blurBlockSize = block;
+                else
+                    _pixelateBlockSize = block;
+                break;
+        }
     }
 
     private void UpdateSelectionChrome()
@@ -1469,8 +1906,7 @@ public partial class ScreenshotEditorWindow : Window
             var kind = GetEffectKind(child);
             if (kind is null)
                 continue;
-            var block = kind == EffectBlurTag ? 7 : 16;
-            yield return (GetLayoutBounds(child), block);
+            yield return (GetLayoutBounds(child), GetEffectBlockSize(child, kind));
         }
     }
 
@@ -2058,7 +2494,7 @@ public partial class ScreenshotEditorWindow : Window
         _inlineTextBox = new TextBox
         {
             MinWidth = 140,
-            FontSize = 22,
+            FontSize = _textFontSize,
             FontWeight = FontWeights.SemiBold,
             Foreground = brush,
             Background = Brushes.Transparent,
@@ -2134,7 +2570,7 @@ public partial class ScreenshotEditorWindow : Window
         var block = new TextBlock
         {
             Text = text,
-            FontSize = 22,
+            FontSize = _textFontSize,
             FontWeight = FontWeights.SemiBold,
             Foreground = CreateAnnotationBrush(),
             Background = Brushes.Transparent
@@ -2234,7 +2670,8 @@ public partial class ScreenshotEditorWindow : Window
 
     private static Rectangle CloneEffect(Rectangle source, string kind)
     {
-        var clone = CreateEffectShape(kind == EffectBlurTag);
+        var block = GetEffectBlockSize(source, kind);
+        var clone = CreateEffectShape(kind == EffectBlurTag, block);
         clone.Width = source.Width;
         clone.Height = source.Height;
         return clone;

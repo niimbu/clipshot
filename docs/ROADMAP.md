@@ -12,6 +12,7 @@
 - Capture every connected display, including region selection on a secondary monitor
 - MSIX packaging project for Microsoft Store submission
 - Capture-first hub redesign (v1.0.36)
+- Editor: recolor selection, per-tool options strip (thickness, highlight opacity, blur strength, pixelate block, text/number size)
 
 ## Next
 
