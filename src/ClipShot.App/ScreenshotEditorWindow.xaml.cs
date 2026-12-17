@@ -1496,7 +1496,6 @@ public partial class ScreenshotEditorWindow : Window
         AnnotationCanvas.Children.Clear();
         _resizeHandles.Clear();
         _previewShape = null;
-        _stepNumber = snapshot.StepNumber;
 
         if (_inPlaceMode && snapshot.RegionBounds is Rect region)
         {
@@ -1509,6 +1508,8 @@ public partial class ScreenshotEditorWindow : Window
             AnnotationCanvas.Strokes.Add(stroke.Clone());
         foreach (var element in snapshot.Elements)
             AnnotationCanvas.Children.Add(CloneAnnotation(element));
+        // Always derive the next number from what's on the canvas (fills gaps after delete/undo).
+        _stepNumber = NextAvailableStepNumber();
         foreach (var effect in AnnotationCanvas.Children.OfType<Rectangle>().Where(IsEffectAnnotation))
             RefreshEffectPreview(effect);
 
@@ -1640,13 +1641,16 @@ public partial class ScreenshotEditorWindow : Window
             if (_beforeAction is { } beforeNumber)
                 SaveUndoPointFrom(beforeNumber);
             var half = _numberSize / 2;
-            var marker = new StepMarker((_stepNumber++).ToString(), _annotationColor)
+            // Reuse the lowest free positive number so deleting "8" lets you place 8 again.
+            var number = NextAvailableStepNumber();
+            var marker = new StepMarker(number.ToString(System.Globalization.CultureInfo.InvariantCulture), _annotationColor)
             {
                 Width = _numberSize,
                 Height = _numberSize
             };
             PlaceElement(marker, _start.X - half, _start.Y - half);
             AnnotationCanvas.Children.Add(marker);
+            _stepNumber = NextAvailableStepNumber();
             _drawing = false;
             e.Handled = true;
             return;
@@ -3123,9 +3127,30 @@ public partial class ScreenshotEditorWindow : Window
     {
         Strokes = AnnotationCanvas.Strokes.Select(stroke => stroke.Clone()).ToArray(),
         Elements = AnnotationCanvas.Children.OfType<UIElement>().Where(IsMovableAnnotation).Select(CloneAnnotation).ToArray(),
-        StepNumber = _stepNumber,
+        StepNumber = NextAvailableStepNumber(),
         RegionBounds = _inPlaceMode ? _regionBounds : null
     };
+
+    /// <summary>
+    /// Lowest positive integer not already used by a step marker on the canvas.
+    /// Deleting "8" makes 8 available again instead of forever skipping it.
+    /// </summary>
+    private int NextAvailableStepNumber()
+    {
+        var used = new HashSet<int>();
+        foreach (var marker in AnnotationCanvas.Children.OfType<StepMarker>())
+        {
+            if (int.TryParse(marker.Text, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var value) &&
+                value > 0)
+                used.Add(value);
+        }
+
+        var next = 1;
+        while (used.Contains(next))
+            next++;
+        return next;
+    }
 
     private UIElement CloneAnnotation(UIElement element)
     {
