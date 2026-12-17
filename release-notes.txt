@@ -1,6 +1,6 @@
-## ClipShot 1.0.36
+## ClipShot 1.0.37
 
-- Redesigned hub: capture-first layout, brand-green actions, Settings collapsed by default
-- Quieter annotation toolbar with clearer tool groups and a stronger Copy action
-- Region overlay and update dialog polish to match the new chrome
-- Fixed Full screen button label clipping next to the hotkey hint
+- Select an annotation, then click a color swatch to recolor it (pen, highlight, shapes, text, numbers)
+- Options strip under the toolbar: thickness, highlight opacity, blur strength, pixelate block size, text/number size
+- Sliders edit the selection when one is active; otherwise they set the next draw
+- Blur/pixelate strength is stored per region through undo and export
