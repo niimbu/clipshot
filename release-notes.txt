@@ -1,4 +1,5 @@
-## ClipShot 1.0.39
+## ClipShot 1.0.40
 
-- Fixed options-strip slider thumb clipped at the bottom of the toolbar
-- Includes 1.0.38: live-while-dragging annotation option sliders
+- Stickers: curated emoji pack plus tintable icon stamps (check, cross, info, warn, pin, star, bug)
+- Place with a click, Select to move/resize, swatches recolor icon stickers, size slider in the options strip
+- Screen recording noted on the roadmap as the next major capture feature

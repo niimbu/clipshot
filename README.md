@@ -121,7 +121,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 ## What it does
 
 - **Capture.** Region on any monitor, or every connected display at once.
-- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps — with thickness, opacity, and size you can tune while drawing or after select.
+- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps, and stickers (emoji + tintable icons) — with thickness, opacity, and size you can tune while drawing or after select.
 - **Privacy.** Blur and pixelate with live preview; move, rescale, and dial strength / block size afterward.
 - **Edit.** Select, recolor with the swatches, move, endpoint grips, box handles, eraser, undo / redo.
 - **Ship it.** Copy to clipboard or save a PNG. Nothing is uploaded.
@@ -140,7 +140,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle and ellipse (hold <kbd>Shift</kbd> for square / circle).
 
-**Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps for how-to sequences.
+**Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps for how-to sequences. Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
 
 **Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, text, numbers).
 
