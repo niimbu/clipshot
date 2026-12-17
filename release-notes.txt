@@ -1,5 +1,5 @@
-## ClipShot 1.0.40
+## ClipShot 1.0.41
 
-- Stickers: curated emoji pack plus tintable icon stamps (check, cross, info, warn, pin, star, bug)
-- Place with a click, Select to move/resize, swatches recolor icon stickers, size slider in the options strip
-- Screen recording noted on the roadmap as the next major capture feature
+- Fix: region select no longer flash-closes the editor (deferred open past MouseUp; Space/Copy gated briefly on open)
+- Fix: tintable sticker icons no longer throw under non-English locales (es-ES etc.) — was spamming error dialogs on every paint
+- Harden: dispatcher error dialogs are rate-limited

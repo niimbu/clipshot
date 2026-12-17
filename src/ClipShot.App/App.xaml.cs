@@ -133,9 +133,18 @@ public partial class App : System.Windows.Application
         };
     }
 
+    private static DateTime _lastDispatcherDialogUtc = DateTime.MinValue;
+
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         StartupLog.WriteException("Dispatcher", e.Exception);
+        e.Handled = true;
+
+        // Rate-limit so a render-loop fault cannot open dozens of MessageBoxes.
+        if (DateTime.UtcNow - _lastDispatcherDialogUtc < TimeSpan.FromSeconds(3))
+            return;
+        _lastDispatcherDialogUtc = DateTime.UtcNow;
+
         MessageBox.Show(
             "ClipShot hit an unexpected error.\n\n" + e.Exception.Message +
             "\n\nDetails were saved to:\n" +
@@ -143,7 +152,6 @@ public partial class App : System.Windows.Application
             "ClipShot",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
-        e.Handled = true;
     }
 
     private static void SignalRunningInstance()
