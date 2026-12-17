@@ -201,6 +201,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           Copy-Item publish/win-x64/VelvetShot.exe release-assets/VelvetShot.exe
+          # Bridge name so pre-rebrand ClipShot updaters still find an exe asset.
+          Copy-Item publish/win-x64/VelvetShot.exe release-assets/ClipShot.exe
 
           # Package as VelvetShot.zip so the browser download name stays short.
           $staging = Join-Path $env:RUNNER_TEMP "clipshot-zip-staging"
@@ -242,5 +244,6 @@ jobs:
           body_path: release-notes.txt
           files: |
             release-files/VelvetShot.exe
+            release-files/ClipShot.exe
             release-files/VelvetShot.zip
             release-files/SHA256SUMS.txt

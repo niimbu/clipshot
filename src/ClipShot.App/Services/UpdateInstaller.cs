@@ -18,7 +18,10 @@ internal static class UpdateInstaller
             throw new InvalidOperationException("The update URL is not an official VelvetShot release asset.");
 
         var executable = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(executable) || !string.Equals(Path.GetFileName(executable), "VelvetShot.exe", StringComparison.OrdinalIgnoreCase))
+        var exeName = Path.GetFileName(executable);
+        if (string.IsNullOrWhiteSpace(executable) ||
+            !(string.Equals(exeName, AppPaths.ExecutableFileName, StringComparison.OrdinalIgnoreCase) ||
+              string.Equals(exeName, AppPaths.LegacyExecutableFileName, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("The current application path could not be determined.");
 
         var staged = Path.Combine(Path.GetDirectoryName(executable)!, ".VelvetShot.update.exe");

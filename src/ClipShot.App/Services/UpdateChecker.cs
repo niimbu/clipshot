@@ -31,20 +31,9 @@ internal static class UpdateChecker
         if (!root.TryGetProperty("assets", out var assets))
             return null;
 
-        Uri? downloadUri = null;
-        foreach (var asset in assets.EnumerateArray())
-        {
-            if (!string.Equals(asset.GetProperty("name").GetString(), "VelvetShot.exe", StringComparison.OrdinalIgnoreCase))
-                continue;
-            var download = asset.GetProperty("browser_download_url").GetString();
-            if (Uri.TryCreate(download, UriKind.Absolute, out var uri) &&
-                uri.Scheme == Uri.UriSchemeHttps && uri.Host == "github.com" &&
-                uri.AbsolutePath.StartsWith("/niimbu/clipshot/releases/download/", StringComparison.OrdinalIgnoreCase))
-            {
-                downloadUri = uri;
-                break;
-            }
-        }
+        // Prefer VelvetShot.exe; accept ClipShot.exe so pre-rebrand installs can update.
+        Uri? downloadUri = FindReleaseExe(assets, AppPaths.ExecutableFileName)
+                           ?? FindReleaseExe(assets, AppPaths.LegacyExecutableFileName);
 
         if (downloadUri is null)
             return null;
@@ -87,5 +76,21 @@ internal static class UpdateChecker
 
         var cleaned = text.Trim();
         return string.IsNullOrWhiteSpace(cleaned) ? "Bug fixes and improvements." : cleaned;
+    }
+
+    private static Uri? FindReleaseExe(JsonElement assets, string fileName)
+    {
+        foreach (var asset in assets.EnumerateArray())
+        {
+            if (!string.Equals(asset.GetProperty("name").GetString(), fileName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            var download = asset.GetProperty("browser_download_url").GetString();
+            if (Uri.TryCreate(download, UriKind.Absolute, out var uri) &&
+                uri.Scheme == Uri.UriSchemeHttps && uri.Host == "github.com" &&
+                uri.AbsolutePath.StartsWith("/niimbu/clipshot/releases/download/", StringComparison.OrdinalIgnoreCase))
+                return uri;
+        }
+
+        return null;
     }
 }
