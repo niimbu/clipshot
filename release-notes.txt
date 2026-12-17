@@ -1,6 +1,5 @@
-## VelvetShot 1.1.0
+## VelvetShot 1.1.1
 
-- Rebrand: ClipShot is now VelvetShot everywhere (app, tray, installer, Store package)
-- New liquid-glass hub UI using the VelvetShot brand palette
-- Official VelvetShot icons, wordmark, and Store/tray assets from the design handoff
-- Settings and logs migrate automatically from the old ClipShot AppData folder
+- Fix: ClipShot installs can see and apply the VelvetShot update again (bridge asset + updater accepts both exe names)
+- Capture region border and chrome use VelvetShot purple instead of green
+- README / launch kit About copy updated for VelvetShot

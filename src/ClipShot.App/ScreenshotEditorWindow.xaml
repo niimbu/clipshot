@@ -150,18 +150,18 @@
             <!-- No background: a Transparent fill steals clicks from the toolbar under the region. -->
             <Canvas x:Name="InPlaceCanvas">
                 <Border x:Name="RegionChromeShade"
-                        BorderBrush="#16181D"
+                        BorderBrush="#40005B"
                         BorderThickness="1"
                         Background="Transparent"
                         IsHitTestVisible="False"
                         SnapsToDevicePixels="True"/>
                 <Border x:Name="RegionChrome"
-                        BorderBrush="White"
+                        BorderBrush="#C424F9"
                         BorderThickness="2"
                         Background="{x:Null}"
                         SnapsToDevicePixels="True">
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.35" Color="Black"/>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.55" Color="#7900DF"/>
                     </Border.Effect>
                     <Grid x:Name="InPlaceSurfaceSlot" ClipToBounds="True"/>
                 </Border>
@@ -174,13 +174,13 @@
                 <Thumb x:Name="HandleSW" Style="{StaticResource ResizeHandle}" DragDelta="ResizeHandle_DragDelta" Tag="SW" Cursor="SizeNESW"/>
                 <Thumb x:Name="HandleW" Style="{StaticResource ResizeHandle}" DragDelta="ResizeHandle_DragDelta" Tag="W" Cursor="SizeWE"/>
                 <Border x:Name="InPlaceSizeBadge"
-                        Background="#F216181D"
-                        BorderBrush="#33FFFFFF"
+                        Background="#F2210E33"
+                        BorderBrush="#66C424F9"
                         BorderThickness="1"
                         CornerRadius="7"
                         Padding="8,4"
                         IsHitTestVisible="False">
-                    <TextBlock x:Name="InPlaceSizeText" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="InPlaceSizeText" Foreground="#F4EEFF" FontSize="12" FontWeight="SemiBold"/>
                 </Border>
             </Canvas>
         </Grid>

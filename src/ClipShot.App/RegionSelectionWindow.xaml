@@ -35,38 +35,38 @@
                     IsHitTestVisible="False"/>
             <Border x:Name="SelectionRect"
                     Visibility="Collapsed"
-                    BorderBrush="#00AA4F"
+                    BorderBrush="#C424F9"
                     BorderThickness="2"
                     CornerRadius="2"
-                    Background="#1400AA4F"
+                    Background="#227900DF"
                     IsHitTestVisible="False">
                 <Border.Effect>
-                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.45"/>
+                    <DropShadowEffect Color="#7900DF" BlurRadius="10" ShadowDepth="0" Opacity="0.55"/>
                 </Border.Effect>
             </Border>
             <Border x:Name="SizeBadge"
                     Visibility="Collapsed"
-                    Background="#F214181F"
-                    BorderBrush="#2AFFFFFF"
+                    Background="#F2210E33"
+                    BorderBrush="#66C424F9"
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="8,4"
                     IsHitTestVisible="False">
-                <TextBlock x:Name="SizeText" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+                <TextBlock x:Name="SizeText" Foreground="#F4EEFF" FontSize="12" FontWeight="SemiBold"/>
             </Border>
         </Canvas>
         <Border x:Name="HintBorder"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Top"
                 Margin="0,24,0,0"
-                Background="#E814181F"
-                BorderBrush="#2AFFFFFF"
+                Background="#E8210E33"
+                BorderBrush="#66C424F9"
                 BorderThickness="1"
                 CornerRadius="999"
                 Padding="14,7"
                 IsHitTestVisible="False">
             <TextBlock Text="Drag to select  ·  Shift for square  ·  Esc cancels"
-                       Foreground="#F2F4F7"
+                       Foreground="#F4EEFF"
                        FontSize="12.5"/>
         </Border>
     </Grid>

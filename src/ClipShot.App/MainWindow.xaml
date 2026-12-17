@@ -268,7 +268,7 @@
                 <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
                 <TextBlock Text="Space copies · Esc closes · tray keeps VelvetShot running"
                            FontSize="11"
-                           Foreground="#9AA1AB"
+                           Foreground="{StaticResource MutedBrush}"
                            Margin="0,4,0,0"
                            TextWrapping="Wrap"/>
             </StackPanel>
@@ -279,14 +279,14 @@
                     FontSize="12"
                     VerticalAlignment="Center"
                     Click="StarOnGitHub_Click"
-                    ToolTip="Open the VelvetShot repository so you can star it"
-                    AutomationProperties.Name="Star on GitHub">
+                    ToolTip="Open the VelvetShot GitHub page"
+                    AutomationProperties.Name="Open VelvetShot on GitHub">
                 <StackPanel Orientation="Horizontal">
                     <Viewbox Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
                         <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               Data="M12,2.4 L14.1,8.2 L20.2,8.5 L15.5,12.3 L17.2,18.3 L12,15.1 L6.8,18.3 L8.5,12.3 L3.8,8.5 L9.9,8.2 Z"/>
                     </Viewbox>
-                    <TextBlock Text="GitHub" VerticalAlignment="Center"/>
+                    <TextBlock Text="VelvetShot" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
             <Button x:Name="CheckForUpdatesButton"
