@@ -78,6 +78,16 @@ public partial class ScreenshotEditorWindow : Window
     private Rectangle? _pendingEffectPreview;
     private DispatcherTimer? _effectPreviewTimer;
     private bool _inkStraightMode;
+    /// <summary>
+    /// Ignore Space→copy until Space is released and a short open grace ends.
+    /// Stops a held/queued Space from instantly closing the editor on open.
+    /// </summary>
+    private bool _suppressSpaceCopy;
+    /// <summary>
+    /// Ignore Copy clicks briefly after open so a region-select MouseUp cannot
+    /// land on the Copy button when the editor replaces the overlay.
+    /// </summary>
+    private bool _suppressCopyClick;
     private readonly bool _inPlaceMode;
     private BitmapSource? _fullScreenshot;
     private Rect _regionBounds;
@@ -257,17 +267,27 @@ public partial class ScreenshotEditorWindow : Window
             dc.DrawGeometry(filled ? ink : null, stroke, geo);
         }
 
-        private static Geometry? CreateIconGeometry(string key) => key switch
+        private static Geometry? CreateIconGeometry(string key)
         {
-            "check" => Geometry.Parse("M4,10.5 L8.2,14.5 L16,5.5"),
-            "cross" => Geometry.Parse("M5,5 L15,15 M15,5 L5,15"),
-            "info" => Geometry.Parse("M10,5.5 A1.2,1.2 0 1 1 9.99,5.5 M10,8.5 V15"),
-            "warn" => Geometry.Parse("M10,4 L17,16 H3 Z"),
-            "pin" => Geometry.Parse("M10,3.5 C12.8,3.5 14.5,5.6 14.5,7.8 C14.5,10.4 10,15.5 10,15.5 C10,15.5 5.5,10.4 5.5,7.8 C5.5,5.6 7.2,3.5 10,3.5 Z"),
-            "bug" => Geometry.Parse("M7,9 A3,3.5 0 0 1 13,9 V12 A3,3 0 0 1 7,12 Z"),
-            "star" => Geometry.Parse("M10,3.5 L11.8,8.2 L16.8,8.4 L12.9,11.4 L14.2,16.2 L10,13.6 L5.8,16.2 L7.1,11.4 L3.2,8.4 L8.2,8.2 Z"),
-            _ => null
-        };
+            try
+            {
+                return key switch
+                {
+                    "check" => Geometry.Parse("M4,10.5 L8.2,14.5 L16,5.5"),
+                    "cross" => Geometry.Parse("M5,5 L15,15 M15,5 L5,15"),
+                    "info" => Geometry.Parse("M10,5.5 A1.2,1.2 0 1 1 9.99,5.5 M10,8.5 V15"),
+                    "warn" => Geometry.Parse("M10,4 L17,16 H3 Z"),
+                    "pin" => Geometry.Parse("M10,3.5 C12.8,3.5 14.5,5.6 14.5,7.8 C14.5,10.4 10,15.5 10,15.5 C10,15.5 5.5,10.4 5.5,7.8 C5.5,5.6 7.2,3.5 10,3.5 Z"),
+                    "bug" => Geometry.Parse("M7,9 A3,3.5 0 0 1 13,9 V12 A3,3 0 0 1 7,12 Z"),
+                    "star" => Geometry.Parse("M10,3.5 L11.8,8.2 L16.8,8.4 L12.9,11.4 L14.2,16.2 L10,13.6 L5.8,16.2 L7.1,11.4 L3.2,8.4 L8.2,8.2 Z"),
+                    _ => null
+                };
+            }
+            catch
+            {
+                return null;
+            }
+        }
     }
 
     private static readonly (string Id, string Label)[] StickerCatalog =
@@ -301,6 +321,7 @@ public partial class ScreenshotEditorWindow : Window
         InitializeComponent();
         Cover(coverPixels);
         ConfigureSurface(image);
+        ArmSpaceCopyGate();
         SetAnnotationColor(_annotationColor);
         SetTool(EditorTool.Pen);
     }
@@ -315,8 +336,37 @@ public partial class ScreenshotEditorWindow : Window
         Cover(coverPixels);
         ConfigureSurface(regionImage);
         EnableInPlaceMode();
+        ArmSpaceCopyGate();
         SetAnnotationColor(_annotationColor);
         SetTool(EditorTool.Pen);
+    }
+
+    private void ArmSpaceCopyGate()
+    {
+        _suppressSpaceCopy = true;
+        _suppressCopyClick = true;
+        PreviewKeyUp += ScreenshotEditorWindow_PreviewKeyUp;
+
+        // Keep both gates armed through the first input pass after Loaded so a
+        // queued Space or the region MouseUp cannot copy-close immediately.
+        Dispatcher.BeginInvoke(() =>
+        {
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                _suppressCopyClick = false;
+                if (!Keyboard.IsKeyDown(Key.Space))
+                    _suppressSpaceCopy = false;
+            };
+            timer.Start();
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void ScreenshotEditorWindow_PreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Space or Key.LeftCtrl or Key.RightCtrl)
+            _suppressSpaceCopy = false;
     }
 
     private void Cover(DrawingRectangle? pixels)
@@ -1151,6 +1201,12 @@ public partial class ScreenshotEditorWindow : Window
         }
         else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None)
         {
+            if (_suppressSpaceCopy || Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl))
+            {
+                e.Handled = true;
+                return;
+            }
+
             CopyAndClose();
             e.Handled = true;
         }
@@ -3171,10 +3227,22 @@ public partial class ScreenshotEditorWindow : Window
         System.Windows.Forms.Clipboard.SetImage(bitmap);
     }
 
-    private void Copy_Click(object sender, RoutedEventArgs e) => CopyAndClose();
+    private void Copy_Click(object sender, RoutedEventArgs e)
+    {
+        if (_suppressCopyClick)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        CopyAndClose();
+    }
 
     private void CopyAndClose()
     {
+        if (_suppressSpaceCopy || _suppressCopyClick)
+            return;
+
         CommitInlineText(save: true);
         try
         {

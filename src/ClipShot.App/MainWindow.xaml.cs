@@ -662,31 +662,50 @@ public partial class MainWindow : Window
         if (restoreWindow)
             Hide();
 
-        var keepPreviousAppFocused = false;
         try
         {
             var desktop = _captureService.CaptureDesktop();
             var session = new RegionCaptureSession(desktop, _activeSettings.RegionDimOpacity);
             if (session.TrySelect(out var pick) && pick is not null)
             {
-                keepPreviousAppFocused = pick.InPlace && pick.Background is not null
-                    ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
-                    : OpenScreenshotEditor(pick.Image, pick.Cover);
+                // Defer past the region overlay MouseUp so that click cannot hit
+                // Copy (or Space) on the editor the moment it replaces the overlays.
+                Dispatcher.BeginInvoke(() =>
+                {
+                    var keepPreviousAppFocused = false;
+                    try
+                    {
+                        keepPreviousAppFocused = pick.InPlace && pick.Background is not null
+                            ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
+                            : OpenScreenshotEditor(pick.Image, pick.Cover);
+                    }
+                    catch (Exception ex)
+                    {
+                        StatusText.Text = "Region capture failed";
+                        MessageBox.Show($"ClipShot couldn't capture that region.\n\n{ex.Message}", "Region capture error",
+                            MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                    finally
+                    {
+                        // After Space/copy (or save), stay in the tray so the app that was focused
+                        // when the screenshot was taken keeps focus for pasting.
+                        if (restoreWindow && !keepPreviousAppFocused)
+                            Show();
+                    }
+                }, DispatcherPriority.Input);
+                return;
             }
-            else
-                StatusText.Text = "Region capture cancelled";
+
+            StatusText.Text = "Region capture cancelled";
+            if (restoreWindow)
+                Show();
         }
         catch (Exception ex)
         {
             StatusText.Text = "Region capture failed";
             MessageBox.Show($"ClipShot couldn't capture that region.\n\n{ex.Message}", "Region capture error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        finally
-        {
-            // After Space/copy (or save), stay in the tray so the app that was focused
-            // when the screenshot was taken keeps focus for pasting.
-            if (restoreWindow && !keepPreviousAppFocused)
+            if (restoreWindow)
                 Show();
         }
     }
