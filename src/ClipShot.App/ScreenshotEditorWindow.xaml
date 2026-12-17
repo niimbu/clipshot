@@ -427,6 +427,7 @@
                                 FontSize="12"
                                 FontWeight="SemiBold"
                                 ToolTip="Numbers: 1, 2, 3…"
+                                AutomationProperties.Name="Number style 1"
                                 Click="NumberStyle_Click"/>
                         <Button x:Name="NumberStyleAlphaButton"
                                 Uid="Alpha"
@@ -437,6 +438,7 @@
                                 FontSize="12"
                                 FontWeight="SemiBold"
                                 ToolTip="Letters: a, b, c…"
+                                AutomationProperties.Name="Number style a"
                                 Click="NumberStyle_Click"/>
                         <Button x:Name="NumberStyleOutlineDotButton"
                                 Uid="OutlineDot"
@@ -447,6 +449,7 @@
                                 FontSize="11"
                                 FontWeight="SemiBold"
                                 ToolTip="Outline: 1, 1.1, 1.2… — Shift or Sub nests under the last marker"
+                                AutomationProperties.Name="Number style 1.1"
                                 Click="NumberStyle_Click"/>
                         <Button x:Name="NumberStyleOutlineLetterButton"
                                 Uid="OutlineLetter"
@@ -457,6 +460,7 @@
                                 FontSize="11"
                                 FontWeight="SemiBold"
                                 ToolTip="Outline: 1, 1a, 1b… — Shift or Sub nests under the last marker"
+                                AutomationProperties.Name="Number style 1a"
                                 Click="NumberStyle_Click"/>
                         <Border Style="{StaticResource EditorToolDivider}" Margin="8,0"/>
                         <Button x:Name="NumberNestButton"
@@ -467,6 +471,7 @@
                                 FontSize="11"
                                 FontWeight="SemiBold"
                                 ToolTip="Nest next marker under the last one (outline styles). Hold Shift while clicking the canvas for one nest."
+                                AutomationProperties.Name="Number nest Sub"
                                 Click="NumberNest_Click"/>
                     </StackPanel>
                 </Border>
