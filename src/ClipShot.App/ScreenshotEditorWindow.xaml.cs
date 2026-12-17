@@ -34,7 +34,7 @@ namespace ClipShot;
 
 public partial class ScreenshotEditorWindow : Window
 {
-    private enum EditorTool { Pen, Highlight, Erase, Select, Arrow, Line, Rectangle, Ellipse, Text, Number, Blur, Pixelate }
+    private enum EditorTool { Pen, Highlight, Erase, Select, Arrow, Line, Rectangle, Ellipse, Text, Number, Sticker, Blur, Pixelate }
 
     private EditorTool _tool = EditorTool.Pen;
     private Point _start;
@@ -67,6 +67,8 @@ public partial class ScreenshotEditorWindow : Window
     private double _shapeThickness = 3;
     private double _textFontSize = 22;
     private double _numberSize = 34;
+    private double _stickerSize = 48;
+    private string _activeStickerId = "emoji:👍";
     private int _blurBlockSize = 7;
     private int _pixelateBlockSize = 16;
     private bool _suppressOptionSync;
@@ -162,6 +164,134 @@ public partial class ScreenshotEditorWindow : Window
         public required string Kind { get; init; } // EffectBlurTag or EffectPixelateTag
         public int BlockSize { get; set; }
     }
+
+    /// <summary>Emoji or tintable icon stamp placed on the capture.</summary>
+    private sealed class StickerAnnotation : FrameworkElement
+    {
+        private Color _color;
+
+        public StickerAnnotation(string stickerId, Color color)
+        {
+            StickerId = stickerId;
+            _color = color;
+            Width = 48;
+            Height = 48;
+        }
+
+        public string StickerId { get; }
+
+        public Color Color
+        {
+            get => _color;
+            set
+            {
+                if (_color == value)
+                    return;
+                _color = value;
+                InvalidateVisual();
+            }
+        }
+
+        public bool IsIcon => StickerId.StartsWith("icon:", StringComparison.Ordinal);
+
+        protected override void OnRender(DrawingContext drawingContext)
+        {
+            var width = !double.IsNaN(Width) && Width > 0 ? Width : 48;
+            var height = !double.IsNaN(Height) && Height > 0 ? Height : 48;
+            var size = Math.Min(width, height);
+
+            if (StickerId.StartsWith("emoji:", StringComparison.Ordinal))
+            {
+                var emoji = StickerId["emoji:".Length..];
+                var pixelsPerDip = 1d;
+                if (PresentationSource.FromVisual(this) is not null)
+                    pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+                var formatted = new FormattedText(
+                    emoji,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Windows.FlowDirection.LeftToRight,
+                    new Typeface(new System.Windows.Media.FontFamily("Segoe UI Emoji"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+                    Math.Max(12, size * 0.78),
+                    Brushes.Black,
+                    pixelsPerDip);
+                drawingContext.DrawText(formatted, new Point((width - formatted.Width) / 2, (height - formatted.Height) / 2));
+                return;
+            }
+
+            if (StickerId.StartsWith("icon:", StringComparison.Ordinal))
+            {
+                DrawTintedIcon(drawingContext, StickerId["icon:".Length..], width, height, Color);
+            }
+        }
+
+        private static void DrawTintedIcon(DrawingContext dc, string key, double width, double height, Color color)
+        {
+            var fill = new SolidColorBrush(color);
+            fill.Freeze();
+            var outline = new Pen(Brushes.White, Math.Max(1.2, Math.Min(width, height) * 0.06));
+            outline.Freeze();
+            var cx = width / 2;
+            var cy = height / 2;
+            var r = Math.Min(width, height) * 0.42;
+
+            // Soft disc behind every icon so it reads on light and dark captures.
+            dc.DrawEllipse(fill, outline, new Point(cx, cy), r, r);
+
+            var ink = Brushes.White;
+            var scale = Math.Min(width, height) / 20d;
+            var matrix = new Matrix(scale, 0, 0, scale, cx - 10 * scale, cy - 10 * scale);
+            var geo = CreateIconGeometry(key);
+            if (geo is null)
+                return;
+            geo.Transform = new MatrixTransform(matrix);
+            var stroke = new Pen(ink, Math.Max(1.5, scale * 1.7))
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round
+            };
+            stroke.Freeze();
+            // Closed shapes get a fill; open glyphs (check/cross) rely on the stroke.
+            var filled = key is "warn" or "star" or "bug" or "pin";
+            dc.DrawGeometry(filled ? ink : null, stroke, geo);
+        }
+
+        private static Geometry? CreateIconGeometry(string key) => key switch
+        {
+            "check" => Geometry.Parse("M4,10.5 L8.2,14.5 L16,5.5"),
+            "cross" => Geometry.Parse("M5,5 L15,15 M15,5 L5,15"),
+            "info" => Geometry.Parse("M10,5.5 A1.2,1.2 0 1 1 9.99,5.5 M10,8.5 V15"),
+            "warn" => Geometry.Parse("M10,4 L17,16 H3 Z"),
+            "pin" => Geometry.Parse("M10,3.5 C12.8,3.5 14.5,5.6 14.5,7.8 C14.5,10.4 10,15.5 10,15.5 C10,15.5 5.5,10.4 5.5,7.8 C5.5,5.6 7.2,3.5 10,3.5 Z"),
+            "bug" => Geometry.Parse("M7,9 A3,3.5 0 0 1 13,9 V12 A3,3 0 0 1 7,12 Z"),
+            "star" => Geometry.Parse("M10,3.5 L11.8,8.2 L16.8,8.4 L12.9,11.4 L14.2,16.2 L10,13.6 L5.8,16.2 L7.1,11.4 L3.2,8.4 L8.2,8.2 Z"),
+            _ => null
+        };
+    }
+
+    private static readonly (string Id, string Label)[] StickerCatalog =
+    [
+        ("emoji:👍", "Thumbs up"),
+        ("emoji:❌", "Cross mark"),
+        ("emoji:⚠️", "Warning"),
+        ("emoji:✅", "Check"),
+        ("emoji:🔥", "Fire"),
+        ("emoji:💡", "Idea"),
+        ("emoji:👀", "Eyes"),
+        ("emoji:🎉", "Party"),
+        ("emoji:❓", "Question"),
+        ("emoji:⭐", "Star"),
+        ("emoji:❤️", "Heart"),
+        ("emoji:🐛", "Bug"),
+        ("icon:check", "Check icon"),
+        ("icon:cross", "Cross icon"),
+        ("icon:info", "Info icon"),
+        ("icon:warn", "Warn icon"),
+        ("icon:pin", "Pin icon"),
+        ("icon:star", "Star icon"),
+        ("icon:bug", "Bug icon"),
+    ];
 
     public bool WasCopied { get; private set; }
     public bool WasSaved { get; private set; }
@@ -330,11 +460,13 @@ public partial class ScreenshotEditorWindow : Window
             EditorTool.Erase => Cursors.Cross,
             EditorTool.Select => Cursors.Hand,
             EditorTool.Text or EditorTool.Number => Cursors.IBeam,
+            EditorTool.Sticker => Cursors.Hand,
             _ => Cursors.Pen
         };
         ApplyDrawingAttributes();
         UpdateActiveToolButton();
         UpdateOptionsStrip();
+        UpdateStickerStrip();
         AnnotationCanvas?.Focus();
     }
 
@@ -395,6 +527,9 @@ public partial class ScreenshotEditorWindow : Window
         {
             case StepMarker marker:
                 marker.Color = color;
+                break;
+            case StickerAnnotation sticker when sticker.IsIcon:
+                sticker.Color = color;
                 break;
             case TextBlock text:
                 text.Foreground = brush;
@@ -459,7 +594,7 @@ public partial class ScreenshotEditorWindow : Window
         sync(ColorBlackButton, "#FF0F172A");
     }
 
-    private enum OptionMode { None, Pen, Highlight, Shape, Text, Number, Blur, Pixelate }
+    private enum OptionMode { None, Pen, Highlight, Shape, Text, Number, Sticker, Blur, Pixelate }
 
     private OptionMode ResolveOptionMode()
     {
@@ -471,6 +606,7 @@ public partial class ScreenshotEditorWindow : Window
             return _selectedElement switch
             {
                 StepMarker => OptionMode.Number,
+                StickerAnnotation => OptionMode.Sticker,
                 TextBlock => OptionMode.Text,
                 Rectangle effect when IsEffectAnnotation(effect) =>
                     GetEffectKind(effect) == EffectBlurTag ? OptionMode.Blur : OptionMode.Pixelate,
@@ -486,6 +622,7 @@ public partial class ScreenshotEditorWindow : Window
             EditorTool.Arrow or EditorTool.Line or EditorTool.Rectangle or EditorTool.Ellipse => OptionMode.Shape,
             EditorTool.Text => OptionMode.Text,
             EditorTool.Number => OptionMode.Number,
+            EditorTool.Sticker => OptionMode.Sticker,
             EditorTool.Blur => OptionMode.Blur,
             EditorTool.Pixelate => OptionMode.Pixelate,
             _ => OptionMode.None
@@ -566,6 +703,15 @@ public partial class ScreenshotEditorWindow : Window
                     OptionPrimarySlider.Value = _numberSize;
                     OptionPrimaryValue.Text = $"{_numberSize:0}";
                     break;
+                case OptionMode.Sticker:
+                    OptionPrimaryLabel.Text = "Size";
+                    OptionPrimarySlider.Minimum = 24;
+                    OptionPrimarySlider.Maximum = 96;
+                    OptionPrimarySlider.TickFrequency = 1;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    OptionPrimarySlider.Value = _stickerSize;
+                    OptionPrimaryValue.Text = $"{_stickerSize:0}";
+                    break;
                 case OptionMode.Blur:
                     OptionPrimaryLabel.Text = "Strength";
                     OptionPrimarySlider.Minimum = 3;
@@ -592,6 +738,112 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         PositionEditorToolbar();
+    }
+
+    private void UpdateStickerStrip()
+    {
+        if (StickerStrip is null)
+            return;
+
+        var show = _tool == EditorTool.Sticker
+                   || _selectedElement is StickerAnnotation
+                   || ResolveOptionMode() == OptionMode.Sticker;
+        StickerStrip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show)
+        {
+            PositionEditorToolbar();
+            return;
+        }
+
+        EnsureStickerPalette();
+        foreach (var child in StickerPalette.Children.OfType<Button>())
+            child.Tag = string.Equals(child.Uid, _activeStickerId, StringComparison.Ordinal) ? "Active" : null;
+
+        PositionEditorToolbar();
+    }
+
+    private void EnsureStickerPalette()
+    {
+        if (StickerPalette.Children.Count > 0)
+            return;
+
+        foreach (var (id, label) in StickerCatalog)
+        {
+            var button = new Button
+            {
+                Uid = id,
+                ToolTip = label,
+                Width = 30,
+                Height = 30,
+                Margin = new Thickness(1),
+                Focusable = false,
+                FocusVisualStyle = null,
+                Style = (Style)FindResource("EditorToolButton")
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, label);
+
+            if (id.StartsWith("emoji:", StringComparison.Ordinal))
+            {
+                button.Content = new TextBlock
+                {
+                    Text = id["emoji:".Length..],
+                    FontSize = 15,
+                    FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, -1, 0, 0)
+                };
+            }
+            else
+            {
+                var preview = new StickerAnnotation(id, Color.FromRgb(0x00, 0xAA, 0x4F))
+                {
+                    Width = 18,
+                    Height = 18,
+                    IsHitTestVisible = false
+                };
+                button.Content = preview;
+            }
+
+            button.Click += StickerPick_Click;
+            StickerPalette.Children.Add(button);
+        }
+    }
+
+    private void StickerPick_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || string.IsNullOrWhiteSpace(button.Uid))
+            return;
+
+        _activeStickerId = button.Uid;
+        if (_tool != EditorTool.Sticker)
+            SetTool(EditorTool.Sticker);
+        else
+            UpdateStickerStrip();
+
+        if (_selectedElement is StickerAnnotation selected
+            && !string.Equals(selected.StickerId, _activeStickerId, StringComparison.Ordinal))
+        {
+            // Swap glyph on the selected sticker when picking from the strip.
+            SaveUndoPoint();
+            var left = InkCanvas.GetLeft(selected);
+            var top = InkCanvas.GetTop(selected);
+            if (double.IsNaN(left)) left = 0;
+            if (double.IsNaN(top)) top = 0;
+            var replacement = new StickerAnnotation(_activeStickerId, selected.IsIcon ? selected.Color : _annotationColor)
+            {
+                Width = selected.Width,
+                Height = selected.Height
+            };
+            var index = AnnotationCanvas.Children.IndexOf(selected);
+            AnnotationCanvas.Children.Remove(selected);
+            PlaceElement(replacement, left, top);
+            if (index >= 0 && index <= AnnotationCanvas.Children.Count)
+                AnnotationCanvas.Children.Insert(index, replacement);
+            else
+                AnnotationCanvas.Children.Add(replacement);
+            SelectAnnotationElement(replacement);
+        }
     }
 
     private void OptionSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -709,6 +961,11 @@ public partial class ScreenshotEditorWindow : Window
                 OptionPrimaryValue.Text = $"{_numberSize:0}";
                 ApplyPrimaryOptionToSelection(mode, _numberSize);
                 break;
+            case OptionMode.Sticker:
+                _stickerSize = Math.Clamp(Math.Round(value), 24, 96);
+                OptionPrimaryValue.Text = $"{_stickerSize:0}";
+                ApplyPrimaryOptionToSelection(mode, _stickerSize);
+                break;
             case OptionMode.Blur:
                 _blurBlockSize = (int)Math.Clamp(Math.Round(value), 3, 24);
                 OptionPrimaryValue.Text = $"{_blurBlockSize}";
@@ -785,6 +1042,14 @@ public partial class ScreenshotEditorWindow : Window
                 PlaceElement(marker, centerX - value / 2, centerY - value / 2);
                 marker.InvalidateVisual();
                 break;
+            case OptionMode.Sticker when _selectedElement is StickerAnnotation sticker:
+                var stickerCx = (double.IsNaN(InkCanvas.GetLeft(sticker)) ? 0 : InkCanvas.GetLeft(sticker)) + sticker.Width / 2;
+                var stickerCy = (double.IsNaN(InkCanvas.GetTop(sticker)) ? 0 : InkCanvas.GetTop(sticker)) + sticker.Height / 2;
+                sticker.Width = value;
+                sticker.Height = value;
+                PlaceElement(sticker, stickerCx - value / 2, stickerCy - value / 2);
+                sticker.InvalidateVisual();
+                break;
             case OptionMode.Blur or OptionMode.Pixelate when _selectedElement is Rectangle effect && IsEffectAnnotation(effect):
                 if (effect.Tag is EffectAnnotation annotation)
                 {
@@ -806,7 +1071,7 @@ public partial class ScreenshotEditorWindow : Window
         foreach (var button in new[]
                  {
                      PenButton, HighlightButton, ArrowButton, LineButton, RectangleButton, EllipseButton,
-                     TextButton, NumberButton, BlurButton, PixelateButton, EraseButton, SelectButton
+                     TextButton, NumberButton, StickerButton, BlurButton, PixelateButton, EraseButton, SelectButton
                  })
             button.Tag = null;
 
@@ -820,6 +1085,7 @@ public partial class ScreenshotEditorWindow : Window
             EditorTool.Ellipse => EllipseButton,
             EditorTool.Text => TextButton,
             EditorTool.Number => NumberButton,
+            EditorTool.Sticker => StickerButton,
             EditorTool.Blur => BlurButton,
             EditorTool.Pixelate => PixelateButton,
             EditorTool.Erase => EraseButton,
@@ -838,6 +1104,7 @@ public partial class ScreenshotEditorWindow : Window
     private void Ellipse_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Ellipse);
     private void Text_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Text);
     private void Number_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Number);
+    private void Sticker_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Sticker);
     private void Blur_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Blur);
     private void Pixelate_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Pixelate);
 
@@ -1100,6 +1367,7 @@ public partial class ScreenshotEditorWindow : Window
             RefreshEffectPreview(effect);
 
         UpdateOptionsStrip();
+        UpdateStickerStrip();
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)
@@ -1233,6 +1501,23 @@ public partial class ScreenshotEditorWindow : Window
             };
             PlaceElement(marker, _start.X - half, _start.Y - half);
             AnnotationCanvas.Children.Add(marker);
+            _drawing = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (_tool == EditorTool.Sticker)
+        {
+            if (_beforeAction is { } beforeSticker)
+                SaveUndoPointFrom(beforeSticker);
+            var half = _stickerSize / 2;
+            var sticker = new StickerAnnotation(_activeStickerId, _annotationColor)
+            {
+                Width = _stickerSize,
+                Height = _stickerSize
+            };
+            PlaceElement(sticker, _start.X - half, _start.Y - half);
+            AnnotationCanvas.Children.Add(sticker);
             _drawing = false;
             e.Handled = true;
             return;
@@ -1817,6 +2102,7 @@ public partial class ScreenshotEditorWindow : Window
         SyncDefaultsFromSelection();
         UpdateSelectionChrome();
         UpdateOptionsStrip();
+        UpdateStickerStrip();
     }
 
     private void SelectAnnotationStroke(Stroke stroke)
@@ -1826,6 +2112,7 @@ public partial class ScreenshotEditorWindow : Window
         SyncDefaultsFromSelection();
         UpdateSelectionChrome();
         UpdateOptionsStrip();
+        UpdateStickerStrip();
     }
 
     private void ClearAnnotationSelection()
@@ -1847,6 +2134,7 @@ public partial class ScreenshotEditorWindow : Window
 
         HideResizeHandles();
         UpdateOptionsStrip();
+        UpdateStickerStrip();
     }
 
     private void SyncDefaultsFromSelection()
@@ -1875,6 +2163,15 @@ public partial class ScreenshotEditorWindow : Window
                 _annotationColor = marker.Color;
                 _numberSize = Math.Clamp(Math.Max(marker.Width, marker.Height), 18, 72);
                 UpdateColorSwatches();
+                break;
+            case StickerAnnotation sticker:
+                _activeStickerId = sticker.StickerId;
+                _stickerSize = Math.Clamp(Math.Max(sticker.Width, sticker.Height), 24, 96);
+                if (sticker.IsIcon)
+                {
+                    _annotationColor = sticker.Color;
+                    UpdateColorSwatches();
+                }
                 break;
             case TextBlock text:
                 if (text.Foreground is SolidColorBrush textBrush)
@@ -2443,7 +2740,7 @@ public partial class ScreenshotEditorWindow : Window
         && element != _inlineTextHost
         && element != _previewShape
         && element is not Shape { Tag: ResizeHandleTag }
-        && element is Shape or TextBlock or Border or StepMarker;
+        && element is Shape or TextBlock or Border or StepMarker or StickerAnnotation;
 
     private UIElement? HitTestTopAnnotation(Point point)
     {
@@ -2694,6 +2991,11 @@ public partial class ScreenshotEditorWindow : Window
         UIElement clone = element switch
         {
             StepMarker step => new StepMarker(step.Text, step.Color) { Width = step.Width, Height = step.Height },
+            StickerAnnotation sticker => new StickerAnnotation(sticker.StickerId, sticker.Color)
+            {
+                Width = sticker.Width,
+                Height = sticker.Height
+            },
             TextBlock text => new TextBlock
             {
                 Text = text.Text,
