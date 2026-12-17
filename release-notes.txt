@@ -1,5 +1,4 @@
-## ClipShot 1.0.38
+## ClipShot 1.0.39
 
-- Annotation option sliders now update the selected mark live while dragging
-- Smoother blur/pixelate strength preview while adjusting
-- Includes 1.0.37: recolor selection, thickness/opacity/size/strength options strip
+- Fixed options-strip slider thumb clipped at the bottom of the toolbar
+- Includes 1.0.38: live-while-dragging annotation option sliders
