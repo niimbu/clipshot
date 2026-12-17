@@ -1,4 +1,4 @@
-# Generates Microsoft Store / MSIX tile assets from the ClipShot logo.
+# Generates Microsoft Store / MSIX tile assets from the VelvetShot logo.
 # Requires ImageMagick (magick.exe). Run after build-branding.ps1 or alone.
 
 $ErrorActionPreference = "Stop"
@@ -6,12 +6,15 @@ $ErrorActionPreference = "Stop"
 $brandingDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Resolve-Path (Join-Path $brandingDir "..\..")
 $outDir = Join-Path $repoRoot "src\ClipShot.Package\Images"
-$svg = Join-Path $brandingDir "ClipShot_Logo.svg"
+$svg = Join-Path $brandingDir "velvetshot-app.svg"
 if (-not (Test-Path $svg)) {
-    $svg = Join-Path $brandingDir "clipshot-icon.svg"
+    $svg = Join-Path $brandingDir "velvetshot-icon.svg"
 }
 if (-not (Test-Path $svg)) {
-    throw "ClipShot logo SVG not found in assets/branding."
+    $svg = Join-Path $brandingDir "VelvetShot_Logo.svg"
+}
+if (-not (Test-Path $svg)) {
+    throw "VelvetShot logo SVG not found in assets/branding."
 }
 if (-not (Get-Command magick.exe -ErrorAction SilentlyContinue)) {
     throw "ImageMagick (magick.exe) is required to generate Store assets."
@@ -19,7 +22,7 @@ if (-not (Get-Command magick.exe -ErrorAction SilentlyContinue)) {
 
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-function New-Asset([string]$Name, [int]$Width, [int]$Height, [string]$Background = "#F2F3F5") {
+function New-Asset([string]$Name, [int]$Width, [int]$Height, [string]$Background = "#EDE3FF") {
     $dest = Join-Path $outDir $Name
     $pad = [Math]::Max(2, [int]([Math]::Min($Width, $Height) * 0.18))
     $innerW = [Math]::Max(1, $Width - (2 * $pad))
@@ -39,5 +42,5 @@ New-Asset "SmallTile.png" 71 71
 New-Asset "Square150x150Logo.png" 150 150
 New-Asset "LargeTile.png" 310 310
 New-Asset "WideTile.png" 310 150
-New-Asset "SplashScreen.png" 620 300 "#F2F3F5"
+New-Asset "SplashScreen.png" 620 300 "#210E33"
 Write-Host "Store assets ready."

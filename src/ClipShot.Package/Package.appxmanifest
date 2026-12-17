@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  After you reserve "ClipShot" in Partner Center, replace Identity Name and Publisher
+  After you reserve "VelvetShot" in Partner Center, replace Identity Name and Publisher
   with the values Partner Center shows under App identity.
 -->
 <Package
@@ -11,12 +11,12 @@
   IgnorableNamespaces="uap rescap desktop">
 
   <Identity
-    Name="ClipShot.niimbu"
-    Publisher="CN=ClipShot Temporary Packaging"
-    Version="1.0.41.0" />
+    Name="VelvetShot.niimbu"
+    Publisher="CN=VelvetShot Temporary Packaging"
+    Version="1.1.0.0" />
 
   <Properties>
-    <DisplayName>ClipShot</DisplayName>
+    <DisplayName>VelvetShot</DisplayName>
     <PublisherDisplayName>niimbu</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
     <Description>Capture a region or the full screen, annotate, then copy or save.</Description>
@@ -31,17 +31,17 @@
   </Resources>
 
   <Applications>
-    <Application Id="ClipShot"
-      Executable="ClipShot.exe"
+    <Application Id="VelvetShot"
+      Executable="VelvetShot.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="ClipShot"
+        DisplayName="VelvetShot"
         Description="Fast, free screenshots for Windows — capture, annotate, copy."
         BackgroundColor="transparent"
         Square150x150Logo="Images\Square150x150Logo.png"
         Square44x44Logo="Images\Square44x44Logo.png">
         <uap:DefaultTile
-          ShortName="ClipShot"
+          ShortName="VelvetShot"
           Square71x71Logo="Images\SmallTile.png"
           Wide310x150Logo="Images\WideTile.png"
           Square310x310Logo="Images\LargeTile.png">
@@ -51,11 +51,11 @@
             <uap:ShowOn Tile="square310x310Logo"/>
           </uap:ShowNameOnTiles>
         </uap:DefaultTile>
-        <uap:SplashScreen Image="Images\SplashScreen.png" BackgroundColor="#F2F3F5"/>
+        <uap:SplashScreen Image="Images\SplashScreen.png" BackgroundColor="#210E33"/>
       </uap:VisualElements>
       <Extensions>
         <desktop:Extension Category="windows.startupTask">
-          <desktop:StartupTask TaskId="ClipShotStartup" Enabled="false" DisplayName="ClipShot" />
+          <desktop:StartupTask TaskId="VelvetShotStartup" Enabled="false" DisplayName="VelvetShot" />
         </desktop:Extension>
       </Extensions>
     </Application>

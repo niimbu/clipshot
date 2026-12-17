@@ -59,7 +59,7 @@ public partial class UpdateAvailableWindow : Window
         _isUpdating = true;
         _downloadCts = new CancellationTokenSource();
         SetBusyState(true, "Downloading…");
-        StatusText.Text = "Downloading the update. ClipShot will restart when it is installed.";
+        StatusText.Text = "Downloading the update. VelvetShot will restart when it is installed.";
 
         var progress = new Progress<double>(value =>
         {
@@ -81,7 +81,7 @@ public partial class UpdateAvailableWindow : Window
         {
             await UpdateInstaller.DownloadAndInstallAsync(_release.ExecutableUrl, progress, _downloadCts.Token);
             BusyLabel.Text = "Restarting…";
-            StatusText.Text = "Update installed. ClipShot is restarting.";
+            StatusText.Text = "Update installed. VelvetShot is restarting.";
             await Task.Delay(400);
             // Exit so the update script can replace this exe and start the new one.
             Environment.Exit(0);
@@ -94,7 +94,7 @@ public partial class UpdateAvailableWindow : Window
         {
             ResetBusyState("The update could not be installed. You can try again or download it from GitHub.");
             MessageBox.Show(this,
-                "ClipShot could not install the update.\n\n" + ex.Message,
+                "VelvetShot could not install the update.\n\n" + ex.Message,
                 "Update failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);

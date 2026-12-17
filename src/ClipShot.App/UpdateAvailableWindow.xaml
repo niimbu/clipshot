@@ -10,17 +10,11 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        FontFamily="Segoe UI"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
-        PreviewKeyDown="Window_PreviewKeyDown">
-    <Window.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#F7F9FB" Offset="0"/>
-            <GradientStop Color="#EEF3F0" Offset="0.55"/>
-            <GradientStop Color="#F4F6F8" Offset="1"/>
-        </LinearGradientBrush>
-    </Window.Background>
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Background="{StaticResource VelvetBackgroundBrush}">
 
     <Grid Margin="24,22,24,20">
         <Grid.RowDefinitions>
@@ -50,7 +44,7 @@
                            FontWeight="SemiBold"
                            Foreground="{StaticResource BrandBrush}"/>
                 <TextBlock x:Name="TitleText"
-                           Text="ClipShot"
+                           Text="VelvetShot"
                            FontSize="20"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource InkBrush}"
@@ -146,6 +140,6 @@
                    FontSize="12"
                    Foreground="{StaticResource MutedBrush}"
                    TextWrapping="Wrap"
-                   Text="You can close this window and keep using ClipShot."/>
+                   Text="You can close this window and keep using VelvetShot."/>
     </Grid>
 </Window>

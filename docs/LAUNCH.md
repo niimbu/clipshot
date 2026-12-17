@@ -1,4 +1,4 @@
-# ClipShot launch kit (zero / low budget)
+# VelvetShot launch kit (zero / low budget)
 
 Copy-paste ready posts, directory blurbs, and a day-by-day plan.  
 **Spend nothing until organic stars, issues, or downloads move.** Ads come after that — if ever.
@@ -12,7 +12,7 @@ Canonical links:
 | Repo | https://github.com/niimbu/clipshot |
 | Latest release | https://github.com/niimbu/clipshot/releases/latest |
 | One-line install | `irm https://raw.githubusercontent.com/niimbu/clipshot/main/install.ps1 \| iex` |
-| Hero GIF (raw) | https://raw.githubusercontent.com/niimbu/clipshot/main/docs/images/clipshot-hero.gif |
+| Hero GIF (raw) | https://raw.githubusercontent.com/niimbu/clipshot/main/docs/images/velvetshot-hero.gif |
 
 ---
 
@@ -47,11 +47,11 @@ GitHub’s API from this agent **cannot** edit About (403). You must set it in t
 
 **One-liner**
 
-> ClipShot — press a key, mark the shot, paste it. Local-only Windows screenshots.
+> VelvetShot — press a key, mark the shot, paste it. Local-only Windows screenshots.
 
 **Why it exists**
 
-> Snipping Tool is thin on annotate. ShareX is a toolkit. ClipShot is the calm middle: hotkey → region → annotate → Space to copy. No account, no upload, MIT.
+> Snipping Tool is thin on annotate. ShareX is a toolkit. VelvetShot is the calm middle: hotkey → region → annotate → Space to copy. No account, no upload, MIT.
 
 **Do / don’t**
 
@@ -89,13 +89,13 @@ Stagger Reddit: **never** blast five subs in one hour.
 **Title**
 
 ```
-Show HN: ClipShot – hotkey → region → annotate → copy, local-only on Windows
+Show HN: VelvetShot – hotkey → region → annotate → copy, local-only on Windows
 ```
 
 **Body** (paste as-is)
 
 ```
-I built ClipShot because I wanted Snipping Tool’s speed with enough annotate
+I built VelvetShot because I wanted Snipping Tool’s speed with enough annotate
 to ship a clear screenshot — without ShareX’s full toolkit.
 
 Loop: global hotkey → drag a region (or every display) → pen / arrows /
@@ -114,7 +114,7 @@ the surface small.
 Attach or link the hero GIF in the first comment if the post body strips media:
 
 ```
-Demo (~10s): https://raw.githubusercontent.com/niimbu/clipshot/main/docs/images/clipshot-hero.gif
+Demo (~10s): https://raw.githubusercontent.com/niimbu/clipshot/main/docs/images/velvetshot-hero.gif
 ```
 
 **HN etiquette:** no “please upvote”; reply to critiques; if SmartScreen comes up, point at Releases + SignPath-in-progress in docs.
@@ -130,7 +130,7 @@ Read each sub’s self-promo rules. Prefer **one** strong post over five thin on
 **Title**
 
 ```
-ClipShot – a small open-source screenshot tool: hotkey, annotate, Space to copy
+VelvetShot – a small open-source screenshot tool: hotkey, annotate, Space to copy
 ```
 
 **Body**
@@ -156,7 +156,7 @@ Happy to take bug reports — Windows version + steps helps.
 **Title**
 
 ```
-ClipShot: MIT Windows screenshot tool (capture → annotate → copy)
+VelvetShot: MIT Windows screenshot tool (capture → annotate → copy)
 ```
 
 **Body** — same bullets; stress MIT + no telemetry; link repo.
@@ -173,7 +173,7 @@ Same body; lead with the problem (“I kept bouncing between Snipping Tool and S
 
 Schedule for a **Tue–Thu**, Hunter = you (or a friend who uses it). Media: hero GIF + hub + annotate stills from `docs/images/`.
 
-**Name:** ClipShot  
+**Name:** VelvetShot  
 
 **Tagline** (≤60 chars):
 
@@ -186,7 +186,7 @@ Hotkey → region → annotate → copy. Local Windows screenshots.
 **Description**
 
 ```
-ClipShot is a free, open-source screenshot tool for Windows 10/11.
+VelvetShot is a free, open-source screenshot tool for Windows 10/11.
 
 Press a global hotkey, drag a region (or grab every display), mark it up
 with pen, arrows, numbered steps, blur, or pixelate, then hit Space to
@@ -199,10 +199,10 @@ Built for people who want one calm loop instead of a Swiss-army capture suite.
 **First comment (maker)**
 
 ```
-Maker here — ClipShot started as “Snipping Tool, but I can finish the
+Maker here — VelvetShot started as “Snipping Tool, but I can finish the
 annotation before I paste.”
 
-Demo: https://raw.githubusercontent.com/niimbu/clipshot/main/docs/images/clipshot-hero.gif
+Demo: https://raw.githubusercontent.com/niimbu/clipshot/main/docs/images/velvetshot-hero.gif
 Repo / downloads: https://github.com/niimbu/clipshot
 
 What’s working well: region + in-place annotate + Space to copy.
@@ -218,7 +218,7 @@ Would love feedback from anyone who lives in screenshots all day.
 **X / short post**
 
 ```
-ClipShot: hotkey → region → annotate → Space to copy.
+VelvetShot: hotkey → region → annotate → Space to copy.
 
 Local-only Windows screenshots. No account. MIT.
 
@@ -230,7 +230,7 @@ Attach `clipshot-hero.gif`.
 **LinkedIn** (slightly longer)
 
 ```
-I shipped ClipShot — a small open-source screenshot tool for Windows.
+I shipped VelvetShot — a small open-source screenshot tool for Windows.
 
 The loop is intentional: global hotkey, drag a region, annotate on the
 capture, Space to copy. No cloud, no account, MIT.
@@ -245,7 +245,7 @@ https://github.com/niimbu/clipshot
 
 ## 7. Indie Hackers
 
-**Title:** Building ClipShot — a calm Windows screenshot tool  
+**Title:** Building VelvetShot — a calm Windows screenshot tool  
 
 **Body:** story + loop + link; ask what annotate features people actually use daily. Soft, not a dump of features.
 
@@ -255,7 +255,7 @@ https://github.com/niimbu/clipshot
 
 ### AlternativeTo
 
-- **Name:** ClipShot  
+- **Name:** VelvetShot  
 - **Website:** https://github.com/niimbu/clipshot  
 - **Alternatives to:** Snipping Tool, ShareX, Greenshot, Lightshot, Flameshot (Windows)  
 - **Short description:**
@@ -268,7 +268,7 @@ https://github.com/niimbu/clipshot
 
 ### Softpedia / MajorGeeks / SourceForge (optional)
 
-Same short description; download URL = latest `ClipShot.exe` release asset. Prefer linking to GitHub Releases so updates stay honest.
+Same short description; download URL = latest `VelvetShot.exe` release asset. Prefer linking to GitHub Releases so updates stay honest.
 
 ### Awesome lists
 
@@ -280,7 +280,7 @@ Search GitHub for `awesome-windows` / `awesome-screenshot` and open a polite PR 
 
 **“How is this different from ShareX?”**
 
-> ShareX is a full automation toolkit (upload destinations, workflows). ClipShot is one job: capture → mark → copy, locally. If you need a hundred destinations, ShareX wins. If you want a calm loop, ClipShot.
+> ShareX is a full automation toolkit (upload destinations, workflows). VelvetShot is one job: capture → mark → copy, locally. If you need a hundred destinations, ShareX wins. If you want a calm loop, VelvetShot.
 
 **“SmartScreen blocked it.”**
 

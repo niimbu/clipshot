@@ -10,10 +10,7 @@ internal static class StartupLog
 {
     private static readonly object Gate = new();
 
-    private static string LogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClipShot",
-        "startup.log");
+    private static string LogPath => Path.Combine(AppPaths.RoamingDataDirectory, "startup.log");
 
     public static void Write(string message)
     {

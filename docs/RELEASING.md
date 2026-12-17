@@ -1,6 +1,6 @@
-# Releasing ClipShot for Windows
+# Releasing VelvetShot for Windows
 
-## Why Windows blocks ClipShot today
+## Why Windows blocks VelvetShot today
 
 If CI logs show unsigned builds, SmartScreen shows **Windows protected your PC**. Users can click **More info → Run anyway**. The lasting fix is Authenticode signing via **SignPath OSS** (free for open source).
 
@@ -48,7 +48,7 @@ git tag v1.0.13
 git push origin v1.0.13
 ```
 
-On `v*` tags, the workflow uploads `ClipShot.exe` to SignPath, waits for signing, then publishes the signed exe/zip. CI will note when SignPath is enabled.
+On `v*` tags, the workflow uploads `VelvetShot.exe` to SignPath, waits for signing, then publishes the signed exe/zip. CI will note when SignPath is enabled.
 
 Until secrets/vars are set, tag builds stay unsigned (with a warning) so releases do not hard-fail.
 
@@ -73,7 +73,7 @@ When shipping a Store build, also set `Identity Version` in `src/ClipShot.Packag
 
 ## Release assets
 
-- `ClipShot.exe` — Windows executable
-- `ClipShot.zip` — portable package
+- `VelvetShot.exe` — Windows executable
+- `VelvetShot.zip` — portable package
 - `SHA256SUMS.txt` — SHA-256 hashes
-- `ClipShot-Store` CI artifact — MSIX / AppxUpload for Partner Center (when packaging succeeds)
+- `VelvetShot-Store` CI artifact — MSIX / AppxUpload for Partner Center (when packaging succeeds)

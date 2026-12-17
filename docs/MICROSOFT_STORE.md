@@ -1,4 +1,4 @@
-# Publish ClipShot to the Microsoft Store
+# Publish VelvetShot to the Microsoft Store
 
 Microsoft Store installs are signed by Microsoft after certification, so they avoid the SmartScreen warnings that unsigned GitHub `.exe` downloads can hit. GitHub Releases stay the portable path; the Store is an additional channel.
 
@@ -17,19 +17,19 @@ Partner Center individual developer registration is free for many open-source pu
 Packaged builds:
 
 - Use the Store for updates (GitHub update UI is hidden).
-- Use the `ClipShotStartup` startup task instead of the Run registry key.
+- Use the `VelvetShotStartup` startup task instead of the Run registry key.
 
 ## One-time Partner Center setup
 
 1. Register at [Partner Center](https://partner.microsoft.com/dashboard) and create a Windows app.
-2. Reserve the name **ClipShot** (or your chosen Store name).
+2. Reserve the name **VelvetShot** (or your chosen Store name).
 3. Open **Product management → Product identity** and copy:
    - Package name (`Identity.Name`)
    - Publisher (`Identity.Publisher`, the `CN=…` value)
    - Publisher display name
 4. Edit `src/ClipShot.Package/Package.appxmanifest` and replace the placeholders:
-   - `Identity Name="ClipShot.niimbu"`
-   - `Publisher="CN=ClipShot Temporary Packaging"`
+   - `Identity Name="VelvetShot.niimbu"`
+   - `Publisher="CN=VelvetShot Temporary Packaging"`
    - `PublisherDisplayName`
 5. Keep `Identity Version` aligned with `src/ClipShot.App/ClipShot.App.csproj` `<Version>` as `major.minor.patch.0` (for example `1.0.15` → `1.0.15.0`).
 
@@ -73,7 +73,7 @@ CI builds StoreUpload packages with `AppxPackageSigningEnabled=false`. Microsoft
 ## Submission checklist
 
 - Screenshots of the main window, region overlay, and annotation editor (use `docs/images/` as a starting point).
-- Short Store description and privacy statement URL (ClipShot does not upload screenshots; Packaged builds do not call GitHub for updates).
+- Short Store description and privacy statement URL (VelvetShot does not upload screenshots; Packaged builds do not call GitHub for updates).
 - Age rating questionnaire.
 - Test the MSIX on a clean Windows 10/11 x64 machine: capture, annotate, copy, save, tray, startup toggle, hotkeys.
 

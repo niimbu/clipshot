@@ -1,16 +1,18 @@
-# ClipShot branding
+# VelvetShot branding
 
-Place the official brand mark at `ClipShot_Logo.svg` (the file from the project desktop / design handoff).
+Official marks live in this folder (from the VelvetShot design handoff).
 
-Generate Windows assets with ImageMagick:
+Primary sources:
+- `velvetshot-app.svg` / `velvetshot.ico` — Windows app & tray icon
+- `VelvetShot_Logo.svg` / `logo.png` — wordmark
+- `readme-banner.png` / `social-preview.png` — GitHub marketing
+- `source/VELVETSHOT/` — full design handoff (App / Master / Web / Social)
+
+Generate Windows PNG/ICO from the app mark (ImageMagick):
 
 ```powershell
 ./assets/branding/build-branding.ps1
 ```
-
-This writes:
-- `clipshot-icon.png` — UI and Start Menu imagery
-- `clipshot.ico` — application icon
 
 Store / MSIX tile assets:
 
@@ -18,6 +20,4 @@ Store / MSIX tile assets:
 ./assets/branding/build-store-assets.ps1
 ```
 
-This writes PNGs under `src/ClipShot.Package/Images/` (StoreLogo, tiles, splash).
-
-The GitHub Actions Windows build runs both scripts before publishing.
+Brand colors: Velvet `#240933`, Shot `#7900DF`, frame `#40005B`, theme `#210E33`, glass tint `#EDE3FF`.

@@ -36,17 +36,17 @@ internal static class NativeMethods
 
     /// <summary>
     /// The notification area exists only after Explorer has created the desktop.
-    /// Sign-in can launch ClipShot before that.
+    /// Sign-in can launch VelvetShot before that.
     /// </summary>
     internal static bool IsShellReady() => FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
 
     /// <summary>
-    /// Bring an already-running ClipShot window to the front, including one that
+    /// Bring an already-running VelvetShot window to the front, including one that
     /// was left hidden in the tray.
     /// </summary>
     internal static bool TryActivateMainWindow()
     {
-        var handle = FindWindow(null, "ClipShot");
+        var handle = FindWindow(null, "VelvetShot");
         if (handle == IntPtr.Zero)
             return false;
 

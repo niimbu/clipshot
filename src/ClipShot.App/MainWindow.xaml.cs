@@ -135,7 +135,7 @@ public partial class MainWindow : Window
             ShowInTaskbar = false;
             Visibility = Visibility.Hidden;
             _trayNoticeShown = true;
-            StatusText.Text = "ClipShot is running in the system tray";
+            StatusText.Text = "VelvetShot is running in the system tray";
         }
         else
         {
@@ -152,10 +152,10 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StartupLog.WriteException("FinishStartup", ex);
-            StatusText.Text = "ClipShot opened, but the tray or shortcuts need attention";
+            StatusText.Text = "VelvetShot opened, but the tray or shortcuts need attention";
             MessageBox.Show(
-                $"ClipShot opened, but something blocked the tray icon or shortcuts.\n\n{ex.Message}",
-                "ClipShot",
+                $"VelvetShot opened, but something blocked the tray icon or shortcuts.\n\n{ex.Message}",
+                "VelvetShot",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
@@ -189,7 +189,7 @@ public partial class MainWindow : Window
             _hotkeyRetry?.Stop();
             _hotkeyRetry = null;
             if (StatusText.Text.StartsWith("Shortcut registration failed", StringComparison.Ordinal))
-                StatusText.Text = IsVisible ? "Ready" : "ClipShot is running in the system tray";
+                StatusText.Text = IsVisible ? "Ready" : "VelvetShot is running in the system tray";
             return;
         }
 
@@ -216,7 +216,7 @@ public partial class MainWindow : Window
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = icon,
-            Text = "ClipShot is running",
+            Text = "VelvetShot is running",
             Visible = true
         };
 
@@ -227,7 +227,7 @@ public partial class MainWindow : Window
         };
         _trayUpdateMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(ShowUpdateDialogFromTray);
         menu.Items.Add(_trayUpdateMenuItem);
-        menu.Items.Add("Open ClipShot", null, (_, _) => Dispatcher.BeginInvoke(RestoreFromTray));
+        menu.Items.Add("Open VelvetShot", null, (_, _) => Dispatcher.BeginInvoke(RestoreFromTray));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.BeginInvoke(ExitApplication));
         _trayIcon.ContextMenuStrip = menu;
@@ -282,13 +282,13 @@ public partial class MainWindow : Window
         e.Cancel = true;
         ShowInTaskbar = false;
         Hide();
-        StatusText.Text = "ClipShot is running in the system tray";
+        StatusText.Text = "VelvetShot is running in the system tray";
         if (!_trayNoticeShown && _trayIcon is not null)
         {
             _trayNoticeShown = true;
             _activeBalloon = TrayBalloonKind.StillRunning;
-            _trayIcon.BalloonTipTitle = "ClipShot is still running";
-            _trayIcon.BalloonTipText = "ClipShot is in the system tray. Your screenshot shortcuts are still active. Click to open, or right-click to exit.";
+            _trayIcon.BalloonTipTitle = "VelvetShot is still running";
+            _trayIcon.BalloonTipText = "VelvetShot is in the system tray. Your screenshot shortcuts are still active. Click to open, or right-click to exit.";
             _trayIcon.BalloonTipIcon = Forms.ToolTipIcon.Info;
             _trayIcon.ShowBalloonTip(4500);
         }
@@ -310,7 +310,7 @@ public partial class MainWindow : Window
         })
         {
             IsBackground = true,
-            Name = "ClipShot.Show"
+            Name = "VelvetShot.Show"
         };
         thread.Start();
     }
@@ -351,7 +351,7 @@ public partial class MainWindow : Window
         {
             ShowInTaskbar = false;
             Hide();
-            StatusText.Text = "ClipShot is running in the system tray";
+            StatusText.Text = "VelvetShot is running in the system tray";
         }
 
         await CheckForUpdatesAsync();
@@ -393,7 +393,7 @@ public partial class MainWindow : Window
                 UpdateNoticePanel.Visibility = Visibility.Collapsed;
                 SetTrayUpdateMenuVisible(false);
                 if (manual)
-                    StatusText.Text = "Couldn't find a published ClipShot release to check.";
+                    StatusText.Text = "Couldn't find a published VelvetShot release to check.";
                 return;
             }
 
@@ -403,11 +403,11 @@ public partial class MainWindow : Window
                 var alreadyShowing = UpdateNoticePanel.Visibility == Visibility.Visible &&
                                      _notifiedUpdateVersion == release.Version;
                 _latestRelease = release;
-                UpdateNoticeTitle.Text = $"ClipShot {FormatVersion(release.Version)} is available";
+                UpdateNoticeTitle.Text = $"VelvetShot {FormatVersion(release.Version)} is available";
                 UpdateNoticeDetails.Text = $"You're using version {FormatVersion(currentVersion)}. See what's new, then update when you're ready.";
                 UpdateNoticePanel.Visibility = Visibility.Visible;
                 if (manual)
-                    StatusText.Text = $"Update found: ClipShot {FormatVersion(release.Version)} is available.";
+                    StatusText.Text = $"Update found: VelvetShot {FormatVersion(release.Version)} is available.";
 
                 SetTrayUpdateMenuVisible(true, release.Version);
                 if (!alreadyShowing)
@@ -420,7 +420,7 @@ public partial class MainWindow : Window
                 UpdateNoticePanel.Visibility = Visibility.Collapsed;
                 SetTrayUpdateMenuVisible(false);
                 if (manual)
-                    StatusText.Text = $"You're up to date · ClipShot {FormatVersion(currentVersion)} (latest {FormatVersion(release.Version)}).";
+                    StatusText.Text = $"You're up to date · VelvetShot {FormatVersion(currentVersion)} (latest {FormatVersion(release.Version)}).";
             }
         }
         catch (Exception ex)
@@ -428,7 +428,7 @@ public partial class MainWindow : Window
             if (manual)
             {
                 StatusText.Text = "Update check failed. Check your internet connection and try again.";
-                MessageBox.Show(this, $"ClipShot couldn't check for updates.\n\n{ex.Message}",
+                MessageBox.Show(this, $"VelvetShot couldn't check for updates.\n\n{ex.Message}",
                     "Update check failed", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
@@ -450,7 +450,7 @@ public partial class MainWindow : Window
             return;
 
         _activeBalloon = TrayBalloonKind.UpdateAvailable;
-        _trayIcon.BalloonTipTitle = $"ClipShot {FormatVersion(version)} is available";
+        _trayIcon.BalloonTipTitle = $"VelvetShot {FormatVersion(version)} is available";
         _trayIcon.BalloonTipText = "Click to see what's new and update.";
         _trayIcon.BalloonTipIcon = Forms.ToolTipIcon.Info;
         _trayIcon.ShowBalloonTip(8000);
@@ -492,8 +492,8 @@ public partial class MainWindow : Window
         {
             StartupManager.SetEnabled(enabled);
             StatusText.Text = enabled
-                ? "ClipShot will start in the tray when you sign in"
-                : "ClipShot will not start automatically";
+                ? "VelvetShot will start in the tray when you sign in"
+                : "VelvetShot will not start automatically";
         }
         catch (Exception ex)
         {
@@ -503,7 +503,7 @@ public partial class MainWindow : Window
             StartWithWindowsCheckBox.Checked += StartWithWindows_Changed;
             StartWithWindowsCheckBox.Unchecked += StartWithWindows_Changed;
             StatusText.Text = "Couldn't update Windows startup setting";
-            MessageBox.Show($"ClipShot couldn't change the Windows startup setting.\n\n{ex.Message}", "Startup setting error",
+            MessageBox.Show($"VelvetShot couldn't change the Windows startup setting.\n\n{ex.Message}", "Startup setting error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -569,7 +569,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Capture failed";
-            MessageBox.Show($"ClipShot couldn't capture the screen.\n\n{ex.Message}", "Capture error",
+            MessageBox.Show($"VelvetShot couldn't capture the screen.\n\n{ex.Message}", "Capture error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -589,7 +589,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Capture failed";
-            MessageBox.Show($"ClipShot couldn't capture the screen.\n\n{ex.Message}", "Capture error",
+            MessageBox.Show($"VelvetShot couldn't capture the screen.\n\n{ex.Message}", "Capture error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -630,7 +630,7 @@ public partial class MainWindow : Window
                 Filter = "PNG image (*.png)|*.png",
                 DefaultExt = ".png",
                 AddExtension = true,
-                FileName = $"ClipShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
+                FileName = $"VelvetShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
             };
 
             if (dialog.ShowDialog() != true)
@@ -642,7 +642,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Save failed";
-            MessageBox.Show($"ClipShot couldn't save the screenshot.\n\n{ex.Message}", "Save error",
+            MessageBox.Show($"VelvetShot couldn't save the screenshot.\n\n{ex.Message}", "Save error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -682,7 +682,7 @@ public partial class MainWindow : Window
                     catch (Exception ex)
                     {
                         StatusText.Text = "Region capture failed";
-                        MessageBox.Show($"ClipShot couldn't capture that region.\n\n{ex.Message}", "Region capture error",
+                        MessageBox.Show($"VelvetShot couldn't capture that region.\n\n{ex.Message}", "Region capture error",
                             MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                     finally
@@ -703,7 +703,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Region capture failed";
-            MessageBox.Show($"ClipShot couldn't capture that region.\n\n{ex.Message}", "Region capture error",
+            MessageBox.Show($"VelvetShot couldn't capture that region.\n\n{ex.Message}", "Region capture error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             if (restoreWindow)
                 Show();
@@ -809,7 +809,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Couldn't open GitHub";
-            MessageBox.Show($"ClipShot couldn't open the GitHub page.\n\n{ex.Message}",
+            MessageBox.Show($"VelvetShot couldn't open the GitHub page.\n\n{ex.Message}",
                 "GitHub",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

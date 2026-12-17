@@ -1,25 +1,19 @@
 <Window x:Class="ClipShot.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ClipShot"
+        Title="VelvetShot"
         Width="580"
         SizeToContent="Height"
         MinWidth="540"
         MaxWidth="600"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        FontFamily="Segoe UI"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display"
-        TextOptions.TextRenderingMode="ClearType">
-    <Window.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#F7F9FB" Offset="0"/>
-            <GradientStop Color="#EEF3F0" Offset="0.55"/>
-            <GradientStop Color="#F4F6F8" Offset="1"/>
-        </LinearGradientBrush>
-    </Window.Background>
+        TextOptions.TextRenderingMode="ClearType"
+        Background="{StaticResource VelvetBackgroundBrush}">
 
     <Grid Margin="28,26,28,22">
         <Grid.RowDefinitions>
@@ -34,21 +28,24 @@
 
         <!-- Brand -->
         <StackPanel Grid.Row="0" Orientation="Horizontal">
-            <Border Width="44" Height="44" CornerRadius="12" Margin="0,0,14,0" VerticalAlignment="Center">
+            <Border Width="48" Height="48" CornerRadius="16" Margin="0,0,14,0" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource GlassStrokeBrush}" BorderThickness="1">
                 <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                        <GradientStop Color="#54AE6F" Offset="0"/>
-                        <GradientStop Color="#00AA4F" Offset="0.5"/>
-                        <GradientStop Color="#007736" Offset="1"/>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#A300FF" Offset="0"/>
+                        <GradientStop Color="#7900DF" Offset="0.5"/>
+                        <GradientStop Color="#C424F9" Offset="1"/>
                     </LinearGradientBrush>
                 </Border.Background>
-                <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Viewbox Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Path Fill="White"
                           Data="M8,1.2 A6.8,6.8 0 1 1 7.99,1.2 Z M3.2,4.2 H12.8 V10.8 H11.8 V5.2 H4.2 V10.8 H3.2 Z M5.6,8.4 L7.2,6.8 8,7.6 6.4,9.2 Z M10.2,6.6 L7.6,9.2 8.4,10 11,7.4 Z"/>
                 </Viewbox>
             </Border>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="ClipShot" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                <TextBlock FontSize="26" FontWeight="SemiBold">
+                    <Run Text="Velvet" Foreground="#F4EEFF"/><Run Text="Shot" Foreground="#C424F9"/>
+                </TextBlock>
                 <TextBlock Text="Press a shortcut, or capture below."
                            Margin="0,3,0,0"
                            FontSize="13"
@@ -60,10 +57,10 @@
         <Border x:Name="UpdateNoticePanel"
                 Grid.Row="1"
                 Visibility="Collapsed"
-                Background="{StaticResource BrandTintBrush}"
-                BorderBrush="#C6EBD5"
+                Background="#33240A4D"
+                BorderBrush="#66C424F9"
                 BorderThickness="1"
-                CornerRadius="12"
+                CornerRadius="16"
                 Padding="14,12"
                 Margin="0,16,0,0">
             <DockPanel LastChildFill="True">
@@ -224,7 +221,7 @@
 
                 <CheckBox x:Name="StartWithWindowsCheckBox"
                           Margin="0,16,0,0"
-                          Content="Start ClipShot in the tray when I sign in to Windows"
+                          Content="Start VelvetShot in the tray when I sign in to Windows"
                           FontSize="12.5"
                           Foreground="{StaticResource InkBrush}"
                           Checked="StartWithWindows_Changed"
@@ -269,7 +266,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                <TextBlock Text="Space copies · Esc closes · tray keeps ClipShot running"
+                <TextBlock Text="Space copies · Esc closes · tray keeps VelvetShot running"
                            FontSize="11"
                            Foreground="#9AA1AB"
                            Margin="0,4,0,0"
@@ -282,7 +279,7 @@
                     FontSize="12"
                     VerticalAlignment="Center"
                     Click="StarOnGitHub_Click"
-                    ToolTip="Open the ClipShot repository so you can star it"
+                    ToolTip="Open the VelvetShot repository so you can star it"
                     AutomationProperties.Name="Star on GitHub">
                 <StackPanel Orientation="Horizontal">
                     <Viewbox Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">

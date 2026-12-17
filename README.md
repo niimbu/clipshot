@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="docs/images/clipshot-logo.png" alt="ClipShot logo" width="88" height="88">
+  <img src="docs/images/velvetshot-logo.png" alt="VelvetShot logo" width="88" height="88">
+</p>
+
+<p align="center">
+  <img src="docs/images/velvetshot-banner.png" alt="VelvetShot" width="720">
 </p>
 
 <p align="center">
@@ -9,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/niimbu/clipshot/releases/latest"><img src="https://img.shields.io/badge/Download-latest%20release-00AA4F?style=for-the-badge&labelColor=16181D" alt="Download latest release"></a>
+  <a href="https://github.com/niimbu/clipshot/releases/latest"><img src="https://img.shields.io/badge/Download-latest%20release-7900DF?style=for-the-badge&labelColor=210E33" alt="Download latest release"></a>
 </p>
 
 <p align="center">
-  <a href="#why-clipshot">Why ClipShot</a> ·
+  <a href="#why-clipshot">Why VelvetShot</a> ·
   <a href="#see-it">See it</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#install">Install</a> ·
@@ -25,16 +29,16 @@
 
 <p align="center">
   <a href="https://github.com/niimbu/clipshot/actions/workflows/build.yml"><img src="https://github.com/niimbu/clipshot/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <a href="https://github.com/niimbu/clipshot/releases/latest"><img src="https://img.shields.io/github/v/release/niimbu/clipshot?color=00AA4F&label=release" alt="Latest release"></a>
-  <a href="https://github.com/niimbu/clipshot/releases"><img src="https://img.shields.io/github/downloads/niimbu/clipshot/total?color=007736" alt="Downloads"></a>
+  <a href="https://github.com/niimbu/clipshot/releases/latest"><img src="https://img.shields.io/github/v/release/niimbu/clipshot?color=7900DF&label=release" alt="Latest release"></a>
+  <a href="https://github.com/niimbu/clipshot/releases"><img src="https://img.shields.io/github/downloads/niimbu/clipshot/total?color=C424F9" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4" alt="Windows 10 | 11 x64">
   <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-16181D" alt="MIT license"></a>
 </p>
 
 > [!IMPORTANT]
-> **Get ClipShot only from this repository’s [Releases](https://github.com/niimbu/clipshot/releases/latest).**  
-> Each release ships `ClipShot.exe`, `ClipShot.zip`, and `SHA256SUMS.txt`. Prefer the [one-line installer](#one-line-installer) or those assets. Nobody from ClipShot will ask you to paste a random command from a comment or DM.
+> **Get VelvetShot only from this repository’s [Releases](https://github.com/niimbu/clipshot/releases/latest).**  
+> Each release ships `VelvetShot.exe`, `VelvetShot.zip`, and `SHA256SUMS.txt`. Prefer the [one-line installer](#one-line-installer) or those assets. Nobody from VelvetShot will ask you to paste a random command from a comment or DM.
 
 > [!WARNING]
 > **Windows SmartScreen may say “Windows protected your PC” on first launch.**  
@@ -42,7 +46,7 @@
 
 ---
 
-## Why ClipShot
+## Why VelvetShot
 
 <table>
   <tr>
@@ -63,9 +67,9 @@
 
 ### Compared to what you already have
 
-Honest feature check — not a speed race. ClipShot aims to be the calm middle: lighter than a full ShareX toolkit, more annotate-ready than Snipping Tool, simpler than Greenshot’s older desktop footprint.
+Honest feature check — not a speed race. VelvetShot aims to be the calm middle: lighter than a full ShareX toolkit, more annotate-ready than Snipping Tool, simpler than Greenshot’s older desktop footprint.
 
-| | ClipShot | Snipping Tool | Greenshot | ShareX |
+| | VelvetShot | Snipping Tool | Greenshot | ShareX |
 |---|:---:|:---:|:---:|:---:|
 | Region + multi-monitor | Yes | Yes | Yes | Yes |
 | Annotate before copy | Yes (in place) | Limited | Yes | Yes |
@@ -77,21 +81,21 @@ Honest feature check — not a speed race. ClipShot aims to be the calm middle: 
 | Open source | MIT | — | GPL | GPL |
 | Feels like one job | Capture → mark → copy | Capture | Capture + editor | Capture + upload + automate |
 
-If you want a Swiss-army workflow with a hundred destinations, use ShareX. If you want **press a key, mark it, paste it**, use ClipShot.
+If you want a Swiss-army workflow with a hundred destinations, use ShareX. If you want **press a key, mark it, paste it**, use VelvetShot.
 
 ---
 
 ## See it
 
 <p align="center">
-  <img src="docs/images/clipshot-hero.gif" alt="ClipShot: hotkey, region, annotate, copy" width="720"><br>
+  <img src="docs/images/clipshot-hero.gif" alt="VelvetShot: hotkey, region, annotate, copy" width="720"><br>
   <sub>Region → annotate → <kbd>Space</kbd> to copy.</sub>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="docs/images/clipshot-main-redesign.png" alt="ClipShot capture-first hub" width="620"><br>
+  <img src="docs/images/clipshot-main-redesign.png" alt="VelvetShot capture-first hub" width="620"><br>
   <sub><b>Hub.</b> Capture first. Shortcuts, startup, and region dim sit under Settings.</sub>
 </p>
 
@@ -158,15 +162,15 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ### App shell
 
-**Tray.** Closing the main window hides ClipShot to the tray; shortcuts stay active. The first time, a balloon says so. Double-click the icon or choose **Open ClipShot** to bring the window back. **Exit** quits.
+**Tray.** Closing the main window hides VelvetShot to the tray; shortcuts stay active. The first time, a balloon says so. Double-click the icon or choose **Open VelvetShot** to bring the window back. **Exit** quits.
 
 **Shortcuts.** Defaults are <kbd>PrtScn</kbd> (region) and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (full screen). Click a field, press a combination, it saves immediately. **Reset** restores defaults. If Windows will not register a combo, the status line says so.
 
-**Startup.** Optional “Start ClipShot in the tray when I sign in to Windows” (current-user Run entry — not a service).
+**Startup.** Optional “Start VelvetShot in the tray when I sign in to Windows” (current-user Run entry — not a service).
 
-**Settings file.** `%APPDATA%\ClipShot\settings.json` stores the shortcuts and region-dim value.
+**Settings file.** `%APPDATA%\VelvetShot\settings.json` stores the shortcuts and region-dim value.
 
-**Updates.** In-app **Updates** checks GitHub Releases. A banner and tray item appear when a newer version exists. **Update now** downloads `ClipShot.exe` from this repo, replaces the app, and reopens it. Store builds update through the Store instead.
+**Updates.** In-app **Updates** checks GitHub Releases. A banner and tray item appear when a newer version exists. **Update now** downloads `VelvetShot.exe` from this repo, replaces the app, and reopens it. Store builds update through the Store instead.
 
 </details>
 
@@ -174,7 +178,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ## Install
 
-Windows 10 or 11, **64-bit**. Releases are self-contained — you do not need the .NET SDK to run ClipShot.
+Windows 10 or 11, **64-bit**. Releases are self-contained — you do not need the .NET SDK to run VelvetShot.
 
 ### One-line installer
 
@@ -184,15 +188,15 @@ In PowerShell:
 irm https://raw.githubusercontent.com/niimbu/clipshot/main/install.ps1 | iex
 ```
 
-This downloads the latest `ClipShot.exe` into `%LOCALAPPDATA%\Programs\ClipShot`, clears the download mark, and creates a Start Menu shortcut. If ClipShot is already running, it closes first so the file can be replaced. Then launch from the Start Menu or:
+This downloads the latest `VelvetShot.exe` into `%LOCALAPPDATA%\Programs\VelvetShot`, clears the download mark, and creates a Start Menu shortcut. If VelvetShot is already running, it closes first so the file can be replaced. Then launch from the Start Menu or:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\ClipShot\ClipShot.exe"
+& "$env:LOCALAPPDATA\Programs\VelvetShot\VelvetShot.exe"
 ```
 
 ### Portable
 
-Download **`ClipShot.exe`** or **`ClipShot.zip`** from the [latest release](https://github.com/niimbu/clipshot/releases/latest). Run `ClipShot.exe`. Settings still live in `%APPDATA%\ClipShot\settings.json`.
+Download **`VelvetShot.exe`** or **`VelvetShot.zip`** from the [latest release](https://github.com/niimbu/clipshot/releases/latest). Run `VelvetShot.exe`. Settings still live in `%APPDATA%\VelvetShot\settings.json`.
 
 ### Uninstall
 
@@ -206,11 +210,11 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 
 ## Use it
 
-1. Launch ClipShot — it stays in the tray so hotkeys work with the window closed.
+1. Launch VelvetShot — it stays in the tray so hotkeys work with the window closed.
 2. Press <kbd>PrtScn</kbd> (region) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the hub buttons.
 3. For a region, drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
 4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
-5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`ClipShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
+5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`VelvetShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
 
 That is the whole loop: **capture → mark → paste somewhere else.**
 
@@ -237,7 +241,7 @@ That is the whole loop: **capture → mark → paste somewhere else.**
 
 ## Privacy
 
-ClipShot captures the screen **on your computer**. Images go to the clipboard or a folder you choose. There is **no telemetry** and **no account**.
+VelvetShot captures the screen **on your computer**. Images go to the clipboard or a folder you choose. There is **no telemetry** and **no account**.
 
 GitHub installs talk to the network only when you:
 
@@ -273,11 +277,11 @@ Published by [niimbu](https://github.com/niimbu) from this repository’s Action
 
 ## License
 
-[MIT](LICENSE) — © 2026 ClipShot contributors.
+[MIT](LICENSE) — © 2026 VelvetShot contributors.
 
 <p align="center">
   Made for people who just need a clean shot.<br>
-  If ClipShot becomes your everyday screenshot tool, a star helps others find it.
+  If VelvetShot becomes your everyday screenshot tool, a star helps others find it.
 </p>
 
 <p align="center">

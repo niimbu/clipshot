@@ -5,7 +5,7 @@ using System.Windows.Input;
 namespace ClipShot.Services;
 
 /// <summary>
-/// Persisted ClipShot preferences (shortcuts + capture overlay).
+/// Persisted VelvetShot preferences (shortcuts + capture overlay).
 /// </summary>
 internal sealed class AppSettings
 {
@@ -19,10 +19,7 @@ internal sealed class AppSettings
     /// </summary>
     public double RegionDimOpacity { get; set; } = 0.45;
 
-    private static string SettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClipShot",
-        "settings.json");
+    private static string SettingsPath => Path.Combine(AppPaths.RoamingDataDirectory, "settings.json");
 
     public static AppSettings Load()
     {

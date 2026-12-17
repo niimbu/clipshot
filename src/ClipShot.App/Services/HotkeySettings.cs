@@ -11,10 +11,7 @@ internal sealed class HotkeySettings
     public string FullScreenKey { get; set; } = "D1";
     public int FullScreenModifiers { get; set; } = 6;
 
-    private static string SettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "ClipShot",
-        "settings.json");
+    private static string SettingsPath => Path.Combine(AppPaths.RoamingDataDirectory, "settings.json");
 
     public static HotkeySettings Load()
     {

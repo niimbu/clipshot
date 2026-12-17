@@ -60,7 +60,7 @@ public partial class ScreenshotEditorWindow : Window
     private double _selectionOriginLeft;
     private double _selectionOriginTop;
     private StylusPointCollection? _selectionStrokeOrigin;
-    private Color _annotationColor = Color.FromRgb(0xE1, 0x1D, 0x48);
+    private Color _annotationColor = Color.FromRgb(0x79, 0x00, 0xDF);
     private double _penThickness = 3;
     private double _highlightThickness = 22;
     private byte _highlightAlpha = 120;
@@ -3355,7 +3355,7 @@ public partial class ScreenshotEditorWindow : Window
             Filter = "PNG image (*.png)|*.png",
             DefaultExt = ".png",
             AddExtension = true,
-            FileName = $"ClipShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
+            FileName = $"VelvetShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
         };
         if (dialog.ShowDialog(this) != true)
             return;
