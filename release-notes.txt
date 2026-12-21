@@ -1,5 +1,4 @@
-## VelvetShot 1.1.2
+## VelvetShot 1.1.3
 
-- Numbering styles: pick **1**, **a**, **1.1**, or **1a** in the number options strip
-- Outline styles support nesting with **Sub** or **Shift+click** (1 → 1.1 / 1a, then siblings)
-- Gap reuse still applies after deleting a marker
+- Space copies the screenshot right after capture
+- Enter starts a new line while typing with the text tool
