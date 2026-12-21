@@ -179,7 +179,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="Shortcuts" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
-                        <TextBlock Text="Click a field, then press a combination. It saves immediately."
+                        <TextBlock Text="Click a field, then press a combination. Hold-to-constrain fields take one key. Esc leaves the field. Changes save immediately."
                                    FontSize="12"
                                    Foreground="{StaticResource MutedBrush}"
                                    Margin="0,3,0,0"
@@ -193,31 +193,188 @@
                             AutomationProperties.Name="Reset shortcuts"/>
                 </Grid>
 
-                <Grid Margin="0,12,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="RegionHotkeyCaption" Text="Region" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
-                        <TextBox x:Name="RegionHotkeyBox"
-                                 Style="{StaticResource HotkeyBox}"
-                                 ToolTip="Click, then press the keys you want for region capture"
-                                 PreviewKeyDown="RegionHotkeyBox_PreviewKeyDown"
-                                 GotFocus="HotkeyBox_GotFocus"
-                                 LostFocus="HotkeyBox_LostFocus"/>
+                <ScrollViewer Margin="0,12,0,0"
+                              MaxHeight="280"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="Capture" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Region" Text="Region" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox x:Name="RegionHotkeyBox"
+                                         Tag="RegionCapture"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys you want for region capture"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Tag="Full screen" Text="Full screen" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox x:Name="FullScreenHotkeyBox"
+                                         Tag="FullScreenCapture"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys you want for full-screen capture"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Region overlay" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Margin="0,14,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Cancel" Text="Cancel" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="OverlayCancel"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that cancel region selection"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Tag="Square (hold)" Text="Square (hold)" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="OverlayConstrain"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the key to hold for a square region"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Editor" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Margin="0,14,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Copy and close" Text="Copy and close" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorCopy"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that copy and close the editor"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Tag="Close" Text="Close" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorClose"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that clear the selection or discard the capture"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Cancel text" Text="Cancel text" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorCancelText"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that cancel a text label. Typing keys stay reserved."
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Tag="Delete" Text="Delete" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorDelete"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that delete the selection or last mark"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Undo" Text="Undo" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorUndo"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that undo"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Tag="Redo" Text="Redo" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorRedo"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that redo"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Redo alternate" Text="Redo alternate" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorRedoAlternate"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the alternate redo combination"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Tag="Constrain (hold)" Text="Constrain (hold)" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="EditorConstrain"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the key to hold for straight, square, and nested-number constraints"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Dialogs" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Margin="0,14,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Close update" Text="Close update" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox Tag="UpdateClose"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys that close the update dialog"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock x:Name="ScreenHotkeyCaption" Text="Full screen" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
-                        <TextBox x:Name="FullScreenHotkeyBox"
-                                 Style="{StaticResource HotkeyBox}"
-                                 ToolTip="Click, then press the keys you want for full-screen capture"
-                                 PreviewKeyDown="FullScreenHotkeyBox_PreviewKeyDown"
-                                 GotFocus="HotkeyBox_GotFocus"
-                                 LostFocus="HotkeyBox_LostFocus"/>
-                    </StackPanel>
-                </Grid>
+                </ScrollViewer>
 
                 <CheckBox x:Name="StartWithWindowsCheckBox"
                           Margin="0,16,0,0"
@@ -266,7 +423,8 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                <TextBlock Text="Space copies · Esc closes · tray keeps VelvetShot running"
+                <TextBlock x:Name="EditorShortcutHint"
+                           Text="Space copies · Esc closes · tray keeps VelvetShot running"
                            FontSize="11"
                            Foreground="{StaticResource MutedBrush}"
                            Margin="0,4,0,0"

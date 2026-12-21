@@ -97,6 +97,7 @@ public partial class ScreenshotEditorWindow : Window
     private BitmapSource? _fullScreenshot;
     private Rect _regionBounds;
     private double _dimOpacity = 0.45;
+    private AppSettings _shortcutSettings = new();
     private readonly Dictionary<string, Ellipse> _resizeHandles = new(StringComparer.Ordinal);
     private bool _selectionResizing;
     private string? _resizeEdge;
@@ -416,7 +417,7 @@ public partial class ScreenshotEditorWindow : Window
     public ScreenshotEditorWindow(BitmapSource image, DrawingRectangle? coverPixels = null)
     {
         InitializeComponent();
-        LoadNumberingPreferences();
+        LoadEditorPreferences();
         Cover(coverPixels);
         ConfigureSurface(image);
         ArmSpaceCopyGate();
@@ -431,7 +432,7 @@ public partial class ScreenshotEditorWindow : Window
         _pendingRegion = regionFractions;
         _dimOpacity = Math.Clamp(dimOpacity, 0, 0.9);
         InitializeComponent();
-        LoadNumberingPreferences();
+        LoadEditorPreferences();
         Cover(coverPixels);
         ConfigureSurface(regionImage);
         EnableInPlaceMode();
@@ -440,17 +441,50 @@ public partial class ScreenshotEditorWindow : Window
         SetTool(EditorTool.Pen);
     }
 
-    private void LoadNumberingPreferences()
+    private void LoadEditorPreferences()
     {
         try
         {
-            var settings = AppSettings.Load();
-            _numberingStyle = (NumberingStyle)Math.Clamp(settings.NumberingStyle, 0, 3);
+            _shortcutSettings = AppSettings.Load();
+            _numberingStyle = (NumberingStyle)Math.Clamp(_shortcutSettings.NumberingStyle, 0, 3);
         }
         catch
         {
+            _shortcutSettings = new AppSettings();
             _numberingStyle = NumberingStyle.Decimal;
         }
+
+        ApplyShortcutHints();
+    }
+
+    private ShortcutChord Shortcut(ShortcutId id) => AppShortcuts.Get(_shortcutSettings, id);
+
+    private bool ConstrainHeld() => AppShortcuts.IsHoldDown(Shortcut(ShortcutId.EditorConstrain));
+
+    private void ApplyShortcutHints()
+    {
+        var constrain = AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorConstrain);
+        PenButton.ToolTip = $"Pen · hold {constrain} for straight";
+        HighlightButton.ToolTip = $"Highlight · hold {constrain} for straight";
+        ArrowButton.ToolTip = $"Arrow · hold {constrain} for straight angles";
+        LineButton.ToolTip = $"Line · hold {constrain} for straight angles";
+        RectangleButton.ToolTip = $"Rectangle · {constrain} for square · Select to rescale";
+        EllipseButton.ToolTip = $"Ellipse · {constrain} for circle · Select to rescale";
+        BlurButton.ToolTip = $"Blur · {constrain} for square · Select to rescale / tune strength";
+        PixelateButton.ToolTip = $"Pixelate · {constrain} for square · Select to rescale / tune block size";
+        DeleteButton.ToolTip = $"Delete selected annotation (or the last one) ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorDelete)})";
+        UndoButton.ToolTip = $"Undo ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorUndo)})";
+        RedoButton.ToolTip =
+            $"Redo ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorRedo)} or {AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorRedoAlternate)})";
+        CopyButton.ToolTip =
+            $"Copy and close ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorCopy)} — disabled while typing text)";
+        CloseEditorButton.ToolTip = $"Close ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorClose)})";
+        NumberStyleOutlineDotButton.ToolTip =
+            $"Outline: 1, 1.1, 1.2… — {constrain} or Sub nests under the last marker";
+        NumberStyleOutlineLetterButton.ToolTip =
+            $"Outline: 1, 1a, 1b… — {constrain} or Sub nests under the last marker";
+        NumberNestButton.ToolTip =
+            $"Nest next marker under the last one (outline styles). Hold {constrain} while clicking the canvas for one nest.";
     }
 
     private void SaveNumberingPreferences()
@@ -470,7 +504,7 @@ public partial class ScreenshotEditorWindow : Window
     private void ArmSpaceCopyGate()
     {
         _suppressCopyClick = true;
-        _suppressSpaceCopy = Keyboard.IsKeyDown(Key.Space);
+        _suppressSpaceCopy = AppShortcuts.IsChordKeyDown(Shortcut(ShortcutId.EditorCopy));
         _editorReadyForSpace = false;
         PreviewKeyUp += ScreenshotEditorWindow_PreviewKeyUp;
 
@@ -490,7 +524,7 @@ public partial class ScreenshotEditorWindow : Window
 
     private void ScreenshotEditorWindow_PreviewKeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Space)
+        if (AppShortcuts.EventKey(e) == Shortcut(ShortcutId.EditorCopy).Key)
             _suppressSpaceCopy = false;
     }
 
@@ -503,12 +537,6 @@ public partial class ScreenshotEditorWindow : Window
         Focus();
         if (!IsEditingTextAnnotation())
             AnnotationCanvas.Focus();
-    }
-
-    private static bool IsSpaceCopyKey(KeyEventArgs e)
-    {
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        return key == Key.Space && (Keyboard.Modifiers & ModifierKeys.Alt) != ModifierKeys.Alt;
     }
 
     private void Cover(DrawingRectangle? pixels)
@@ -603,7 +631,7 @@ public partial class ScreenshotEditorWindow : Window
         }, System.Windows.Threading.DispatcherPriority.Loaded);
         EnsureEditorKeyboardFocus();
         _editorReadyForSpace = true;
-        if (!Keyboard.IsKeyDown(Key.Space))
+        if (!AppShortcuts.IsChordKeyDown(Shortcut(ShortcutId.EditorCopy)))
             _suppressSpaceCopy = false;
     }
 
@@ -1375,7 +1403,7 @@ public partial class ScreenshotEditorWindow : Window
         if (IsEditingTextAnnotation())
             return;
 
-        if (e.Key == Key.Escape)
+        if (AppShortcuts.Matches(e, Shortcut(ShortcutId.EditorClose)))
         {
             if (_selectedElement is not null || _selectedStroke is not null)
             {
@@ -1389,28 +1417,23 @@ public partial class ScreenshotEditorWindow : Window
             return;
         }
 
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && e.Key == Key.Z &&
-            (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+        if (AppShortcuts.Matches(e, Shortcut(ShortcutId.EditorRedoAlternate)) ||
+            AppShortcuts.Matches(e, Shortcut(ShortcutId.EditorRedo)))
         {
             Redo_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
-        else if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && e.Key == Key.Z)
+        else if (AppShortcuts.Matches(e, Shortcut(ShortcutId.EditorUndo)))
         {
             Undo_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
-        else if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && e.Key == Key.Y)
-        {
-            Redo_Click(this, new RoutedEventArgs());
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Delete)
+        else if (AppShortcuts.Matches(e, Shortcut(ShortcutId.EditorDelete)))
         {
             DeleteSelection();
             e.Handled = true;
         }
-        else if (IsSpaceCopyKey(e))
+        else if (AppShortcuts.MatchesCopy(e, Shortcut(ShortcutId.EditorCopy)))
         {
             if (e.IsRepeat || _suppressSpaceCopy || !_editorReadyForSpace)
             {
@@ -1665,7 +1688,7 @@ public partial class ScreenshotEditorWindow : Window
         if (_tool is not (EditorTool.Pen or EditorTool.Highlight))
             return;
 
-        if ((Keyboard.Modifiers & ModifierKeys.Shift) != ModifierKeys.Shift)
+        if (!ConstrainHeld())
             return;
 
         var points = e.Stroke.StylusPoints;
@@ -1704,7 +1727,7 @@ public partial class ScreenshotEditorWindow : Window
             _beforeAction = CaptureAnnotationSnapshot();
             _drawing = true;
             _start = position;
-            if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+            if (ConstrainHeld())
             {
                 // Straight ink: suppress freehand and draw a constrained stroke preview.
                 _inkStraightMode = true;
@@ -1768,7 +1791,7 @@ public partial class ScreenshotEditorWindow : Window
                 SaveUndoPointFrom(beforeNumber);
             var half = _numberSize / 2;
             var nest = StepNumbering.SupportsNesting(_numberingStyle)
-                       && (_numberNestMode || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+                       && (_numberNestMode || ConstrainHeld());
             var label = AllocateNextStepLabel(nest);
             var marker = new StepMarker(label, _annotationColor)
             {
@@ -2058,7 +2081,7 @@ public partial class ScreenshotEditorWindow : Window
 
     private Point ConstrainDrawingPoint(Point current)
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Shift) != ModifierKeys.Shift && !_inkStraightMode)
+        if (!ConstrainHeld() && !_inkStraightMode)
             return current;
 
         return _tool switch
@@ -2790,8 +2813,8 @@ public partial class ScreenshotEditorWindow : Window
                 break;
         }
 
-        // Hold Shift while resizing to keep a square / circle.
-        if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+        // Hold the constrain key while resizing to keep a square / circle.
+        if (ConstrainHeld())
         {
             var width = Math.Abs(right - left);
             var height = Math.Abs(bottom - top);
@@ -2856,7 +2879,7 @@ public partial class ScreenshotEditorWindow : Window
 
         var anchor = _resizeEdge == "Start" ? originEnd : originStart;
         var moving = position;
-        if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+        if (ConstrainHeld())
             moving = SnapPointToAxisOrDiagonal(anchor, position);
 
         var length = Math.Sqrt(
@@ -3175,7 +3198,7 @@ public partial class ScreenshotEditorWindow : Window
 
     private void InlineTextBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (AppShortcuts.Matches(e, Shortcut(ShortcutId.EditorCancelText)))
         {
             CommitInlineText(save: false);
             e.Handled = true;

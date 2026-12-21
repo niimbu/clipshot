@@ -3,11 +3,14 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using Key = System.Windows.Input.Key;
 using ModifierKeys = System.Windows.Input.ModifierKeys;
 using MessageBox = System.Windows.MessageBox;
+using TextBox = System.Windows.Controls.TextBox;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -354,6 +357,7 @@ public partial class MainWindow : Window
             StatusText.Text = "VelvetShot is running in the system tray";
         }
 
+        UpdateHotkeyLabels();
         await CheckForUpdatesAsync();
     }
 
@@ -710,91 +714,75 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RegionHotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    private void ShortcutBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (!CaptureHotkey(e, RegionHotkeyBox, out var key, out var modifiers))
+        if (sender is not TextBox box || box.Tag is not string tag ||
+            !Enum.TryParse<ShortcutId>(tag, out var id))
             return;
 
-        _settings.RegionKey = key.ToString();
-        _settings.RegionModifiers = (int)modifiers;
-        CommitHotkeys();
-    }
-
-    private void FullScreenHotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (!CaptureHotkey(e, FullScreenHotkeyBox, out var key, out var modifiers))
+        ShortcutChord chord;
+        var captured = AppShortcuts.IsHold(id)
+            ? AppShortcuts.TryCaptureHold(e, out chord)
+            : AppShortcuts.TryCapturePress(e, out chord);
+        if (!captured)
             return;
 
-        _settings.FullScreenKey = key.ToString();
-        _settings.FullScreenModifiers = (int)modifiers;
-        CommitHotkeys();
-    }
-
-    private static bool CaptureHotkey(KeyEventArgs e, System.Windows.Controls.TextBox box, out Key key, out ModifierKeys modifiers)
-    {
-        key = e.Key == Key.System ? e.SystemKey : e.Key;
-        modifiers = Keyboard.Modifiers;
-
-        if (key is Key.Tab or Key.Escape)
-            return false;
-
-        e.Handled = true;
-
-        if (key is Key.None or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or
-            Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
-            return false;
-
-        box.Text = FormatHotkey(key, modifiers);
-        return true;
-    }
-
-    private static string FormatHotkey(Key key, ModifierKeys modifiers)
-    {
-        var parts = new List<string>();
-        if (modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
-        if (modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
-        if (modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
-        if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
-        parts.Add(FormatKey(key));
-        return string.Join(" + ", parts);
-    }
-
-    private static string FormatKey(Key key)
-    {
-        if (key >= Key.D0 && key <= Key.D9)
-            return ((char)('0' + ((int)key - (int)Key.D0))).ToString();
-
-        if (key >= Key.NumPad0 && key <= Key.NumPad9)
-            return "Num " + ((int)key - (int)Key.NumPad0);
-
-        return key switch
+        if (!AppShortcuts.IsValid(id, chord))
         {
-            Key.PrintScreen => "PrtScn",
-            Key.Return => "Enter",
-            Key.Escape => "Esc",
-            Key.Back => "Backspace",
-            Key.Capital => "Caps Lock",
-            Key.Prior => "Page Up",
-            Key.Next => "Page Down",
-            Key.OemPlus => "+",
-            Key.OemMinus => "-",
-            Key.Space => "Space",
-            _ => key.ToString()
-        };
+            StatusText.Text = id == ShortcutId.EditorCancelText
+                ? "Cancel text cannot use typing or text-editing keys"
+                : "That key cannot be used for this shortcut";
+            UpdateHotkeyLabels();
+            return;
+        }
+
+        AppShortcuts.Set(_settings, id, chord);
+        if (AppShortcuts.ConflictFor(_settings, id) is { } conflict)
+        {
+            _settings = _activeSettings.Copy();
+            UpdateHotkeyLabels();
+            StatusText.Text = conflict;
+            return;
+        }
+
+        box.Text = AppShortcuts.Format(_settings, id);
+        CommitHotkeys();
     }
 
     private void UpdateHotkeyLabels()
     {
-        var region = FormatHotkey(Enum.Parse<Key>(_settings.RegionKey), (ModifierKeys)_settings.RegionModifiers);
-        var screen = FormatHotkey(Enum.Parse<Key>(_settings.FullScreenKey), (ModifierKeys)_settings.FullScreenModifiers);
-        if (RegionHotkeyBox is not null)
-            RegionHotkeyBox.Text = region;
-        if (FullScreenHotkeyBox is not null)
-            FullScreenHotkeyBox.Text = screen;
+        foreach (var box in FindShortcutBoxes(this))
+        {
+            if (box.Tag is string tag && Enum.TryParse<ShortcutId>(tag, out var id))
+                box.Text = AppShortcuts.Format(_settings, id);
+        }
+
+        var region = AppShortcuts.Format(_settings, ShortcutId.RegionCapture);
+        var screen = AppShortcuts.Format(_settings, ShortcutId.FullScreenCapture);
         if (RegionHotkeyHint is not null)
             RegionHotkeyHint.Text = region;
         if (ScreenHotkeyHint is not null)
             ScreenHotkeyHint.Text = screen;
+        if (EditorShortcutHint is not null)
+        {
+            EditorShortcutHint.Text =
+                $"{AppShortcuts.Format(_settings, ShortcutId.EditorCopy)} copies · {AppShortcuts.Format(_settings, ShortcutId.EditorClose)} closes · tray keeps VelvetShot running";
+        }
+    }
+
+    private static IEnumerable<TextBox> FindShortcutBoxes(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is TextBox box && box.Tag is string tag && Enum.TryParse<ShortcutId>(tag, out _))
+                yield return box;
+
+            if (child is DependencyObject node)
+            {
+                foreach (var nested in FindShortcutBoxes(node))
+                    yield return nested;
+            }
+        }
     }
 
     private void StarOnGitHub_Click(object sender, RoutedEventArgs e)
@@ -841,38 +829,63 @@ public partial class MainWindow : Window
 
     private void HotkeyBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        if (sender == RegionHotkeyBox)
-            RegionHotkeyCaption.Text = "Press a combination";
-        else
-            ScreenHotkeyCaption.Text = "Press a combination";
+        if (CaptionFor(sender) is { } caption)
+            caption.Text = sender is TextBox { Tag: string tag } &&
+                           Enum.TryParse<ShortcutId>(tag, out var id) &&
+                           AppShortcuts.IsHold(id)
+                ? "Press a key"
+                : "Press a combination";
     }
 
     private void HotkeyBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (sender == RegionHotkeyBox)
-            RegionHotkeyCaption.Text = "Region";
-        else
-            ScreenHotkeyCaption.Text = "Full screen";
+        if (CaptionFor(sender) is { Tag: string idle } caption)
+            caption.Text = idle;
+    }
+
+    private static TextBlock? CaptionFor(object sender)
+    {
+        if (sender is not TextBox box || box.Parent is not StackPanel panel)
+            return null;
+        return panel.Children.OfType<TextBlock>().FirstOrDefault();
     }
 
     private void CommitHotkeys()
     {
         var candidate = _settings.Copy();
-        if (_hotkeyManager is null)
+        if (AppShortcuts.FindConflict(candidate) is { } conflict)
         {
-            StatusText.Text = "Shortcut unavailable: window is not ready";
+            StatusText.Text = conflict;
             _settings = _activeSettings.Copy();
             UpdateHotkeyLabels();
             return;
         }
 
-        if (!_hotkeyManager.TryRegister(candidate.AsHotkeys(), out var error))
+        var globalChanged =
+            candidate.RegionKey != _activeSettings.RegionKey ||
+            candidate.RegionModifiers != _activeSettings.RegionModifiers ||
+            candidate.FullScreenKey != _activeSettings.FullScreenKey ||
+            candidate.FullScreenModifiers != _activeSettings.FullScreenModifiers;
+
+        string? error = null;
+        if (globalChanged)
         {
-            StatusText.Text = $"Shortcut unavailable: {error ?? "registration failed"}";
-            _hotkeyManager.TryRegister(_activeSettings.AsHotkeys(), out _);
-            _settings = _activeSettings.Copy();
-            UpdateHotkeyLabels();
-            return;
+            if (_hotkeyManager is null)
+            {
+                StatusText.Text = "Shortcut unavailable: window is not ready";
+                _settings = _activeSettings.Copy();
+                UpdateHotkeyLabels();
+                return;
+            }
+
+            if (!_hotkeyManager.TryRegister(candidate.AsHotkeys(), out error))
+            {
+                StatusText.Text = $"Shortcut unavailable: {error ?? "registration failed"}";
+                _hotkeyManager.TryRegister(_activeSettings.AsHotkeys(), out _);
+                _settings = _activeSettings.Copy();
+                UpdateHotkeyLabels();
+                return;
+            }
         }
 
         try
@@ -880,11 +893,13 @@ public partial class MainWindow : Window
             candidate.Save();
             _settings = candidate;
             _activeSettings = candidate.Copy();
+            UpdateHotkeyLabels();
             StatusText.Text = error is null ? "Shortcut saved" : $"Shortcut saved  ·  {error}";
         }
         catch (Exception ex)
         {
-            _hotkeyManager.TryRegister(_activeSettings.AsHotkeys(), out _);
+            if (globalChanged)
+                _hotkeyManager?.TryRegister(_activeSettings.AsHotkeys(), out _);
             _settings = _activeSettings.Copy();
             UpdateHotkeyLabels();
             StatusText.Text = "Couldn't save shortcuts";
@@ -896,7 +911,8 @@ public partial class MainWindow : Window
     private void ResetHotkeys_Click(object sender, RoutedEventArgs e)
     {
         var dim = _settings.RegionDimOpacity;
-        _settings = new AppSettings { RegionDimOpacity = dim };
+        var numbering = _settings.NumberingStyle;
+        _settings = new AppSettings { RegionDimOpacity = dim, NumberingStyle = numbering };
         UpdateHotkeyLabels();
         CommitHotkeys();
     }

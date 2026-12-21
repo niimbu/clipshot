@@ -300,16 +300,16 @@
                     <Button x:Name="DeleteButton" Click="DeleteSelection_Click" ToolTip="Delete selected annotation (or the last one)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Delete selection">
                         <Path Style="{StaticResource ToolIcon}" Data="M7,5 V4 H13 V5 M5,5 H15 M6,5 L7,17 H13 L14,5 M9,8 V14 M11,8 V14"/>
                     </Button>
-                    <Button Click="Undo_Click" ToolTip="Undo (Ctrl+Z)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Undo">
+                    <Button x:Name="UndoButton" Click="Undo_Click" ToolTip="Undo (Ctrl+Z)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Undo">
                         <Path Style="{StaticResource ToolIcon}" Data="M7,8 H4 V5 M4,8 A6,6 0 1 1 5,14"/>
                     </Button>
-                    <Button Click="Redo_Click" ToolTip="Redo (Ctrl+Y)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Redo">
+                    <Button x:Name="RedoButton" Click="Redo_Click" ToolTip="Redo (Ctrl+Y)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Redo">
                         <Path Style="{StaticResource ToolIcon}" Data="M13,8 H16 V5 M16,8 A6,6 0 1 0 15,14"/>
                     </Button>
                     <Border Style="{StaticResource EditorToolDivider}" Margin="8,0"/>
 
                     <!-- Actions -->
-                    <Button Click="Copy_Click" ToolTip="Copy and close (Space — disabled while typing text)" Style="{StaticResource EditorCopyButton}" AutomationProperties.Name="Copy" Width="Auto" MinWidth="76" Padding="12,0" Margin="1,1,2,1">
+                    <Button x:Name="CopyButton" Click="Copy_Click" ToolTip="Copy and close (Space — disabled while typing text)" Style="{StaticResource EditorCopyButton}" AutomationProperties.Name="Copy" Width="Auto" MinWidth="76" Padding="12,0" Margin="1,1,2,1">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource ToolIcon}" Width="14" Height="14" Data="M7,3 H15 V13 H7 Z M5,5 V17 H13"/>
                             <TextBlock Text="Copy" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
@@ -319,7 +319,7 @@
                     <Button Click="Save_Click" ToolTip="Save PNG" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Save PNG">
                         <Path Style="{StaticResource ToolIcon}" Data="M4,4 H13 L16,7 V16 H4 Z M7,4 V8 H12 M7,12 H13"/>
                     </Button>
-                    <Button Click="Close_Click" ToolTip="Close (Esc)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Close editor">
+                    <Button x:Name="CloseEditorButton" Click="Close_Click" ToolTip="Close (Esc)" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Close editor">
                         <Path Style="{StaticResource ToolIcon}" Data="M5,5 L15,15 M15,5 L5,15"/>
                     </Button>
                 </StackPanel>

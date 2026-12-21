@@ -14,6 +14,29 @@ internal sealed class AppSettings
     public string FullScreenKey { get; set; } = "D1";
     public int FullScreenModifiers { get; set; } = 6;
 
+    public string OverlayCancelKey { get; set; } = "Escape";
+    public int OverlayCancelModifiers { get; set; } = 0;
+    public string OverlayConstrainKey { get; set; } = "LeftShift";
+
+    public string EditorCopyKey { get; set; } = "Space";
+    public int EditorCopyModifiers { get; set; } = 0;
+    public string EditorCloseKey { get; set; } = "Escape";
+    public int EditorCloseModifiers { get; set; } = 0;
+    public string EditorCancelTextKey { get; set; } = "Escape";
+    public int EditorCancelTextModifiers { get; set; } = 0;
+    public string EditorUndoKey { get; set; } = "Z";
+    public int EditorUndoModifiers { get; set; } = 2;
+    public string EditorRedoKey { get; set; } = "Y";
+    public int EditorRedoModifiers { get; set; } = 2;
+    public string EditorRedoAlternateKey { get; set; } = "Z";
+    public int EditorRedoAlternateModifiers { get; set; } = 6;
+    public string EditorDeleteKey { get; set; } = "Delete";
+    public int EditorDeleteModifiers { get; set; } = 0;
+    public string EditorConstrainKey { get; set; } = "LeftShift";
+
+    public string UpdateCloseKey { get; set; } = "Escape";
+    public int UpdateCloseModifiers { get; set; } = 0;
+
     /// <summary>
     /// Darkness of the region-selection dim, from 0 (clear) to 0.9 (very dark).
     /// </summary>
@@ -46,6 +69,7 @@ internal sealed class AppSettings
             settings.FullScreenModifiers &= 0x0F;
             settings.RegionDimOpacity = Math.Clamp(settings.RegionDimOpacity, 0, 0.9);
             settings.NumberingStyle = Math.Clamp(settings.NumberingStyle, 0, 3);
+            AppShortcuts.Sanitize(settings);
             return settings;
         }
         catch
@@ -72,6 +96,26 @@ internal sealed class AppSettings
         RegionModifiers = RegionModifiers,
         FullScreenKey = FullScreenKey,
         FullScreenModifiers = FullScreenModifiers,
+        OverlayCancelKey = OverlayCancelKey,
+        OverlayCancelModifiers = OverlayCancelModifiers,
+        OverlayConstrainKey = OverlayConstrainKey,
+        EditorCopyKey = EditorCopyKey,
+        EditorCopyModifiers = EditorCopyModifiers,
+        EditorCloseKey = EditorCloseKey,
+        EditorCloseModifiers = EditorCloseModifiers,
+        EditorCancelTextKey = EditorCancelTextKey,
+        EditorCancelTextModifiers = EditorCancelTextModifiers,
+        EditorUndoKey = EditorUndoKey,
+        EditorUndoModifiers = EditorUndoModifiers,
+        EditorRedoKey = EditorRedoKey,
+        EditorRedoModifiers = EditorRedoModifiers,
+        EditorRedoAlternateKey = EditorRedoAlternateKey,
+        EditorRedoAlternateModifiers = EditorRedoAlternateModifiers,
+        EditorDeleteKey = EditorDeleteKey,
+        EditorDeleteModifiers = EditorDeleteModifiers,
+        EditorConstrainKey = EditorConstrainKey,
+        UpdateCloseKey = UpdateCloseKey,
+        UpdateCloseModifiers = UpdateCloseModifiers,
         RegionDimOpacity = RegionDimOpacity,
         NumberingStyle = NumberingStyle
     };

@@ -20,6 +20,8 @@ public partial class RegionSelectionWindow : Window
     private readonly RegionCaptureSession _session;
     private readonly Screen _screen;
     private readonly double _dimOpacity;
+    private readonly ShortcutChord _cancelChord;
+    private readonly ShortcutChord _squareChord;
     private bool _isSelecting;
     private Rect? _hole;
     private DrawingRectangle? _selection;
@@ -33,8 +35,13 @@ public partial class RegionSelectionWindow : Window
         _screen = screen;
         ScreenshotImage.Source = screenshot;
         _dimOpacity = Math.Clamp(dimOpacity, 0, 0.9);
+        var settings = AppSettings.Load();
+        _cancelChord = AppShortcuts.Get(settings, ShortcutId.OverlayCancel);
+        _squareChord = AppShortcuts.Get(settings, ShortcutId.OverlayConstrain);
         ApplyDimStyle();
         DisplayLayout.Attach(this, screen.Bounds);
+        HintText.Text =
+            $"Drag to select  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels";
     }
 
     private void ApplyDimStyle()
@@ -211,8 +218,7 @@ public partial class RegionSelectionWindow : Window
         return true;
     }
 
-    private static bool IsSquareModifier() =>
-        (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+    private bool IsSquareModifier() => AppShortcuts.IsHoldDown(_squareChord);
 
     private static double Clamp(double value, double min, double max)
     {
@@ -227,7 +233,7 @@ public partial class RegionSelectionWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
+        if (AppShortcuts.Matches(e, _cancelChord))
         {
             _session.Cancel();
             e.Handled = true;

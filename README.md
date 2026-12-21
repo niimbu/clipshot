@@ -52,11 +52,11 @@
   <tr>
     <td width="33%" valign="top">
       <h3>Hotkey → capture</h3>
-      Lives in the tray with global shortcuts. <kbd>PrtScn</kbd> starts a region on any display. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> grabs every screen. Both are editable.
+      Lives in the tray with global shortcuts. <kbd>PrtScn</kbd> starts a region on any display. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> grabs every screen. Capture, overlay, and editor shortcuts are editable in Settings.
     </td>
     <td width="33%" valign="top">
       <h3>Annotate before you share</h3>
-      Pen, highlighter, arrows, shapes, text, numbered steps, blur, and pixelate — drawn on the capture itself. <kbd>Space</kbd> copies and closes.
+      Pen, highlighter, arrows, shapes, text, numbered steps, blur, and pixelate — drawn on the capture itself. <kbd>Space</kbd> copies and closes (default).
     </td>
     <td width="33%" valign="top">
       <h3>Free and yours</h3>
@@ -103,21 +103,21 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 <p align="center">
   <img src="docs/images/velvetshot-region.png" alt="Region selection with dimmed desktop" width="820"><br>
-  <sub><b>Region.</b> Drag on any display. Outside dims. <kbd>Shift</kbd> keeps a square. Esc or right-click cancels.</sub>
+  <sub><b>Region.</b> Drag on any display. Outside dims. Hold <kbd>Shift</kbd> for a square. Esc or right-click cancels. Both keys are editable.</sub>
 </p>
 
 <br>
 
 <p align="center">
   <img src="docs/images/velvetshot-editor.png" alt="Annotation editor on a capture" width="820"><br>
-  <sub><b>Editor.</b> Tools and colors on a compact bar. <kbd>Space</kbd> copies. Save writes a PNG. Esc discards.</sub>
+  <sub><b>Editor.</b> Tools and colors on a compact bar. <kbd>Space</kbd> copies. Save writes a PNG. Esc discards. Those keys are editable.</sub>
 </p>
 
 <br>
 
 <p align="center">
   <img src="docs/images/velvetshot-settings.png" alt="Settings expander with shortcuts and region dim" width="620"><br>
-  <sub><b>Settings.</b> Click a field, press a new combo — it saves immediately. Tune region dim 0–90%.</sub>
+  <sub><b>Settings.</b> Click a field, press a new combo — it saves immediately. Capture, overlay, editor, and hold-to-constrain keys are all listed. Tune region dim 0–90%.</sub>
 </p>
 
 ---
@@ -136,15 +136,15 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ### Capture
 
-**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
+**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. Those overlay keys can be changed in Settings. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
 
 **Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
 
 ### Annotation
 
-**Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle and ellipse (hold <kbd>Shift</kbd> for square / circle).
+**Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle and ellipse (hold <kbd>Shift</kbd> for square / circle). The hold-to-constrain key is editable.
 
-**Callouts.** Text labels: click to place, type, <kbd>Enter</kbd> starts a new line, click elsewhere to commit, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (Shift or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
+**Callouts.** Text labels: click to place, type, <kbd>Enter</kbd> starts a new line, click elsewhere to commit, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (the constrain hold key or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
 
 **Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, text, numbers).
 
@@ -164,11 +164,11 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Tray.** Closing the main window hides VelvetShot to the tray; shortcuts stay active. The first time, a balloon says so. Double-click the icon or choose **Open VelvetShot** to bring the window back. **Exit** quits.
 
-**Shortcuts.** Defaults are <kbd>PrtScn</kbd> (region) and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (full screen). Click a field, press a combination, it saves immediately. **Reset** restores defaults. If Windows will not register a combo, the status line says so.
+**Shortcuts.** Defaults include <kbd>PrtScn</kbd> (region), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (full screen), overlay cancel/square, and the editor copy, close, undo, redo, delete, and constrain keys. Click a field, press a combination, it saves immediately. Hold-to-constrain fields take a single key. **Reset** restores defaults. Duplicate combos for actions that can fire together are rejected. If Windows will not register a capture combo, the status line says so.
 
 **Startup.** Optional “Start VelvetShot in the tray when I sign in to Windows” (current-user Run entry — not a service).
 
-**Settings file.** `%APPDATA%\VelvetShot\settings.json` stores the shortcuts and region-dim value.
+**Settings file.** `%APPDATA%\VelvetShot\settings.json` stores the shortcuts, region-dim value, and numbering style.
 
 **Updates.** In-app **Updates** checks GitHub Releases. A banner and tray item appear when a newer version exists. **Update now** downloads `VelvetShot.exe` from this repo, replaces the app, and reopens it. Store builds update through the Store instead.
 
@@ -222,20 +222,27 @@ That is the whole loop: **capture → mark → paste somewhere else.**
 
 ## Shortcuts
 
+Every shortcut below except text-box editing keys can be changed in Settings. The table lists the defaults.
+
 | Where | Keys | What it does |
 |---|---|---|
 | Anywhere | <kbd>PrtScn</kbd> | Start a region capture (default) |
 | Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> | Capture every display (default) |
 | Region overlay | drag | Choose the area |
-| Region overlay | <kbd>Shift</kbd> while dragging | Keep the selection square |
+| Region overlay | <kbd>Shift</kbd> while dragging | Keep the selection square (default hold key) |
 | Region overlay | right-click or <kbd>Esc</kbd> | Cancel |
 | Editor | <kbd>Space</kbd> | Copy and close (ignored while typing text) |
-| Editor | <kbd>Esc</kbd> | Discard the capture (or cancel the label while typing) |
-| Editor | <kbd>Enter</kbd> | New line while typing a text label |
+| Editor | <kbd>Esc</kbd> | Clear the selection, or discard the capture |
+| Editor | <kbd>Esc</kbd> while typing | Cancel the text label |
+| Editor | <kbd>Enter</kbd> | New line while typing a text label (not remappable) |
 | Editor | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo |
 | Editor | <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo |
+| Editor | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Redo (alternate) |
 | Editor | <kbd>Delete</kbd> | Delete selection (or last mark) |
-| Editor | <kbd>Shift</kbd> | Straight / square / axis-aligned constraints |
+| Editor | <kbd>Shift</kbd> | Straight / square / axis-aligned constraints (default hold key) |
+| Update dialog | <kbd>Esc</kbd> | Close the dialog unless an update is installing |
+
+Caret movement, <kbd>Backspace</kbd>, and <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd> inside a text label stay ordinary text editing.
 
 ---
 
