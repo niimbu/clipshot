@@ -82,10 +82,12 @@ public partial class ScreenshotEditorWindow : Window
     private DispatcherTimer? _effectPreviewTimer;
     private bool _inkStraightMode;
     /// <summary>
-    /// Ignore Space→copy until Space is released and a short open grace ends.
-    /// Stops a held/queued Space from instantly closing the editor on open.
+    /// Ignore Space→copy while Space was already held when the editor opened,
+    /// and until the editor has taken keyboard focus. Stops a held/queued Space
+    /// from instantly closing the editor without swallowing a fresh Space press.
     /// </summary>
     private bool _suppressSpaceCopy;
+    private bool _editorReadyForSpace;
     /// <summary>
     /// Ignore Copy clicks briefly after open so a region-select MouseUp cannot
     /// land on the Copy button when the editor replaces the overlay.
@@ -467,12 +469,13 @@ public partial class ScreenshotEditorWindow : Window
 
     private void ArmSpaceCopyGate()
     {
-        _suppressSpaceCopy = true;
         _suppressCopyClick = true;
+        _suppressSpaceCopy = Keyboard.IsKeyDown(Key.Space);
+        _editorReadyForSpace = false;
         PreviewKeyUp += ScreenshotEditorWindow_PreviewKeyUp;
 
-        // Keep both gates armed through the first input pass after Loaded so a
-        // queued Space or the region MouseUp cannot copy-close immediately.
+        // Keep the Copy-click gate through the first input pass after Loaded so
+        // the region MouseUp cannot land on Copy when the editor replaces the overlay.
         Dispatcher.BeginInvoke(() =>
         {
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
@@ -480,8 +483,6 @@ public partial class ScreenshotEditorWindow : Window
             {
                 timer.Stop();
                 _suppressCopyClick = false;
-                if (!Keyboard.IsKeyDown(Key.Space))
-                    _suppressSpaceCopy = false;
             };
             timer.Start();
         }, DispatcherPriority.Loaded);
@@ -489,8 +490,25 @@ public partial class ScreenshotEditorWindow : Window
 
     private void ScreenshotEditorWindow_PreviewKeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Space or Key.LeftCtrl or Key.RightCtrl)
+        if (e.Key == Key.Space)
             _suppressSpaceCopy = false;
+    }
+
+    private void EnsureEditorKeyboardFocus()
+    {
+        Activate();
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+            NativeMethods.SetForegroundWindow(hwnd);
+        Focus();
+        if (!IsEditingTextAnnotation())
+            AnnotationCanvas.Focus();
+    }
+
+    private static bool IsSpaceCopyKey(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        return key == Key.Space && (Keyboard.Modifiers & ModifierKeys.Alt) != ModifierKeys.Alt;
     }
 
     private void Cover(DrawingRectangle? pixels)
@@ -581,10 +599,12 @@ public partial class ScreenshotEditorWindow : Window
             if (_inPlaceMode)
                 UpdateInPlaceLayout();
             PositionEditorToolbar();
+            EnsureEditorKeyboardFocus();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
-        Activate();
-        Focus();
-        AnnotationCanvas.Focus();
+        EnsureEditorKeyboardFocus();
+        _editorReadyForSpace = true;
+        if (!Keyboard.IsKeyDown(Key.Space))
+            _suppressSpaceCopy = false;
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -1390,9 +1410,9 @@ public partial class ScreenshotEditorWindow : Window
             DeleteSelection();
             e.Handled = true;
         }
-        else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None)
+        else if (IsSpaceCopyKey(e))
         {
-            if (_suppressSpaceCopy || Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl))
+            if (e.IsRepeat || _suppressSpaceCopy || !_editorReadyForSpace)
             {
                 e.Handled = true;
                 return;
@@ -3125,7 +3145,9 @@ public partial class ScreenshotEditorWindow : Window
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             CaretBrush = brush,
-            Padding = new Thickness(2, 0, 2, 0)
+            Padding = new Thickness(2, 0, 2, 0),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap
         };
         _inlineTextBox.KeyDown += InlineTextBox_KeyDown;
         _inlineTextBox.LostKeyboardFocus += (_, _) => CommitInlineText(save: true);
@@ -3142,6 +3164,8 @@ public partial class ScreenshotEditorWindow : Window
 
         PlaceElement(_inlineTextHost, position.X, position.Y);
         AnnotationCanvas.Children.Add(_inlineTextHost);
+        _inlineTextBox.Focus();
+        Keyboard.Focus(_inlineTextBox);
         Dispatcher.BeginInvoke(() =>
         {
             _inlineTextBox?.Focus();
@@ -3151,12 +3175,7 @@ public partial class ScreenshotEditorWindow : Window
 
     private void InlineTextBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
-        {
-            CommitInlineText(save: true);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape)
         {
             CommitInlineText(save: false);
             e.Handled = true;
@@ -3198,7 +3217,8 @@ public partial class ScreenshotEditorWindow : Window
             FontSize = _textFontSize,
             FontWeight = FontWeights.SemiBold,
             Foreground = CreateAnnotationBrush(),
-            Background = Brushes.Transparent
+            Background = Brushes.Transparent,
+            TextWrapping = TextWrapping.Wrap
         };
         PlaceElement(block, left, top);
         AnnotationCanvas.Children.Add(block);
@@ -3287,7 +3307,8 @@ public partial class ScreenshotEditorWindow : Window
                 FontSize = text.FontSize,
                 FontWeight = text.FontWeight,
                 Foreground = CloneBrush(text.Foreground),
-                Background = Brushes.Transparent
+                Background = Brushes.Transparent,
+                TextWrapping = text.TextWrapping
             },
             Line line => new Line
             {
@@ -3469,9 +3490,6 @@ public partial class ScreenshotEditorWindow : Window
 
     private void CopyAndClose()
     {
-        if (_suppressSpaceCopy || _suppressCopyClick)
-            return;
-
         CommitInlineText(save: true);
         try
         {

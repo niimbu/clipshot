@@ -144,7 +144,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle and ellipse (hold <kbd>Shift</kbd> for square / circle).
 
-**Callouts.** Text labels: click to place, <kbd>Enter</kbd> commits, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (Shift or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
+**Callouts.** Text labels: click to place, type, <kbd>Enter</kbd> starts a new line, click elsewhere to commit, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (Shift or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
 
 **Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, text, numbers).
 
@@ -231,7 +231,7 @@ That is the whole loop: **capture → mark → paste somewhere else.**
 | Region overlay | right-click or <kbd>Esc</kbd> | Cancel |
 | Editor | <kbd>Space</kbd> | Copy and close (ignored while typing text) |
 | Editor | <kbd>Esc</kbd> | Discard the capture (or cancel the label while typing) |
-| Editor | <kbd>Enter</kbd> | Commit the text label |
+| Editor | <kbd>Enter</kbd> | New line while typing a text label |
 | Editor | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo |
 | Editor | <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo |
 | Editor | <kbd>Delete</kbd> | Delete selection (or last mark) |
