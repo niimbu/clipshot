@@ -1,4 +1,4 @@
-## VelvetShot 1.1.3
+## VelvetShot 1.1.4
 
-- Space copies the screenshot right after capture
-- Enter starts a new line while typing with the text tool
+- Remappable shortcuts
+- Record a region or every display to a local MP4
