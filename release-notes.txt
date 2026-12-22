@@ -1,5 +1,5 @@
-## VelvetShot 1.1.5
+## VelvetShot 1.1.6
 
-- Recording save failed with "Entry point was not found"; recordings now save as MP4 under Videos\VelvetShot.
-- Settings groups shortcuts so they are easier to scan.
-- While selecting a region, the mouse wheel scrolls the window underneath and the capture refreshes.
+- After selecting a screenshot region, Capture or Enter takes the visible crop.
+- Full page or F stitches the whole scrollable page in that region, such as a long browser page.
+- Esc or right-click cancels, including during the stitch.
