@@ -716,9 +716,18 @@ public partial class MainWindow : Window
                     var keepPreviousAppFocused = false;
                     try
                     {
-                        keepPreviousAppFocused = pick.InPlace && pick.Background is not null
-                            ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
-                            : OpenScreenshotEditor(pick.Image, pick.Cover);
+                        if (pick.CopyImmediately)
+                        {
+                            ScreenshotEditorWindow.CopyBitmapToClipboard(pick.Image);
+                            StatusText.Text = $"Copied screenshot  ·  {pick.Image.PixelWidth} × {pick.Image.PixelHeight}";
+                            keepPreviousAppFocused = true;
+                        }
+                        else
+                        {
+                            keepPreviousAppFocused = pick.InPlace && pick.Background is not null
+                                ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
+                                : OpenScreenshotEditor(pick.Image, pick.Cover);
+                        }
                     }
                     catch (Exception ex)
                     {

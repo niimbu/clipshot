@@ -190,7 +190,7 @@
                       VerticalScrollBarVisibility="Auto"
                       Background="Transparent"
                       Padding="24">
-            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid x:Name="CenteredPreviewHost" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border x:Name="CenteredSurfaceBorder"
                         Background="#0A0C10"
                         CornerRadius="4"

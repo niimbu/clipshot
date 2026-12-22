@@ -54,10 +54,10 @@ public partial class RegionSelectionWindow : Window
         var action = recording ? "Drag to record" : "Drag to select";
         HintText.Text = recording
             ? $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels"
-            : $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  Full page after select  ·  {AppShortcuts.Format(_cancelChord)} cancels";
+            : $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  Space copies  ·  Full page after select  ·  {AppShortcuts.Format(_cancelChord)} cancels";
         FullPageButton.Content = "Full page";
         FullPageButton.ToolTip = $"Capture the whole scrollable page ({AppShortcuts.Format(_fullPageChord)})";
-        CaptureButton.ToolTip = "Capture the visible selection (Enter)";
+        CaptureButton.ToolTip = "Open the visible selection in the editor (Enter)";
     }
 
     private bool IsRecordingHint() =>
@@ -364,6 +364,13 @@ public partial class RegionSelectionWindow : Window
         if (e.Key == Key.Return && Keyboard.Modifiers == ModifierKeys.None)
         {
             _session.ConfirmSelection();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            _session.CopySelection();
             e.Handled = true;
         }
     }

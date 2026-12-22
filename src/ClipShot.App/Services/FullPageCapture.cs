@@ -12,8 +12,11 @@ namespace ClipShot.Services;
 /// </summary>
 internal static class FullPageCapture
 {
-    internal const int MaxHeight = 24000;
-    internal const int MaxFrames = 80;
+    /// <summary>Hard stop so a stitch cannot become an unbounded page.</summary>
+    internal const int MaxHeight = 12000;
+    internal const int MaxFrames = 40;
+    internal const int MaxPixels = 20_000_000;
+    internal const int MaxScrollToEdge = 80;
     private const int WheelNotch = 120;
     private const int SettleMs = 140;
     private const double SameFrameThreshold = 8;
@@ -59,14 +62,18 @@ internal static class FullPageCapture
             var notches = Math.Clamp(region.Height / 90, 3, 8);
             var stagnant = 0;
             var attempts = 0;
+            var hitLimit = stitch.AtLimit;
 
-            for (var frameIndex = 1; frameIndex < MaxFrames && attempts < MaxFrames * 2; frameIndex++)
+            for (var frameIndex = 1; !hitLimit && frameIndex < MaxFrames && attempts < MaxFrames * 2; frameIndex++)
             {
                 attempts++;
                 if (cancelled())
                     return null;
-                if (stitch.Height >= MaxHeight)
+                if (stitch.AtLimit)
+                {
+                    hitLimit = true;
                     break;
+                }
 
                 setStatus($"Capturing full page  ·  {stitch.Height} px");
                 await ScrollAsync(target, -WheelNotch * notches, cancelled).ConfigureAwait(true);
@@ -108,6 +115,12 @@ internal static class FullPageCapture
                     break;
                 }
 
+                if (stitch.AtLimit)
+                {
+                    hitLimit = true;
+                    break;
+                }
+
                 if (shift > region.Height * 0.72 && notches > 2)
                     notches--;
                 else if (shift < region.Height * 0.18 && matchError < MatchThreshold && notches < 10)
@@ -118,6 +131,9 @@ internal static class FullPageCapture
 
             if (cancelled())
                 return null;
+
+            if (hitLimit || stitch.AtLimit)
+                setStatus($"Stopped at length limit  ·  {stitch.Height} px");
 
             return RegionCaptureSession.WithMonitorDpi(stitch.ToBitmap(), monitorBounds);
         }
@@ -142,7 +158,7 @@ internal static class FullPageCapture
         showChrome();
 
         var delta = (scrollUp ? WheelNotch : -WheelNotch) * 8;
-        for (var i = 0; i < MaxFrames; i++)
+        for (var i = 0; i < MaxScrollToEdge; i++)
         {
             if (cancelled())
                 return;
@@ -302,17 +318,27 @@ internal static class FullPageCapture
         public Stitch(Frame first)
         {
             _width = first.Width;
-            for (var y = 0; y < first.Height; y++)
+            var limit = RowLimit(_width);
+            for (var y = 0; y < first.Height && _rows.Count < limit; y++)
                 _rows.Add(CopyRow(first, y));
         }
 
+        public int Width => _width;
         public int Height => _rows.Count;
+        public bool AtLimit => _rows.Count >= RowLimit(_width);
 
         public void Append(Frame next, int shift)
         {
             var start = Math.Clamp(next.Height - shift, 0, next.Height);
-            for (var y = start; y < next.Height && _rows.Count < MaxHeight; y++)
+            var limit = RowLimit(_width);
+            for (var y = start; y < next.Height && _rows.Count < limit; y++)
                 _rows.Add(CopyRow(next, y));
+        }
+
+        private static int RowLimit(int width)
+        {
+            var byPixels = width > 0 ? Math.Max(1, MaxPixels / width) : MaxHeight;
+            return Math.Min(MaxHeight, byPixels);
         }
 
         public BitmapSource ToBitmap()

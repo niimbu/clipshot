@@ -651,11 +651,48 @@ public partial class ScreenshotEditorWindow : Window
         if (AnnotationCanvas.Strokes.Count > 0 || AnnotationCanvas.Children.Count > 0)
             return;
 
+        var hostWidth = Math.Max(1, ActualWidth - 48);
+        var hostHeight = Math.Max(1, ActualHeight - 48);
+
+        // Full-page stitches are taller than the window. Keep aspect ratio, fit the
+        // width, and scroll so the whole page stays visible and annotatable.
+        if (PreviewImage.Source is BitmapSource source &&
+            source.PixelWidth > 0 &&
+            source.PixelHeight > 0)
+        {
+            var nativeWidth = source.PixelWidth * 96d / Math.Max(1d, source.DpiX);
+            var nativeHeight = source.PixelHeight * 96d / Math.Max(1d, source.DpiY);
+            if (nativeHeight > hostHeight + 1)
+            {
+                var scale = hostWidth / Math.Max(1d, nativeWidth);
+                ApplyAnnotationSurfaceSize(nativeWidth * scale, nativeHeight * scale);
+                AlignCenteredPreview(scrollTall: true);
+                _fittedToHost = true;
+                PositionEditorToolbar();
+                Dispatcher.BeginInvoke(() =>
+                {
+                    CenteredHost.ScrollToHome();
+                    PositionEditorToolbar();
+                }, DispatcherPriority.Loaded);
+                return;
+            }
+        }
+
         // Match the centered host's padding so a multi-monitor capture fills the window
         // instead of scrolling off the display it was captured from.
-        ApplyAnnotationSurfaceSize(Math.Max(1, ActualWidth - 48), Math.Max(1, ActualHeight - 48));
+        ApplyAnnotationSurfaceSize(hostWidth, hostHeight);
+        AlignCenteredPreview(scrollTall: false);
         _fittedToHost = true;
         PositionEditorToolbar();
+    }
+
+    private void AlignCenteredPreview(bool scrollTall)
+    {
+        if (CenteredPreviewHost is null)
+            return;
+
+        CenteredPreviewHost.HorizontalAlignment = HorizontalAlignment.Center;
+        CenteredPreviewHost.VerticalAlignment = scrollTall ? VerticalAlignment.Top : VerticalAlignment.Center;
     }
 
     private void SetTool(EditorTool tool)
@@ -3482,7 +3519,7 @@ public partial class ScreenshotEditorWindow : Window
         return rendered;
     }
 
-    private static void CopyBitmapToClipboard(BitmapSource image)
+    internal static void CopyBitmapToClipboard(BitmapSource image)
     {
         // A custom PNG block makes other apps reject the paste ("format is not possible").
         // A 24-bit picture is the format Paint, Word, and browsers accept.

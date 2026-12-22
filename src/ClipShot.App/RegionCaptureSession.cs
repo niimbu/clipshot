@@ -19,6 +19,7 @@ internal sealed class RegionPick
     public NormalizedRect Fractions { get; init; }
     public required DrawingRectangle Cover { get; init; }
     public bool InPlace { get; init; }
+    public bool CopyImmediately { get; init; }
 }
 
 /// <summary>
@@ -45,6 +46,7 @@ internal sealed class RegionCaptureSession
     private int _pendingWheel;
     private bool _pendingHorizontal;
     private RegionPick? _pick;
+    private bool _copyImmediately;
     private DrawingRectangle? _bounds;
     private DrawingRectangle? _lastSelection;
     private FullPageProgressWindow? _progress;
@@ -183,6 +185,17 @@ internal sealed class RegionCaptureSession
             return;
         if (_lastSelection is not { Width: >= 3, Height: >= 3 } rect)
             return;
+        _copyImmediately = false;
+        Finish(rect);
+    }
+
+    public void CopySelection()
+    {
+        if (_done || _boundsOnly || _fullPageInFlight || !_selectionLocked)
+            return;
+        if (_lastSelection is not { Width: >= 3, Height: >= 3 } rect)
+            return;
+        _copyImmediately = true;
         Finish(rect);
     }
 
@@ -209,6 +222,7 @@ internal sealed class RegionCaptureSession
         _done = true;
         _dragging = false;
         _selectionLocked = false;
+        _copyImmediately = false;
         _pick = null;
         _bounds = null;
         StopFrame();
@@ -277,7 +291,8 @@ internal sealed class RegionCaptureSession
             {
                 Image = image,
                 Cover = host.Bounds,
-                InPlace = false
+                InPlace = false,
+                CopyImmediately = false
             };
             StopFrame();
         }
@@ -304,6 +319,7 @@ internal sealed class RegionCaptureSession
         _done = true;
         _dragging = false;
         _selectionLocked = false;
+        _copyImmediately = false;
         _pick = null;
         _bounds = null;
         StopFrame();
@@ -563,7 +579,8 @@ internal sealed class RegionCaptureSession
                     rect.Width / (double)host.Bounds.Width,
                     rect.Height / (double)host.Bounds.Height),
                 Cover = host.Bounds,
-                InPlace = true
+                InPlace = true,
+                CopyImmediately = _copyImmediately
             };
         }
         else
@@ -572,7 +589,8 @@ internal sealed class RegionCaptureSession
             {
                 Image = crop,
                 Cover = host.Bounds,
-                InPlace = false
+                InPlace = false,
+                CopyImmediately = _copyImmediately
             };
         }
 
