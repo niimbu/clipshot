@@ -27,10 +27,13 @@ internal sealed class ScreenRecorder : IDisposable
     private readonly CaptureService _capture;
     private readonly DrawingRectangle _bounds;
     private readonly string _outputPath;
+    private readonly string _partialPath;
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource<ScreenRecordingResult> _completed =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly ManualResetEventSlim _ready = new(false);
     private Thread? _thread;
+    private Exception? _startError;
     private bool _cancel;
     private bool _disposed;
 
@@ -39,6 +42,10 @@ internal sealed class ScreenRecorder : IDisposable
         _capture = capture;
         _bounds = bounds;
         _outputPath = outputPath;
+        var directory = Path.GetDirectoryName(outputPath)!;
+        var stem = Path.GetFileNameWithoutExtension(outputPath);
+        // Keep the .mp4 suffix so Media Foundation selects the MPEG-4 sink.
+        _partialPath = Path.Combine(directory, stem + ".partial.mp4");
     }
 
     public string OutputPath => _outputPath;
@@ -52,6 +59,7 @@ internal sealed class ScreenRecorder : IDisposable
             throw new InvalidOperationException("Recording is already running.");
 
         Directory.CreateDirectory(Path.GetDirectoryName(_outputPath)!);
+        TryDelete(_partialPath);
         _thread = new Thread(CaptureLoop)
         {
             IsBackground = true,
@@ -59,6 +67,11 @@ internal sealed class ScreenRecorder : IDisposable
         };
         _thread.SetApartmentState(ApartmentState.MTA);
         _thread.Start();
+
+        if (!_ready.Wait(TimeSpan.FromSeconds(15)))
+            throw new InvalidOperationException("Windows did not start the recording encoder in time.");
+        if (_startError is not null)
+            throw new InvalidOperationException(_startError.Message, _startError);
     }
 
     public Task<ScreenRecordingResult> StopAsync()
@@ -82,7 +95,8 @@ internal sealed class ScreenRecorder : IDisposable
         _disposed = true;
         _cancel = true;
         try { _stop.Cancel(); } catch { /* already cancelled */ }
-        _thread?.Join(TimeSpan.FromSeconds(8));
+        _thread?.Join(TimeSpan.FromSeconds(30));
+        _ready.Dispose();
         _stop.Dispose();
     }
 
@@ -94,11 +108,13 @@ internal sealed class ScreenRecorder : IDisposable
         {
             var first = _capture.CaptureFrame(_bounds);
             var bitrate = BitrateFor(first.Width, first.Height);
-            writer = new Mp4SinkWriter(_outputPath, first.Width, first.Height, FramesPerSecond, bitrate);
+            writer = Mp4SinkWriter.Create(_partialPath, first.Width, first.Height, FramesPerSecond, bitrate);
+            _ready.Set();
 
             var clock = Stopwatch.StartNew();
             var frameDuration = 10_000_000L / FramesPerSecond;
-            Write(writer, first, clock.Elapsed, frameDuration);
+            long lastTimestamp = -1;
+            Write(writer, first, clock.Elapsed, frameDuration, ref lastTimestamp);
             frames++;
 
             var interval = TimeSpan.FromSeconds(1d / FramesPerSecond);
@@ -113,7 +129,7 @@ internal sealed class ScreenRecorder : IDisposable
                 if (frame.Width != first.Width || frame.Height != first.Height)
                     throw new InvalidOperationException("The recording area changed while VelvetShot was recording.");
 
-                Write(writer, frame, clock.Elapsed, frameDuration);
+                Write(writer, frame, clock.Elapsed, frameDuration, ref lastTimestamp);
                 frames++;
             }
 
@@ -121,6 +137,7 @@ internal sealed class ScreenRecorder : IDisposable
             {
                 writer.Dispose();
                 writer = null;
+                TryDelete(_partialPath);
                 TryDelete(_outputPath);
                 _completed.TrySetResult(new ScreenRecordingResult { Reason = ScreenRecordingStopReason.Cancelled });
                 return;
@@ -132,6 +149,7 @@ internal sealed class ScreenRecorder : IDisposable
             writer.Finish();
             writer.Dispose();
             writer = null;
+            PromotePartialFile();
             _completed.TrySetResult(new ScreenRecordingResult
             {
                 Reason = ScreenRecordingStopReason.Saved,
@@ -140,7 +158,10 @@ internal sealed class ScreenRecorder : IDisposable
         }
         catch (Exception ex)
         {
+            _startError ??= ex;
+            _ready.Set();
             try { writer?.Dispose(); } catch { /* cleanup */ }
+            TryDelete(_partialPath);
             TryDelete(_outputPath);
             StartupLog.WriteException("Recording", ex);
             _completed.TrySetResult(new ScreenRecordingResult
@@ -151,9 +172,26 @@ internal sealed class ScreenRecorder : IDisposable
         }
     }
 
-    private static void Write(Mp4SinkWriter writer, CapturedFrame frame, TimeSpan elapsed, long frameDuration)
+    private void PromotePartialFile()
+    {
+        Mp4FileCheck.EnsurePlayable(_partialPath);
+        if (File.Exists(_outputPath))
+            File.Delete(_outputPath);
+        File.Move(_partialPath, _outputPath);
+        Mp4FileCheck.EnsurePlayable(_outputPath);
+    }
+
+    private static void Write(
+        Mp4SinkWriter writer,
+        CapturedFrame frame,
+        TimeSpan elapsed,
+        long frameDuration,
+        ref long lastTimestamp)
     {
         var timestamp = (long)(elapsed.TotalSeconds * 10_000_000d);
+        if (timestamp <= lastTimestamp)
+            timestamp = lastTimestamp + 1;
+        lastTimestamp = timestamp;
         writer.WriteFrame(frame.Bgra, timestamp, frameDuration);
     }
 
