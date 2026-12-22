@@ -1,4 +1,5 @@
-## VelvetShot 1.1.4
+## VelvetShot 1.1.5
 
-- Remappable shortcuts
-- Record a region or every display to a local MP4
+- Recording save failed with "Entry point was not found"; recordings now save as MP4 under Videos\VelvetShot.
+- Settings groups shortcuts so they are easier to scan.
+- While selecting a region, the mouse wheel scrolls the window underneath and the capture refreshes.
