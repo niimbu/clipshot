@@ -24,7 +24,6 @@ public partial class RegionSelectionWindow : Window
     private readonly string? _hint;
     private readonly ShortcutChord _cancelChord;
     private readonly ShortcutChord _squareChord;
-    private readonly ShortcutChord _fullPageChord;
     private bool _isSelecting;
     private Rect? _hole;
     private DrawingRectangle? _selection;
@@ -47,16 +46,13 @@ public partial class RegionSelectionWindow : Window
         var settings = AppSettings.Load();
         _cancelChord = AppShortcuts.Get(settings, ShortcutId.OverlayCancel);
         _squareChord = AppShortcuts.Get(settings, ShortcutId.OverlayConstrain);
-        _fullPageChord = AppShortcuts.Get(settings, ShortcutId.OverlayFullPage);
         ApplyDimStyle();
         DisplayLayout.Attach(this, screen.Bounds);
         var recording = IsRecordingHint();
         var action = recording ? "Drag to record" : "Drag to select";
         HintText.Text = recording
             ? $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels"
-            : $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  Space copies  ·  Full page after select  ·  {AppShortcuts.Format(_cancelChord)} cancels";
-        FullPageButton.Content = "Full page";
-        FullPageButton.ToolTip = $"Capture the whole scrollable page ({AppShortcuts.Format(_fullPageChord)})";
+            : $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  Space copies  ·  {AppShortcuts.Format(_cancelChord)} cancels";
         CaptureButton.ToolTip = "Open the visible selection in the editor (Enter)";
     }
 
@@ -187,17 +183,8 @@ public partial class RegionSelectionWindow : Window
         _session.ConfirmSelection();
     }
 
-    private void FullPageButton_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        _session.StartFullPage();
-    }
-
     private void SelectionCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (_session.FullPageInFlight)
-            return;
-
         _isSelecting = true;
         HintBorder.Visibility = Visibility.Collapsed;
         _session.BeginDrag(ToVirtualPixel(e.GetPosition(SelectionCanvas)));
@@ -248,7 +235,7 @@ public partial class RegionSelectionWindow : Window
 
     private void UpdateActionBar(Rect bounds)
     {
-        if (!_session.SelectionLocked || _session.BoundsOnly || _session.FullPageInFlight)
+        if (!_session.SelectionLocked || _session.BoundsOnly)
         {
             ActionBar.Visibility = Visibility.Collapsed;
             return;
@@ -258,7 +245,7 @@ public partial class RegionSelectionWindow : Window
         ActionBar.UpdateLayout();
         var canvasWidth = Math.Max(RootGrid.ActualWidth, ActualWidth);
         var canvasHeight = Math.Max(RootGrid.ActualHeight, ActualHeight);
-        var barWidth = Math.Max(ActionBar.ActualWidth, 190);
+        var barWidth = Math.Max(ActionBar.ActualWidth, 100);
         var barHeight = Math.Max(ActionBar.ActualHeight, 40);
         var left = Clamp(bounds.Left + (bounds.Width - barWidth) / 2, 10, canvasWidth - barWidth - 10);
         var top = bounds.Bottom + 10;
@@ -352,15 +339,8 @@ public partial class RegionSelectionWindow : Window
             return;
         }
 
-        if (_session.BoundsOnly || !_session.SelectionLocked || _session.FullPageInFlight)
+        if (_session.BoundsOnly || !_session.SelectionLocked)
             return;
-
-        if (AppShortcuts.Matches(e, _fullPageChord))
-        {
-            _session.StartFullPage();
-            e.Handled = true;
-            return;
-        }
 
         if (e.Key == Key.Return && Keyboard.Modifiers == ModifierKeys.None)
         {

@@ -56,6 +56,10 @@ public partial class MainWindow : Window
     private DispatcherTimer? _hotkeyRetry;
     private int _hotkeyAttempts;
     private bool _openedFromTray;
+    private bool _settingsOpen;
+    private bool _fullPageInFlight;
+    private const double HubWidth = 580;
+    private const double SettingsPanelWidth = 440;
     private readonly int _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
     private enum TrayBalloonKind
@@ -385,7 +389,28 @@ public partial class MainWindow : Window
         }
 
         UpdateHotkeyLabels();
+        FitHubToWorkArea();
         await CheckForUpdatesAsync();
+    }
+
+    private void FitHubToWorkArea()
+    {
+        var work = SystemParameters.WorkArea;
+        MaxHeight = Math.Max(360, work.Height - 16);
+        KeepHubOnScreen();
+    }
+
+    private void KeepHubOnScreen()
+    {
+        var work = SystemParameters.WorkArea;
+        if (Left + ActualWidth > work.Right)
+            Left = Math.Max(work.Left, work.Right - ActualWidth);
+        if (Top + ActualHeight > work.Bottom)
+            Top = Math.Max(work.Top, work.Bottom - ActualHeight);
+        if (Left < work.Left)
+            Left = work.Left;
+        if (Top < work.Top)
+            Top = work.Top;
     }
 
     private async void CheckForUpdates_Click(object sender, RoutedEventArgs e) =>
@@ -710,6 +735,86 @@ public partial class MainWindow : Window
         encoder.Save(stream);
     }
 
+    private void SettingsToggle_Click(object sender, RoutedEventArgs e) => SetSettingsOpen(!_settingsOpen);
+
+    private void SetSettingsOpen(bool open)
+    {
+        _settingsOpen = open;
+        SettingsPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SettingsColumn.Width = new GridLength(open ? SettingsPanelWidth : 0);
+        Width = open ? HubWidth + SettingsPanelWidth : HubWidth;
+        MinWidth = open ? HubWidth + SettingsPanelWidth : 540;
+        MaxWidth = open ? HubWidth + SettingsPanelWidth : 600;
+        SettingsToggleButton.Content = open ? "Hide settings" : "Settings";
+        Dispatcher.BeginInvoke(KeepHubOnScreen, DispatcherPriority.Loaded);
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is TextBox)
+            return;
+        if (_fullPageInFlight || IsRecordingActive)
+            return;
+        if (!AppShortcuts.Matches(e, AppShortcuts.Get(_activeSettings, ShortcutId.OverlayFullPage)))
+            return;
+
+        e.Handled = true;
+        _ = CaptureFullPageAsync(IsVisible);
+    }
+
+    private void CaptureFullPage_Click(object sender, RoutedEventArgs e) =>
+        _ = CaptureFullPageAsync(IsVisible);
+
+    private async Task CaptureFullPageAsync(bool restoreWindow)
+    {
+        if (RefuseCaptureWhileRecording() || _fullPageInFlight)
+            return;
+
+        _fullPageInFlight = true;
+        if (restoreWindow)
+            Hide();
+
+        try
+        {
+            var picker = new WindowPickerWindow();
+            var chosen = picker.ShowDialog() == true ? picker.SelectedWindow : null;
+            if (chosen is null)
+            {
+                StatusText.Text = "Full page capture cancelled";
+                if (restoreWindow)
+                    Show();
+                return;
+            }
+
+            var image = await FullPageWindowCapture.CaptureAsync(_captureService, chosen.Handle);
+            if (image is null)
+            {
+                StatusText.Text = "Full page capture cancelled";
+                if (restoreWindow)
+                    Show();
+                return;
+            }
+
+            var host = Forms.Screen.FromHandle(chosen.Handle);
+            var keepPreviousAppFocused = OpenScreenshotEditor(image, host.Bounds);
+            StatusText.Text = $"Captured full page  ·  {image.PixelWidth} × {image.PixelHeight}";
+            if (restoreWindow && !keepPreviousAppFocused)
+                Show();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Full page capture failed";
+            MessageBox.Show($"VelvetShot couldn't capture that page.\n\n{ex.Message}", "Full page capture error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            if (restoreWindow)
+                Show();
+        }
+        finally
+        {
+            _fullPageInFlight = false;
+        }
+    }
+
     private void CaptureRegion_Click(object sender, RoutedEventArgs e) => CaptureRegion(IsVisible);
 
     private void CaptureRegion(bool restoreWindow)
@@ -795,7 +900,7 @@ public partial class MainWindow : Window
             StatusText.Text = id == ShortcutId.EditorCancelText
                 ? "Cancel text cannot use typing or text-editing keys"
                 : id == ShortcutId.OverlayFullPage
-                    ? "Full page capture cannot use Enter; Enter captures the visible selection"
+                    ? "Full page capture cannot use Enter"
                     : "That key cannot be used for this shortcut";
             UpdateHotkeyLabels();
             return;
@@ -825,12 +930,17 @@ public partial class MainWindow : Window
         var region = AppShortcuts.Format(_settings, ShortcutId.RegionCapture);
         var screen = AppShortcuts.Format(_settings, ShortcutId.FullScreenCapture);
         var record = AppShortcuts.Format(_settings, ShortcutId.Record);
+        var fullPage = AppShortcuts.Format(_settings, ShortcutId.OverlayFullPage);
         if (RegionHotkeyHint is not null)
             RegionHotkeyHint.Text = region;
         if (ScreenHotkeyHint is not null)
             ScreenHotkeyHint.Text = screen;
         if (RecordHotkeyHint is not null)
             RecordHotkeyHint.Text = record;
+        if (FullPageHotkeyHint is not null)
+            FullPageHotkeyHint.Text = fullPage;
+        if (FullPageButton is not null)
+            FullPageButton.ToolTip = $"Choose a window or browser and capture its full page ({fullPage})";
         if (EditorShortcutHint is not null)
         {
             EditorShortcutHint.Text =
