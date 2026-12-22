@@ -70,40 +70,5 @@
                        Foreground="#F4EEFF"
                        FontSize="12.5"/>
         </Border>
-        <Border x:Name="ActionBar"
-                Visibility="Collapsed"
-                Background="#F2210E33"
-                BorderBrush="#66C424F9"
-                BorderThickness="1"
-                CornerRadius="10"
-                Padding="6"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top">
-            <StackPanel Orientation="Horizontal">
-                <Button x:Name="CaptureButton"
-                        Content="Capture"
-                        Click="CaptureButton_Click"
-                        MinWidth="84"
-                        Height="28"
-                        Padding="12,0"
-                        Cursor="Hand"
-                        Foreground="#F4EEFF"
-                        Background="#C424F9"
-                        BorderThickness="0"
-                        FontWeight="SemiBold"
-                        Focusable="False"
-                        ToolTip="Open the visible selection in the editor (Enter)">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}"
-                                    CornerRadius="7"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-            </StackPanel>
-        </Border>
     </Grid>
 </Window>
