@@ -14,10 +14,11 @@
 - Capture-first hub redesign (v1.0.36)
 - Editor: recolor selection, per-tool options strip (thickness, highlight opacity, blur strength, pixelate block, text/number size)
 - Stickers: curated emoji + tintable icon stamps (place, move, resize, recolor icons)
+- Local screen recording: region or every display, MP4 on this PC, tray/hub/hotkey start and stop
 
 ## Next
 
-- Screen recording (region / window) — next major capture feature after stickers
+- Window recording (needs a window picker)
 - Run the free launch plan in [LAUNCH.md](LAUNCH.md) (About topics, Show HN, one Reddit post, directories)
 - Recent captures and output folder setting
 - Pin screenshot above other windows

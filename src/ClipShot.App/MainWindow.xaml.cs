@@ -39,7 +39,13 @@ public partial class MainWindow : Window
     private bool _updateDialogOpen;
     private TrayBalloonKind _activeBalloon = TrayBalloonKind.None;
     private Forms.ToolStripMenuItem? _trayUpdateMenuItem;
+    private Forms.ToolStripMenuItem? _trayStopRecordingItem;
+    private Forms.ToolStripMenuItem? _trayCancelRecordingItem;
     private DispatcherTimer? _shellWait;
+    private ScreenRecorder? _recorder;
+    private RecordingControlWindow? _recordingControl;
+    private bool _recordingSelecting;
+    private bool _restoreHubAfterRecording;
     private DispatcherTimer? _hotkeyRetry;
     private int _hotkeyAttempts;
     private bool _openedFromTray;
@@ -83,6 +89,9 @@ public partial class MainWindow : Window
             _shellWait?.Stop();
             _hotkeyRetry?.Stop();
             _hotkeyManager?.Dispose();
+            _recorder?.Dispose();
+            _recorder = null;
+            CloseRecordingControl();
             if (_trayIcon is not null)
             {
                 _trayIcon.Visible = false;
@@ -231,6 +240,14 @@ public partial class MainWindow : Window
         _trayUpdateMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(ShowUpdateDialogFromTray);
         menu.Items.Add(_trayUpdateMenuItem);
         menu.Items.Add("Open VelvetShot", null, (_, _) => Dispatcher.BeginInvoke(RestoreFromTray));
+        menu.Items.Add("Record region", null, (_, _) => Dispatcher.BeginInvoke(() => BeginRegionRecording(restoreWindow: false)));
+        menu.Items.Add("Record every display", null, (_, _) => Dispatcher.BeginInvoke(() => BeginDisplayRecording(restoreWindow: false)));
+        _trayStopRecordingItem = new Forms.ToolStripMenuItem("Stop recording") { Visible = false };
+        _trayStopRecordingItem.Click += (_, _) => Dispatcher.BeginInvoke(() => _ = StopRecordingAsync(save: true));
+        menu.Items.Add(_trayStopRecordingItem);
+        _trayCancelRecordingItem = new Forms.ToolStripMenuItem("Cancel recording") { Visible = false };
+        _trayCancelRecordingItem.Click += (_, _) => Dispatcher.BeginInvoke(() => _ = StopRecordingAsync(save: false));
+        menu.Items.Add(_trayCancelRecordingItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.BeginInvoke(ExitApplication));
         _trayIcon.ContextMenuStrip = menu;
@@ -339,6 +356,8 @@ public partial class MainWindow : Window
 
     private void ExitApplication()
     {
+        FinishRecordingForExit();
+
         _allowExit = true;
         if (_trayIcon is not null)
             _trayIcon.Visible = false;
@@ -519,11 +538,16 @@ public partial class MainWindow : Window
             handled = true;
             switch (wParam.ToInt32())
             {
-                case 1:
-                    CaptureRegion(IsVisible);
+                case GlobalHotkeyManager.RegionHotkeyId:
+                    if (!IsRecordingActive)
+                        CaptureRegion(IsVisible);
                     break;
-                case 2:
-                    CaptureScreenFromHotkey();
+                case GlobalHotkeyManager.FullScreenHotkeyId:
+                    if (!IsRecordingActive)
+                        CaptureScreenFromHotkey();
+                    break;
+                case GlobalHotkeyManager.RecordHotkeyId:
+                    ToggleRecordingFromHotkey();
                     break;
             }
 
@@ -554,6 +578,7 @@ public partial class MainWindow : Window
         InitializeTrayIcon();
         if (showUpdate)
             SetTrayUpdateMenuVisible(true, version);
+        SetTrayRecordingMenuVisible(_recorder is not null);
     }
 
     private static string FormatVersion(Version version) =>
@@ -565,6 +590,9 @@ public partial class MainWindow : Window
 
     private void CaptureScreen()
     {
+        if (RefuseCaptureWhileRecording())
+            return;
+
         try
         {
             var desktop = _captureService.CaptureDesktop();
@@ -580,6 +608,9 @@ public partial class MainWindow : Window
 
     private void CaptureScreenFromHotkey()
     {
+        if (RefuseCaptureWhileRecording())
+            return;
+
         var restoreWindow = IsVisible;
         if (restoreWindow)
             Hide();
@@ -625,6 +656,9 @@ public partial class MainWindow : Window
 
     private void SaveScreen_Click(object sender, RoutedEventArgs e)
     {
+        if (RefuseCaptureWhileRecording())
+            return;
+
         try
         {
             var bitmap = _captureService.CaptureDesktop().Image;
@@ -663,6 +697,9 @@ public partial class MainWindow : Window
 
     private void CaptureRegion(bool restoreWindow)
     {
+        if (RefuseCaptureWhileRecording())
+            return;
+
         if (restoreWindow)
             Hide();
 
@@ -759,10 +796,13 @@ public partial class MainWindow : Window
 
         var region = AppShortcuts.Format(_settings, ShortcutId.RegionCapture);
         var screen = AppShortcuts.Format(_settings, ShortcutId.FullScreenCapture);
+        var record = AppShortcuts.Format(_settings, ShortcutId.Record);
         if (RegionHotkeyHint is not null)
             RegionHotkeyHint.Text = region;
         if (ScreenHotkeyHint is not null)
             ScreenHotkeyHint.Text = screen;
+        if (RecordHotkeyHint is not null)
+            RecordHotkeyHint.Text = record;
         if (EditorShortcutHint is not null)
         {
             EditorShortcutHint.Text =
@@ -865,7 +905,9 @@ public partial class MainWindow : Window
             candidate.RegionKey != _activeSettings.RegionKey ||
             candidate.RegionModifiers != _activeSettings.RegionModifiers ||
             candidate.FullScreenKey != _activeSettings.FullScreenKey ||
-            candidate.FullScreenModifiers != _activeSettings.FullScreenModifiers;
+            candidate.FullScreenModifiers != _activeSettings.FullScreenModifiers ||
+            candidate.RecordKey != _activeSettings.RecordKey ||
+            candidate.RecordModifiers != _activeSettings.RecordModifiers;
 
         string? error = null;
         if (globalChanged)
@@ -915,5 +957,254 @@ public partial class MainWindow : Window
         _settings = new AppSettings { RegionDimOpacity = dim, NumberingStyle = numbering };
         UpdateHotkeyLabels();
         CommitHotkeys();
+    }
+
+    private bool IsRecordingActive => _recorder is not null || _recordingSelecting;
+
+    private void RecordRegion_Click(object sender, RoutedEventArgs e) =>
+        BeginRegionRecording(IsVisible);
+
+    private void RecordDisplays_Click(object sender, RoutedEventArgs e) =>
+        BeginDisplayRecording(IsVisible);
+
+    private void ToggleRecordingFromHotkey()
+    {
+        if (_recorder is not null)
+        {
+            _ = StopRecordingAsync(save: true);
+            return;
+        }
+
+        if (_recordingSelecting)
+            return;
+
+        BeginRegionRecording(IsVisible);
+    }
+
+    private void BeginRegionRecording(bool restoreWindow)
+    {
+        if (!TryBeginRecordingSelection())
+            return;
+
+        _restoreHubAfterRecording = restoreWindow;
+        if (restoreWindow)
+            Hide();
+
+        try
+        {
+            var desktop = _captureService.CaptureDesktop();
+            var session = new RegionCaptureSession(
+                desktop,
+                _activeSettings.RegionDimOpacity,
+                "Drag to record  ·  Shift for square  ·  Esc cancels");
+            if (!session.TrySelectBounds(out var bounds))
+            {
+                StatusText.Text = "Recording cancelled";
+                RestoreHubIfNeeded();
+                return;
+            }
+
+            StartRecording(bounds);
+        }
+        catch (Exception ex)
+        {
+            AbortFailedStart(ex);
+        }
+        finally
+        {
+            _recordingSelecting = false;
+        }
+    }
+
+    private void BeginDisplayRecording(bool restoreWindow)
+    {
+        if (!TryBeginRecordingSelection())
+            return;
+
+        _restoreHubAfterRecording = restoreWindow;
+        if (restoreWindow)
+            Hide();
+
+        try
+        {
+            var bounds = Forms.SystemInformation.VirtualScreen;
+            StartRecording(bounds);
+        }
+        catch (Exception ex)
+        {
+            AbortFailedStart(ex);
+        }
+        finally
+        {
+            _recordingSelecting = false;
+        }
+    }
+
+    private bool TryBeginRecordingSelection()
+    {
+        if (_recorder is not null)
+        {
+            StatusText.Text = "Already recording";
+            return false;
+        }
+
+        if (_recordingSelecting)
+            return false;
+
+        _recordingSelecting = true;
+        return true;
+    }
+
+    private void StartRecording(System.Drawing.Rectangle bounds)
+    {
+        var path = NextRecordingPath();
+        var recorder = new ScreenRecorder(_captureService, bounds, path);
+        recorder.Start();
+        _recorder = recorder;
+
+        _recordingControl = new RecordingControlWindow();
+        _recordingControl.StopRequested += (_, _) => _ = StopRecordingAsync(save: true);
+        _recordingControl.CancelRequested += (_, _) => _ = StopRecordingAsync(save: false);
+        _recordingControl.Show();
+
+        SetTrayRecordingMenuVisible(true);
+        if (_trayIcon is not null)
+            _trayIcon.Text = "VelvetShot is recording";
+        StatusText.Text = "Recording  ·  Stop saves an MP4 on this PC";
+    }
+
+    private void AbortFailedStart(Exception ex)
+    {
+        var recorder = _recorder;
+        _recorder = null;
+        CloseRecordingControl();
+        SetTrayRecordingMenuVisible(false);
+        if (recorder is not null)
+        {
+            try { recorder.CancelAsync().GetAwaiter().GetResult(); }
+            catch { /* already stopping */ }
+            recorder.Dispose();
+        }
+
+        if (_trayIcon is not null)
+            _trayIcon.Text = "VelvetShot is running";
+        StatusText.Text = "Recording failed";
+        MessageBox.Show($"VelvetShot couldn't start recording.\n\n{ex.Message}", "Recording error",
+            MessageBoxButton.OK, MessageBoxImage.Error);
+        RestoreHubIfNeeded();
+    }
+
+    private void FinishRecordingForExit()
+    {
+        var recorder = _recorder;
+        if (recorder is null)
+            return;
+
+        _recorder = null;
+        CloseRecordingControl();
+        try
+        {
+            recorder.StopAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            StartupLog.WriteException("Recording exit", ex);
+        }
+        finally
+        {
+            recorder.Dispose();
+        }
+    }
+
+    private async Task StopRecordingAsync(bool save)
+    {
+        var recorder = _recorder;
+        if (recorder is null)
+            return;
+
+        _recorder = null;
+        CloseRecordingControl();
+        SetTrayRecordingMenuVisible(false);
+        if (_trayIcon is not null)
+            _trayIcon.Text = "VelvetShot is running";
+
+        StatusText.Text = save ? "Saving recording…" : "Discarding recording…";
+        ScreenRecordingResult result;
+        try
+        {
+            result = save ? await recorder.StopAsync() : await recorder.CancelAsync();
+        }
+        finally
+        {
+            recorder.Dispose();
+        }
+
+        switch (result.Reason)
+        {
+            case ScreenRecordingStopReason.Saved:
+                StatusText.Text = $"Saved recording  ·  {result.Path}";
+                break;
+            case ScreenRecordingStopReason.Cancelled:
+                StatusText.Text = "Recording discarded";
+                break;
+            default:
+                StatusText.Text = "Recording failed";
+                MessageBox.Show($"VelvetShot couldn't save the recording.\n\n{result.Error}", "Recording error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                break;
+        }
+
+        RestoreHubIfNeeded();
+    }
+
+    private void CloseRecordingControl()
+    {
+        if (_recordingControl is null)
+            return;
+
+        _recordingControl.Close();
+        _recordingControl = null;
+    }
+
+    private void RestoreHubIfNeeded()
+    {
+        if (!_restoreHubAfterRecording)
+            return;
+
+        _restoreHubAfterRecording = false;
+        Show();
+    }
+
+    private void SetTrayRecordingMenuVisible(bool visible)
+    {
+        if (_trayStopRecordingItem is not null)
+            _trayStopRecordingItem.Visible = visible;
+        if (_trayCancelRecordingItem is not null)
+            _trayCancelRecordingItem.Visible = visible;
+    }
+
+    private bool RefuseCaptureWhileRecording()
+    {
+        if (!IsRecordingActive)
+            return false;
+
+        StatusText.Text = "Stop recording before taking a screenshot";
+        return true;
+    }
+
+    private static string NextRecordingPath()
+    {
+        var directory = AppPaths.DefaultRecordingsDirectory;
+        Directory.CreateDirectory(directory);
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var path = Path.Combine(directory, $"VelvetShot-{stamp}.mp4");
+        var suffix = 2;
+        while (File.Exists(path))
+        {
+            path = Path.Combine(directory, $"VelvetShot-{stamp}-{suffix}.mp4");
+            suffix++;
+        }
+
+        return path;
     }
 }

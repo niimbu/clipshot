@@ -7,6 +7,7 @@ internal enum ShortcutId
 {
     RegionCapture,
     FullScreenCapture,
+    Record,
     OverlayCancel,
     OverlayConstrain,
     EditorCopy,
@@ -34,6 +35,7 @@ internal static class AppShortcuts
     [
         ShortcutId.RegionCapture,
         ShortcutId.FullScreenCapture,
+        ShortcutId.Record,
         ShortcutId.OverlayCancel,
         ShortcutId.OverlayConstrain,
         ShortcutId.EditorCopy,
@@ -51,12 +53,13 @@ internal static class AppShortcuts
         id is ShortcutId.OverlayConstrain or ShortcutId.EditorConstrain;
 
     public static bool IsGlobal(ShortcutId id) =>
-        id is ShortcutId.RegionCapture or ShortcutId.FullScreenCapture;
+        id is ShortcutId.RegionCapture or ShortcutId.FullScreenCapture or ShortcutId.Record;
 
     public static string DisplayName(ShortcutId id) => id switch
     {
         ShortcutId.RegionCapture => "Region capture",
         ShortcutId.FullScreenCapture => "Full-screen capture",
+        ShortcutId.Record => "Recording",
         ShortcutId.OverlayCancel => "Cancel region",
         ShortcutId.OverlayConstrain => "Square region",
         ShortcutId.EditorCopy => "Copy and close",
@@ -75,6 +78,7 @@ internal static class AppShortcuts
     {
         ShortcutId.RegionCapture => new(Key.PrintScreen, ModifierKeys.None),
         ShortcutId.FullScreenCapture => new(Key.D1, ModifierKeys.Control | ModifierKeys.Shift),
+        ShortcutId.Record => new(Key.R, ModifierKeys.Control | ModifierKeys.Shift),
         ShortcutId.OverlayCancel => new(Key.Escape, ModifierKeys.None),
         ShortcutId.OverlayConstrain => new(Key.LeftShift, ModifierKeys.None),
         ShortcutId.EditorCopy => new(Key.Space, ModifierKeys.None),
@@ -267,8 +271,11 @@ internal static class AppShortcuts
     private static readonly (ShortcutId Left, ShortcutId Right)[] ConflictPairs =
     [
         (ShortcutId.RegionCapture, ShortcutId.FullScreenCapture),
+        (ShortcutId.RegionCapture, ShortcutId.Record),
+        (ShortcutId.FullScreenCapture, ShortcutId.Record),
         (ShortcutId.RegionCapture, ShortcutId.OverlayCancel),
         (ShortcutId.FullScreenCapture, ShortcutId.OverlayCancel),
+        (ShortcutId.Record, ShortcutId.OverlayCancel),
         (ShortcutId.RegionCapture, ShortcutId.EditorCopy),
         (ShortcutId.RegionCapture, ShortcutId.EditorClose),
         (ShortcutId.RegionCapture, ShortcutId.EditorUndo),
@@ -281,6 +288,12 @@ internal static class AppShortcuts
         (ShortcutId.FullScreenCapture, ShortcutId.EditorRedo),
         (ShortcutId.FullScreenCapture, ShortcutId.EditorRedoAlternate),
         (ShortcutId.FullScreenCapture, ShortcutId.EditorDelete),
+        (ShortcutId.Record, ShortcutId.EditorCopy),
+        (ShortcutId.Record, ShortcutId.EditorClose),
+        (ShortcutId.Record, ShortcutId.EditorUndo),
+        (ShortcutId.Record, ShortcutId.EditorRedo),
+        (ShortcutId.Record, ShortcutId.EditorRedoAlternate),
+        (ShortcutId.Record, ShortcutId.EditorDelete),
         (ShortcutId.OverlayCancel, ShortcutId.OverlayConstrain),
         (ShortcutId.EditorCopy, ShortcutId.EditorClose),
         (ShortcutId.EditorCopy, ShortcutId.EditorUndo),
@@ -427,6 +440,7 @@ internal static class AppShortcuts
     {
         ShortcutId.RegionCapture => (settings.RegionKey, settings.RegionModifiers),
         ShortcutId.FullScreenCapture => (settings.FullScreenKey, settings.FullScreenModifiers),
+        ShortcutId.Record => (settings.RecordKey, settings.RecordModifiers),
         ShortcutId.OverlayCancel => (settings.OverlayCancelKey, settings.OverlayCancelModifiers),
         ShortcutId.OverlayConstrain => (settings.OverlayConstrainKey, 0),
         ShortcutId.EditorCopy => (settings.EditorCopyKey, settings.EditorCopyModifiers),
@@ -452,6 +466,10 @@ internal static class AppShortcuts
             case ShortcutId.FullScreenCapture:
                 settings.FullScreenKey = key;
                 settings.FullScreenModifiers = modifiers;
+                break;
+            case ShortcutId.Record:
+                settings.RecordKey = key;
+                settings.RecordModifiers = modifiers;
                 break;
             case ShortcutId.OverlayCancel:
                 settings.OverlayCancelKey = key;

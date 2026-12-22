@@ -23,6 +23,8 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="14"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="14"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -46,7 +48,7 @@
                 <TextBlock FontSize="26" FontWeight="SemiBold">
                     <Run Text="Velvet" Foreground="#F4EEFF"/><Run Text="Shot" Foreground="#C424F9"/>
                 </TextBlock>
-                <TextBlock Text="Press a shortcut, or capture below."
+                <TextBlock Text="Press a shortcut, or capture and record below."
                            Margin="0,3,0,0"
                            FontSize="13"
                            Foreground="{StaticResource MutedBrush}"/>
@@ -159,8 +161,63 @@
             </Grid>
         </Border>
 
+        <!-- Recording -->
+        <Border Grid.Row="5" Style="{StaticResource SurfaceCard}" Padding="18,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Record region" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                    <TextBlock Text="Drag an area, then save an MP4 on this PC."
+                               TextWrapping="Wrap"
+                               FontSize="12.5"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="0,4,0,0"
+                               LineHeight="18"/>
+                    <Button x:Name="RecordRegionButton"
+                            Margin="0,14,0,0"
+                            Click="RecordRegion_Click"
+                            Style="{StaticResource PrimaryButton}"
+                            AutomationProperties.Name="Record region">
+                        <DockPanel LastChildFill="True">
+                            <TextBlock x:Name="RecordHotkeyHint"
+                                       DockPanel.Dock="Right"
+                                       Opacity="0.72"
+                                       FontWeight="Normal"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0"
+                                       MaxWidth="120"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="Record region" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Button>
+                </StackPanel>
+                <Border Grid.Column="1" Width="1" Background="{StaticResource LineBrush}" Margin="12,0"/>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Record displays" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                    <TextBlock Text="Record every connected display. No audio."
+                               TextWrapping="Wrap"
+                               FontSize="12.5"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="0,4,0,0"
+                               LineHeight="18"/>
+                    <Button x:Name="RecordDisplaysButton"
+                            Margin="0,14,0,0"
+                            Click="RecordDisplays_Click"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalContentAlignment="Stretch"
+                            AutomationProperties.Name="Record every display">
+                        <TextBlock Text="Record displays" VerticalAlignment="Center"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- Settings -->
-        <Expander Grid.Row="5" IsExpanded="False">
+        <Expander Grid.Row="7" IsExpanded="False">
             <Expander.Header>
                 <StackPanel>
                     <TextBlock Text="Settings" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
@@ -194,7 +251,7 @@
                 </Grid>
 
                 <ScrollViewer Margin="0,12,0,0"
-                              MaxHeight="280"
+                              MaxHeight="320"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
@@ -221,6 +278,23 @@
                                          Tag="FullScreenCapture"
                                          Style="{StaticResource HotkeyBox}"
                                          ToolTip="Click, then press the keys you want for full-screen capture"
+                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                         GotFocus="HotkeyBox_GotFocus"
+                                         LostFocus="HotkeyBox_LostFocus"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Tag="Record" Text="Record" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,6"/>
+                                <TextBox x:Name="RecordHotkeyBox"
+                                         Tag="Record"
+                                         Style="{StaticResource HotkeyBox}"
+                                         ToolTip="Click, then press the keys you want to start or stop recording"
                                          PreviewKeyDown="ShortcutBox_PreviewKeyDown"
                                          GotFocus="HotkeyBox_GotFocus"
                                          LostFocus="HotkeyBox_LostFocus"/>
@@ -414,7 +488,7 @@
         </Expander>
 
         <!-- Footer -->
-        <Grid Grid.Row="6" Margin="2,16,2,0">
+        <Grid Grid.Row="8" Margin="2,16,2,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>

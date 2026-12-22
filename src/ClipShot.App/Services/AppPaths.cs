@@ -36,6 +36,20 @@ internal static class AppPaths
             "Programs",
             ProductName);
 
+    /// <summary>
+    /// Default folder for local recordings: the user's Videos folder, under VelvetShot.
+    /// </summary>
+    public static string DefaultRecordingsDirectory
+    {
+        get
+        {
+            var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            if (string.IsNullOrWhiteSpace(videos))
+                videos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Videos");
+            return Path.Combine(videos, ProductName);
+        }
+    }
+
     private static void MigrateDirectoryIfNeeded(string legacy, string current)
     {
         try

@@ -31,6 +31,12 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    internal const uint WdaExcludeFromCapture = 0x00000011;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     internal static extern int RegisterWindowMessage(string message);
 

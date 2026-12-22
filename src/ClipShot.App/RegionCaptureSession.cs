@@ -28,22 +28,51 @@ internal sealed class RegionCaptureSession
 {
     private readonly DesktopCapture _desktop;
     private readonly double _dimOpacity;
+    private readonly string _hint;
     private readonly List<RegionSelectionWindow> _windows = new();
     private DispatcherFrame? _frame;
     private DrawingPoint _anchor;
     private bool _dragging;
     private bool _done;
+    private bool _boundsOnly;
     private RegionPick? _pick;
+    private DrawingRectangle? _bounds;
 
-    public RegionCaptureSession(DesktopCapture desktop, double dimOpacity)
+    public RegionCaptureSession(DesktopCapture desktop, double dimOpacity, string? hint = null)
     {
         _desktop = desktop;
         _dimOpacity = dimOpacity;
+        _hint = hint ?? "Drag to select  ·  Shift for square  ·  Esc cancels";
+    }
+
+    /// <summary>
+    /// Same overlay as region capture, but returns the selected virtual-screen
+    /// rectangle so recording can grab live frames instead of a still.
+    /// </summary>
+    public bool TrySelectBounds(out DrawingRectangle bounds)
+    {
+        bounds = default;
+        _boundsOnly = true;
+        if (!RunOverlay())
+            return false;
+        if (_bounds is not { Width: >= 2, Height: >= 2 } selected)
+            return false;
+        bounds = selected;
+        return true;
     }
 
     public bool TrySelect(out RegionPick? pick)
     {
         pick = null;
+        _boundsOnly = false;
+        if (!RunOverlay())
+            return false;
+        pick = _pick;
+        return _pick is not null;
+    }
+
+    private bool RunOverlay()
+    {
         var screens = Screen.AllScreens;
         if (screens.Length == 0)
             return false;
@@ -51,7 +80,7 @@ internal sealed class RegionCaptureSession
         foreach (var screen in screens.OrderBy(screen => screen.Primary ? 0 : 1))
         {
             var image = WithMonitorDpi(Crop(_desktop.Image, _desktop.Bounds, screen.Bounds), screen.Bounds);
-            _windows.Add(new RegionSelectionWindow(this, screen, image, _dimOpacity));
+            _windows.Add(new RegionSelectionWindow(this, screen, image, _dimOpacity, _hint));
         }
 
         try
@@ -70,8 +99,7 @@ internal sealed class RegionCaptureSession
             focus.Focus();
 
             Dispatcher.PushFrame(_frame);
-            pick = _pick;
-            return _pick is not null;
+            return _boundsOnly ? _bounds is not null : _pick is not null;
         }
         finally
         {
@@ -123,11 +151,20 @@ internal sealed class RegionCaptureSession
         _done = true;
         _dragging = false;
         _pick = null;
+        _bounds = null;
         StopFrame();
     }
 
     private void Finish(DrawingRectangle rect)
     {
+        if (_boundsOnly)
+        {
+            _done = true;
+            _bounds = rect;
+            StopFrame();
+            return;
+        }
+
         _done = true;
         var hits = Screen.AllScreens
             .Select(screen => (Screen: screen, Area: DrawingRectangle.Intersect(screen.Bounds, rect)))

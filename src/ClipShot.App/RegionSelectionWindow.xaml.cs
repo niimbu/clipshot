@@ -20,6 +20,7 @@ public partial class RegionSelectionWindow : Window
     private readonly RegionCaptureSession _session;
     private readonly Screen _screen;
     private readonly double _dimOpacity;
+    private readonly string? _hint;
     private readonly ShortcutChord _cancelChord;
     private readonly ShortcutChord _squareChord;
     private bool _isSelecting;
@@ -28,20 +29,29 @@ public partial class RegionSelectionWindow : Window
 
     internal Screen TargetScreen => _screen;
 
-    internal RegionSelectionWindow(RegionCaptureSession session, Screen screen, BitmapSource screenshot, double dimOpacity = 0.45)
+    internal RegionSelectionWindow(
+        RegionCaptureSession session,
+        Screen screen,
+        BitmapSource screenshot,
+        double dimOpacity = 0.45,
+        string? hint = null)
     {
         InitializeComponent();
         _session = session;
         _screen = screen;
         ScreenshotImage.Source = screenshot;
         _dimOpacity = Math.Clamp(dimOpacity, 0, 0.9);
+        _hint = hint;
         var settings = AppSettings.Load();
         _cancelChord = AppShortcuts.Get(settings, ShortcutId.OverlayCancel);
         _squareChord = AppShortcuts.Get(settings, ShortcutId.OverlayConstrain);
         ApplyDimStyle();
         DisplayLayout.Attach(this, screen.Bounds);
+        var action = !string.IsNullOrWhiteSpace(_hint) && _hint.Contains("record", StringComparison.OrdinalIgnoreCase)
+            ? "Drag to record"
+            : "Drag to select";
         HintText.Text =
-            $"Drag to select  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels";
+            $"{action}  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels";
     }
 
     private void ApplyDimStyle()
