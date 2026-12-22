@@ -1324,23 +1324,11 @@ public partial class MainWindow : Window
         {
             case ScreenRecordingStopReason.Saved:
                 var savedPath = result.Path;
-                var askedWhere = false;
                 if (regionRecording)
-                {
                     savedPath = AskWhereToSaveRecording(result.Path) ?? result.Path;
-                    askedWhere = true;
-                }
 
                 RestoreHubIfNeeded();
-                if (askedWhere && !string.IsNullOrWhiteSpace(savedPath))
-                {
-                    StatusText.Text = $"Saved recording  ·  {Path.GetFullPath(savedPath)}";
-                }
-                else
-                {
-                    AnnounceSavedRecording(savedPath);
-                }
-
+                AnnounceSavedRecording(savedPath);
                 return;
             case ScreenRecordingStopReason.Cancelled:
                 StatusText.Text = "Recording discarded";
@@ -1499,8 +1487,7 @@ public partial class MainWindow : Window
 
         var fullPath = Path.GetFullPath(path);
         StatusText.Text = $"Saved recording  ·  {fullPath}";
-        MessageBox.Show($"The recording was saved to:\n\n{fullPath}", "Recording saved",
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        RecordingSavedWindow.ShowFor(fullPath);
     }
 
     private void CloseRecordingControl()
