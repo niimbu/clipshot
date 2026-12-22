@@ -6,8 +6,9 @@ namespace ClipShot.Services;
 
 internal sealed class GlobalHotkeyManager : IDisposable
 {
-    private const int RegionHotkeyId = 1;
-    private const int FullScreenHotkeyId = 2;
+    public const int RegionHotkeyId = 1;
+    public const int FullScreenHotkeyId = 2;
+    public const int RecordHotkeyId = 3;
     private const uint ModNoRepeat = 0x4000;
     private readonly IntPtr _windowHandle;
 
@@ -17,25 +18,32 @@ internal sealed class GlobalHotkeyManager : IDisposable
     {
         UnregisterAll();
 
-        if (string.Equals(settings.RegionKey, settings.FullScreenKey, StringComparison.OrdinalIgnoreCase) &&
-            settings.RegionModifiers == settings.FullScreenModifiers)
+        if (SameCombo(settings.RegionKey, settings.RegionModifiers, settings.FullScreenKey, settings.FullScreenModifiers) ||
+            SameCombo(settings.RegionKey, settings.RegionModifiers, settings.RecordKey, settings.RecordModifiers) ||
+            SameCombo(settings.FullScreenKey, settings.FullScreenModifiers, settings.RecordKey, settings.RecordModifiers))
         {
-            error = "The two actions must use different shortcuts.";
+            error = "Region, full screen, and recording must use different shortcuts.";
             return false;
         }
 
         var regionRegistered = TryRegisterOne(RegionHotkeyId, settings.RegionKey, settings.RegionModifiers, out var regionError);
         var fullScreenRegistered = TryRegisterOne(FullScreenHotkeyId, settings.FullScreenKey, settings.FullScreenModifiers, out var fullScreenError);
+        var recordRegistered = TryRegisterOne(RecordHotkeyId, settings.RecordKey, settings.RecordModifiers, out var recordError);
 
-        if (!regionRegistered && !fullScreenRegistered)
+        if (!regionRegistered && !fullScreenRegistered && !recordRegistered)
         {
-            error = $"Region: {regionError} Full screen: {fullScreenError}";
+            error = $"Region: {regionError} Full screen: {fullScreenError} Recording: {recordError}";
             return false;
         }
 
-        error = regionRegistered && fullScreenRegistered
-            ? null
-            : $"One shortcut could not be registered. Region: {regionError ?? "active"} Full screen: {fullScreenError ?? "active"}";
+        if (regionRegistered && fullScreenRegistered && recordRegistered)
+        {
+            error = null;
+            return true;
+        }
+
+        error =
+            $"One shortcut could not be registered. Region: {regionError ?? "active"} Full screen: {fullScreenError ?? "active"} Recording: {recordError ?? "active"}";
         return true;
     }
 
@@ -65,7 +73,12 @@ internal sealed class GlobalHotkeyManager : IDisposable
     {
         NativeMethods.UnregisterHotKey(_windowHandle, RegionHotkeyId);
         NativeMethods.UnregisterHotKey(_windowHandle, FullScreenHotkeyId);
+        NativeMethods.UnregisterHotKey(_windowHandle, RecordHotkeyId);
     }
 
     public void Dispose() => UnregisterAll();
+
+    private static bool SameCombo(string leftKey, int leftModifiers, string rightKey, int rightModifiers) =>
+        string.Equals(leftKey, rightKey, StringComparison.OrdinalIgnoreCase) &&
+        leftModifiers == rightModifiers;
 }

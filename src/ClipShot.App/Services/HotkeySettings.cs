@@ -10,6 +10,8 @@ internal sealed class HotkeySettings
     public int RegionModifiers { get; set; } = 0;
     public string FullScreenKey { get; set; } = "D1";
     public int FullScreenModifiers { get; set; } = 6;
+    public string RecordKey { get; set; } = "R";
+    public int RecordModifiers { get; set; } = 6;
 
     private static string SettingsPath => Path.Combine(AppPaths.RoamingDataDirectory, "settings.json");
 
@@ -27,10 +29,18 @@ internal sealed class HotkeySettings
                 !Enum.TryParse<Key>(settings.FullScreenKey, out var fullScreenKey) || fullScreenKey == Key.None)
                 return new HotkeySettings();
 
+            if (!Enum.TryParse<Key>(settings.RecordKey, out var recordKey) || recordKey == Key.None)
+            {
+                recordKey = Key.R;
+                settings.RecordModifiers = 6;
+            }
+
             settings.RegionKey = regionKey.ToString();
             settings.FullScreenKey = fullScreenKey.ToString();
+            settings.RecordKey = recordKey.ToString();
             settings.RegionModifiers &= 0x0F;
             settings.FullScreenModifiers &= 0x0F;
+            settings.RecordModifiers &= 0x0F;
             return settings;
         }
         catch
@@ -47,6 +57,8 @@ internal sealed class HotkeySettings
         settings.RegionModifiers = RegionModifiers;
         settings.FullScreenKey = FullScreenKey;
         settings.FullScreenModifiers = FullScreenModifiers;
+        settings.RecordKey = RecordKey;
+        settings.RecordModifiers = RecordModifiers;
         settings.Save();
     }
 
@@ -55,6 +67,8 @@ internal sealed class HotkeySettings
         RegionKey = RegionKey,
         RegionModifiers = RegionModifiers,
         FullScreenKey = FullScreenKey,
-        FullScreenModifiers = FullScreenModifiers
+        FullScreenModifiers = FullScreenModifiers,
+        RecordKey = RecordKey,
+        RecordModifiers = RecordModifiers
     };
 }

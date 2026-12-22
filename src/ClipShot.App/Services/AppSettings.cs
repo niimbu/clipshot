@@ -13,6 +13,8 @@ internal sealed class AppSettings
     public int RegionModifiers { get; set; } = 0;
     public string FullScreenKey { get; set; } = "D1";
     public int FullScreenModifiers { get; set; } = 6;
+    public string RecordKey { get; set; } = "R";
+    public int RecordModifiers { get; set; } = 6;
 
     public string OverlayCancelKey { get; set; } = "Escape";
     public int OverlayCancelModifiers { get; set; } = 0;
@@ -63,13 +65,28 @@ internal sealed class AppSettings
                 !Enum.TryParse<Key>(settings.FullScreenKey, out var fullScreenKey) || fullScreenKey == Key.None)
                 return new AppSettings();
 
+            if (!Enum.TryParse<Key>(settings.RecordKey, out var recordKey) || recordKey == Key.None)
+            {
+                recordKey = Key.R;
+                settings.RecordModifiers = 6;
+            }
+
             settings.RegionKey = regionKey.ToString();
             settings.FullScreenKey = fullScreenKey.ToString();
+            settings.RecordKey = recordKey.ToString();
             settings.RegionModifiers &= 0x0F;
             settings.FullScreenModifiers &= 0x0F;
+            settings.RecordModifiers &= 0x0F;
             settings.RegionDimOpacity = Math.Clamp(settings.RegionDimOpacity, 0, 0.9);
             settings.NumberingStyle = Math.Clamp(settings.NumberingStyle, 0, 3);
             AppShortcuts.Sanitize(settings);
+            if (SameHotkey(settings.RecordKey, settings.RecordModifiers, settings.RegionKey, settings.RegionModifiers) ||
+                SameHotkey(settings.RecordKey, settings.RecordModifiers, settings.FullScreenKey, settings.FullScreenModifiers))
+            {
+                settings.RecordKey = "R";
+                settings.RecordModifiers = 6;
+            }
+
             return settings;
         }
         catch
@@ -96,6 +113,8 @@ internal sealed class AppSettings
         RegionModifiers = RegionModifiers,
         FullScreenKey = FullScreenKey,
         FullScreenModifiers = FullScreenModifiers,
+        RecordKey = RecordKey,
+        RecordModifiers = RecordModifiers,
         OverlayCancelKey = OverlayCancelKey,
         OverlayCancelModifiers = OverlayCancelModifiers,
         OverlayConstrainKey = OverlayConstrainKey,
@@ -125,6 +144,12 @@ internal sealed class AppSettings
         RegionKey = RegionKey,
         RegionModifiers = RegionModifiers,
         FullScreenKey = FullScreenKey,
-        FullScreenModifiers = FullScreenModifiers
+        FullScreenModifiers = FullScreenModifiers,
+        RecordKey = RecordKey,
+        RecordModifiers = RecordModifiers
     };
+
+    private static bool SameHotkey(string leftKey, int leftModifiers, string rightKey, int rightModifiers) =>
+        string.Equals(leftKey, rightKey, StringComparison.OrdinalIgnoreCase) &&
+        leftModifiers == rightModifiers;
 }

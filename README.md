@@ -9,7 +9,7 @@
 <p align="center">
   <b>A screenshot tool that stays out of the way until you need it.</b><br>
   Press a key, drag a region or grab every display, mark it up in place,<br>
-  then copy with <kbd>Space</kbd> or save a PNG — all on this PC.
+  then copy with <kbd>Space</kbd> or save a PNG. Record a region or every display to an MP4 on this PC.
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@
   <tr>
     <td width="33%" valign="top">
       <h3>Hotkey → capture</h3>
-      Lives in the tray with global shortcuts. <kbd>PrtScn</kbd> starts a region on any display. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> grabs every screen. Capture, overlay, and editor shortcuts are editable in Settings.
+      Lives in the tray with global shortcuts. <kbd>PrtScn</kbd> starts a region on any display. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> grabs every screen. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> starts or stops a recording. Capture, overlay, editor, and recording shortcuts are editable in Settings.
     </td>
     <td width="33%" valign="top">
       <h3>Annotate before you share</h3>
@@ -72,6 +72,7 @@ Honest feature check — not a speed race. VelvetShot aims to be the calm middle
 | | VelvetShot | Snipping Tool | Greenshot | ShareX |
 |---|:---:|:---:|:---:|:---:|
 | Region + multi-monitor | Yes | Yes | Yes | Yes |
+| Local screen recording | Yes (region / all displays) | Yes | — | Yes |
 | Annotate before copy | Yes (in place) | Limited | Yes | Yes |
 | Blur / pixelate | Yes | — | Limited | Yes |
 | Numbered steps | Yes | — | — | Plugins / workarounds |
@@ -125,6 +126,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 ## What it does
 
 - **Capture.** Region on any monitor, or every connected display at once.
+- **Record.** Region or every display to an MP4 in `Videos\VelvetShot`. Stop saves; Cancel discards. No microphone, no system audio, no upload.
 - **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps, and stickers (emoji + tintable icons) — with thickness, opacity, and size you can tune while drawing or after select.
 - **Privacy.** Blur and pixelate with live preview; move, rescale, and dial strength / block size afterward.
 - **Edit.** Select, recolor with the swatches, move, endpoint grips, box handles, eraser, undo / redo.
@@ -139,6 +141,16 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 **Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. Those overlay keys can be changed in Settings. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
 
 **Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
+
+### Recording
+
+**Region.** Same overlay as a screenshot: dim outside the selection, <kbd>Shift</kbd> for a square, Esc or right-click to cancel. After you release the drag, VelvetShot records that area.
+
+**Every display.** Records the combined desktop of every connected monitor.
+
+**Controls.** A small always-on-top bar shows elapsed time, **Stop**, and **Cancel**. Stop writes the MP4. Cancel discards it. The default start/stop shortcut is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>; while idle it starts a region recording. Closing the hub still hides VelvetShot to the tray and recording continues.
+
+**Files.** Recordings stay on this PC. The default folder is `%USERPROFILE%\Videos\VelvetShot`. Files are named `VelvetShot-yyyyMMdd-HHmmss.mp4`. This version records video only — no microphone and no system audio. Window recording is not included.
 
 ### Annotation
 
@@ -162,9 +174,9 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ### App shell
 
-**Tray.** Closing the main window hides VelvetShot to the tray; shortcuts stay active. The first time, a balloon says so. Double-click the icon or choose **Open VelvetShot** to bring the window back. **Exit** quits.
+**Tray.** Closing the main window hides VelvetShot to the tray; shortcuts stay active. The first time, a balloon says so. Double-click the icon or choose **Open VelvetShot** to bring the window back. The tray menu can start a region or full-display recording, and can stop or cancel while a recording is running. **Exit** quits; if a recording is in progress it is stopped and saved first.
 
-**Shortcuts.** Defaults include <kbd>PrtScn</kbd> (region), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (full screen), overlay cancel/square, and the editor copy, close, undo, redo, delete, and constrain keys. Click a field, press a combination, it saves immediately. Hold-to-constrain fields take a single key. **Reset** restores defaults. Duplicate combos for actions that can fire together are rejected. If Windows will not register a capture combo, the status line says so.
+**Shortcuts.** Defaults include <kbd>PrtScn</kbd> (region), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (full screen), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> (recording), overlay cancel/square, and the editor copy, close, undo, redo, delete, and constrain keys. Click a field, press a combination, it saves immediately. Hold-to-constrain fields take a single key. **Reset** restores defaults. Duplicate combos for actions that can fire together are rejected, including a recording combo already used by region or full-screen capture. If Windows will not register a capture combo, the status line says so.
 
 **Startup.** Optional “Start VelvetShot in the tray when I sign in to Windows” (current-user Run entry — not a service).
 
@@ -215,8 +227,9 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 3. For a region, drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
 4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
 5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`VelvetShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
+6. To record, use **Record region** or **Record displays** on the hub or tray, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> for a region. **Stop** saves an MP4 under Videos\VelvetShot. **Cancel** discards it.
 
-That is the whole loop: **capture → mark → paste somewhere else.**
+That is the whole loop: **capture → mark → paste somewhere else.** Recording is a separate local MP4.
 
 ---
 
@@ -228,6 +241,7 @@ Every shortcut below except text-box editing keys can be changed in Settings. Th
 |---|---|---|
 | Anywhere | <kbd>PrtScn</kbd> | Start a region capture (default) |
 | Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> | Capture every display (default) |
+| Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | Start a region recording, or stop and save if one is running (default) |
 | Region overlay | drag | Choose the area |
 | Region overlay | <kbd>Shift</kbd> while dragging | Keep the selection square (default hold key) |
 | Region overlay | right-click or <kbd>Esc</kbd> | Cancel |
@@ -248,7 +262,7 @@ Caret movement, <kbd>Backspace</kbd>, and <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V<
 
 ## Privacy
 
-VelvetShot captures the screen **on your computer**. Images go to the clipboard or a folder you choose. There is **no telemetry** and **no account**.
+VelvetShot captures the screen **on your computer**. Images go to the clipboard or a folder you choose. Recordings are saved as MP4 files on this PC and are never uploaded. There is **no telemetry** and **no account**.
 
 GitHub installs talk to the network only when you:
 

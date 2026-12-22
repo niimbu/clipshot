@@ -60,4 +60,80 @@ public sealed class CaptureService
             NativeMethods.DeleteObject(handle);
         }
     }
+
+    /// <summary>
+    /// Live BGRA pixels for a virtual-screen rectangle. Used by local recording.
+    /// Width and height are rounded down to even values so H.264 can encode them.
+    /// </summary>
+    public CapturedFrame CaptureFrame(DrawingRectangle bounds)
+    {
+        var virtualScreen = System.Windows.Forms.SystemInformation.VirtualScreen;
+        var clipped = DrawingRectangle.Intersect(bounds, virtualScreen);
+        if (clipped.Width < 2 || clipped.Height < 2)
+            throw new InvalidOperationException("That recording area is too small.");
+
+        var width = clipped.Width & ~1;
+        var height = clipped.Height & ~1;
+        clipped = new DrawingRectangle(clipped.X, clipped.Y, width, height);
+
+        using var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+        using (var graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.Black);
+            try
+            {
+                graphics.CopyFromScreen(clipped.Left, clipped.Top, 0, 0, clipped.Size, CopyPixelOperation.SourceCopy);
+            }
+            catch (Exception)
+            {
+                foreach (var screen in System.Windows.Forms.Screen.AllScreens)
+                {
+                    var hit = DrawingRectangle.Intersect(screen.Bounds, clipped);
+                    if (hit.Width <= 0 || hit.Height <= 0)
+                        continue;
+
+                    try
+                    {
+                        graphics.CopyFromScreen(
+                            hit.Left,
+                            hit.Top,
+                            hit.Left - clipped.Left,
+                            hit.Top - clipped.Top,
+                            hit.Size,
+                            CopyPixelOperation.SourceCopy);
+                    }
+                    catch (Exception)
+                    {
+                        // A display can refuse a copy while it is disconnecting. Keep the rest.
+                    }
+                }
+            }
+        }
+
+        var data = bitmap.LockBits(
+            new DrawingRectangle(0, 0, width, height),
+            ImageLockMode.ReadOnly,
+            PixelFormat.Format32bppArgb);
+        try
+        {
+            var stride = width * 4;
+            var pixels = new byte[stride * height];
+            for (var y = 0; y < height; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(
+                    data.Scan0 + y * data.Stride,
+                    pixels,
+                    y * stride,
+                    stride);
+            }
+
+            return new CapturedFrame(width, height, pixels);
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+    }
 }
+
+public readonly record struct CapturedFrame(int Width, int Height, byte[] Bgra);
