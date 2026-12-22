@@ -55,7 +55,8 @@ internal static class AppShortcuts
         id is ShortcutId.OverlayConstrain or ShortcutId.EditorConstrain;
 
     public static bool IsGlobal(ShortcutId id) =>
-        id is ShortcutId.RegionCapture or ShortcutId.FullScreenCapture or ShortcutId.Record;
+        id is ShortcutId.RegionCapture or ShortcutId.FullScreenCapture or ShortcutId.Record
+            or ShortcutId.OverlayFullPage;
 
     public static string DisplayName(ShortcutId id) => id switch
     {

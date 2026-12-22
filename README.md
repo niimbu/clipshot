@@ -142,7 +142,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
 
-**Full page.** On the hub, choose **Full page**. A dialog lists open windows and browsers by app name and window title. Pick one, or press <kbd>Esc</kbd> to cancel. VelvetShot brings that window forward and stitches its full page, starting at the top. Capture stops when scrolling no longer changes the content or the stitch reaches 12,000 px, 40 frames, or 20 megapixels. <kbd>Esc</kbd> or right-click aborts the stitch. A capture that hits the limit keeps what was already stitched. The Full page key can be changed in Settings.
+**Full page.** Choose **Full page** on the hub, or press the Full page key (default <kbd>F</kbd>) from anywhere. A dialog lists open windows and browsers by app name and window title. Pick one, or press <kbd>Esc</kbd> to cancel. VelvetShot brings that window forward and stitches its full page, starting at the top. Capture stops when scrolling no longer changes the content or the stitch reaches 12,000 px, 40 frames, or 20 megapixels. <kbd>Esc</kbd> or right-click aborts the stitch. A capture that hits the limit keeps what was already stitched. The Full page key can be changed in Settings.
 
 ### Recording
 
@@ -226,7 +226,7 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 
 1. Launch VelvetShot — it stays in the tray so hotkeys work with the window closed.
 2. Press <kbd>PrtScn</kbd> (region) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the hub buttons.
-3. For a region, scroll the wheel if you need more of the page, then drag and release. The editor and tool panel open on that crop. <kbd>Shift</kbd> = square. Esc / right-click = cancel. For a whole page, use **Full page** on the hub, pick the window or browser, and wait for the stitch. Esc cancels the picker.
+3. For a region, scroll the wheel if you need more of the page, then drag and release. The editor and tool panel open on that crop. <kbd>Shift</kbd> = square. Esc / right-click = cancel. For a whole page, press <kbd>F</kbd> or use **Full page** on the hub, pick the window or browser, and wait for the stitch. Esc cancels the picker.
 4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
 5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`VelvetShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
 6. To record, use **Record region** or **Record displays** on the hub or tray, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> for a region. **Stop** saves an MP4 under Videos\VelvetShot, or the recording folder chosen in Settings. **Cancel** discards it.
@@ -245,7 +245,7 @@ Every shortcut below except text-box editing keys can be changed in Settings. Th
 | Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> | Capture every display (default) |
 | Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | Start a region recording, or stop and save if one is running (default) |
 | Region overlay | drag | Choose the area; release opens the editor and tool panel |
-| Hub | <kbd>F</kbd> or **Full page** | Choose a window or browser, then stitch its full page, up to 12,000 px (default) |
+| Anywhere | <kbd>F</kbd> or **Full page** | Choose a window or browser, then stitch its full page, up to 12,000 px (default) |
 | Region overlay | <kbd>Shift</kbd> while dragging | Keep the selection square (default hold key) |
 | Region overlay | right-click or <kbd>Esc</kbd> | Cancel |
 | Editor | <kbd>Space</kbd> | Copy and close (ignored while typing text) |

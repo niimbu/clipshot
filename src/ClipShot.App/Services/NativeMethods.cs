@@ -43,8 +43,13 @@ internal static class NativeMethods
     internal const int WsExTransparent = 0x00000020;
     internal const int WsExLayered = 0x00080000;
     internal const uint InputMouse = 0;
+    internal const uint InputKeyboard = 1;
     internal const uint MouseeventfWheel = 0x0800;
     internal const uint MouseeventfHwheel = 0x1000;
+    internal const uint KeyeventfKeyup = 0x0002;
+    internal const int VkHome = 0x24;
+    internal const int VkNext = 0x22;
+    internal const int VkPrior = 0x21;
     internal const int WmMouseWheel = 0x020A;
     internal const int WmMouseHWheel = 0x020E;
     internal const int VkShift = 0x10;
@@ -120,6 +125,44 @@ internal static class NativeMethods
         SendInput(1, [input], Marshal.SizeOf<Input>());
     }
 
+    internal static void SendVirtualKey(int virtualKey, bool control = false)
+    {
+        if (virtualKey == 0)
+            return;
+
+        var inputs = new List<Input>();
+        if (control)
+            inputs.Add(KeyboardKey(VkControl, down: true));
+        inputs.Add(KeyboardKey(virtualKey, down: true));
+        inputs.Add(KeyboardKey(virtualKey, down: false));
+        if (control)
+            inputs.Add(KeyboardKey(VkControl, down: false));
+        SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
+    }
+
+    internal static void PostMouseWheel(IntPtr hwnd, int delta, int screenX, int screenY)
+    {
+        if (hwnd == IntPtr.Zero || delta == 0)
+            return;
+
+        var wParam = (IntPtr)((delta & 0xFFFF) << 16);
+        var lParam = (IntPtr)((screenY << 16) | (screenX & 0xFFFF));
+        PostMessage(hwnd, WmMouseWheel, wParam, lParam);
+    }
+
+    private static Input KeyboardKey(int virtualKey, bool down) => new()
+    {
+        Type = InputKeyboard,
+        Data = new InputUnion
+        {
+            Keyboard = new KeyboardInput
+            {
+                Vk = (ushort)virtualKey,
+                Flags = down ? 0 : KeyeventfKeyup
+            }
+        }
+    };
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetCursorPos(out NativePoint point);
@@ -130,6 +173,10 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     internal static extern IntPtr WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll")]
     internal static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
@@ -237,6 +284,18 @@ internal static class NativeMethods
     {
         [FieldOffset(0)]
         public MouseInput Mouse;
+        [FieldOffset(0)]
+        public KeyboardInput Keyboard;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct KeyboardInput
+    {
+        public ushort Vk;
+        public ushort Scan;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
