@@ -51,6 +51,16 @@ internal sealed class AppSettings
     /// </summary>
     public int NumberingStyle { get; set; } = 0;
 
+    /// <summary>
+    /// Optional screenshot save folder. Empty keeps the current Save dialog location.
+    /// </summary>
+    public string? ScreenshotFolder { get; set; }
+
+    /// <summary>
+    /// Optional recording save folder. Empty keeps Videos\VelvetShot.
+    /// </summary>
+    public string? RecordingFolder { get; set; }
+
     private static string SettingsPath => Path.Combine(AppPaths.RoamingDataDirectory, "settings.json");
 
     public static AppSettings Load()
@@ -81,6 +91,8 @@ internal sealed class AppSettings
             settings.RecordModifiers &= 0x0F;
             settings.RegionDimOpacity = Math.Clamp(settings.RegionDimOpacity, 0, 0.9);
             settings.NumberingStyle = Math.Clamp(settings.NumberingStyle, 0, 3);
+            settings.ScreenshotFolder = NormalizeFolder(settings.ScreenshotFolder);
+            settings.RecordingFolder = NormalizeFolder(settings.RecordingFolder);
             AppShortcuts.Sanitize(settings);
             if (SameHotkey(settings.RecordKey, settings.RecordModifiers, settings.RegionKey, settings.RegionModifiers) ||
                 SameHotkey(settings.RecordKey, settings.RecordModifiers, settings.FullScreenKey, settings.FullScreenModifiers))
@@ -101,6 +113,8 @@ internal sealed class AppSettings
     {
         RegionDimOpacity = Math.Clamp(RegionDimOpacity, 0, 0.9);
         NumberingStyle = Math.Clamp(NumberingStyle, 0, 3);
+        ScreenshotFolder = NormalizeFolder(ScreenshotFolder);
+        RecordingFolder = NormalizeFolder(RecordingFolder);
         var directory = Path.GetDirectoryName(SettingsPath)!;
         Directory.CreateDirectory(directory);
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, new JsonSerializerOptions
@@ -140,8 +154,57 @@ internal sealed class AppSettings
         UpdateCloseKey = UpdateCloseKey,
         UpdateCloseModifiers = UpdateCloseModifiers,
         RegionDimOpacity = RegionDimOpacity,
-        NumberingStyle = NumberingStyle
+        NumberingStyle = NumberingStyle,
+        ScreenshotFolder = ScreenshotFolder,
+        RecordingFolder = RecordingFolder
     };
+
+    public string ResolveRecordingDirectory()
+    {
+        if (!string.IsNullOrWhiteSpace(RecordingFolder))
+            return RecordingFolder;
+        return AppPaths.DefaultRecordingsDirectory;
+    }
+
+    public string DescribeScreenshotFolder()
+    {
+        if (!string.IsNullOrWhiteSpace(ScreenshotFolder))
+            return ScreenshotFolder;
+        return AppPaths.DefaultScreenshotsFolderLabel;
+    }
+
+    public string DescribeRecordingFolder() => ResolveRecordingDirectory();
+
+    public void ApplyScreenshotSaveDialog(Microsoft.Win32.FileDialog dialog)
+    {
+        if (string.IsNullOrWhiteSpace(ScreenshotFolder))
+            return;
+
+        try
+        {
+            if (Directory.Exists(ScreenshotFolder))
+                dialog.InitialDirectory = ScreenshotFolder;
+        }
+        catch
+        {
+            // Leave the dialog on the current Windows location.
+        }
+    }
+
+    private static string? NormalizeFolder(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+
+        try
+        {
+            return Path.GetFullPath(path.Trim());
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     public HotkeySettings AsHotkeys() => new()
     {

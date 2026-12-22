@@ -97,7 +97,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 <p align="center">
   <img src="docs/images/velvetshot-hub.png" alt="VelvetShot capture-first hub" width="620"><br>
-  <sub><b>Hub.</b> Capture first. Shortcuts, startup, and region dim sit under Settings.</sub>
+  <sub><b>Hub.</b> Capture first. Save folders, shortcuts, startup, and region dim sit under Settings.</sub>
 </p>
 
 <br>
@@ -118,7 +118,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 <p align="center">
   <img src="docs/images/velvetshot-settings.png" alt="Settings expander with shortcuts and region dim" width="620"><br>
-  <sub><b>Settings.</b> Shortcuts are grouped by capture, overlay, editor, and dialogs. Click a field, press a new combo — it saves immediately. Tune startup and region dim 0–90%.</sub>
+  <sub><b>Settings.</b> Choose screenshot and recording folders, remap grouped shortcuts, and tune startup and region dim 0–90%. Changes save immediately.</sub>
 </p>
 
 ---
@@ -126,7 +126,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 ## What it does
 
 - **Capture.** Region on any monitor, or every connected display at once.
-- **Record.** Region or every display to an MP4 in `Videos\VelvetShot`. Stop saves; Cancel discards. No microphone, no system audio, no upload.
+- **Record.** Region or every display to an MP4 in `Videos\VelvetShot`, or a folder you choose in Settings. Stop saves; Cancel discards. No microphone, no system audio, no upload.
 - **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps, and stickers (emoji + tintable icons) — with thickness, opacity, and size you can tune while drawing or after select.
 - **Privacy.** Blur and pixelate with live preview; move, rescale, and dial strength / block size afterward.
 - **Edit.** Select, recolor with the swatches, move, endpoint grips, box handles, eraser, undo / redo.
@@ -150,7 +150,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Controls.** A small always-on-top bar shows elapsed time, **Stop**, and **Cancel**. Stop writes the MP4. Cancel discards it. The default start/stop shortcut is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>; while idle it starts a region recording. Closing the hub still hides VelvetShot to the tray and recording continues.
 
-**Files.** Recordings stay on this PC. The default folder is `%USERPROFILE%\Videos\VelvetShot`. Files are named `VelvetShot-yyyyMMdd-HHmmss.mp4`. This version records video only — no microphone and no system audio. Window recording is not included.
+**Files.** Recordings stay on this PC. The default folder is `%USERPROFILE%\Videos\VelvetShot`. Settings can point recordings and screenshot Save dialogs at folders you choose. Files are named `VelvetShot-yyyyMMdd-HHmmss.mp4`. This version records video only — no microphone and no system audio. Window recording is not included.
 
 ### Annotation
 
@@ -227,7 +227,7 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 3. For a region, scroll the wheel if you need more of the page, then drag and release. **Capture** or <kbd>Enter</kbd> takes the visible crop. **Full page** stitches the scrollable page in that width. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
 4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
 5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`VelvetShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
-6. To record, use **Record region** or **Record displays** on the hub or tray, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> for a region. **Stop** saves an MP4 under Videos\VelvetShot. **Cancel** discards it.
+6. To record, use **Record region** or **Record displays** on the hub or tray, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> for a region. **Stop** saves an MP4 under Videos\VelvetShot, or the recording folder chosen in Settings. **Cancel** discards it.
 
 That is the whole loop: **capture → mark → paste somewhere else.** Recording is a separate local MP4.
 

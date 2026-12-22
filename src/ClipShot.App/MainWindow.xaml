@@ -221,7 +221,7 @@
             <Expander.Header>
                 <StackPanel>
                     <TextBlock Text="Settings" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
-                    <TextBlock Text="Shortcuts, startup, and overlay"
+                    <TextBlock Text="Folders, shortcuts, startup, and overlay"
                                FontSize="12"
                                Foreground="{StaticResource MutedBrush}"
                                Margin="0,2,0,0"/>
@@ -229,7 +229,69 @@
             </Expander.Header>
 
             <StackPanel>
-                <Grid>
+                <Border Style="{StaticResource SettingsGroup}">
+                    <StackPanel>
+                        <TextBlock Text="Save folders"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource InkBrush}"/>
+                        <TextBlock Text="Choose where screenshots and recordings are saved. Changes save immediately."
+                                   FontSize="12"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Margin="0,4,0,12"
+                                   TextWrapping="Wrap"/>
+
+                        <TextBlock Text="Screenshots" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                        <TextBlock x:Name="ScreenshotFolderText"
+                                   FontSize="12"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Margin="0,4,0,8"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.Name="Screenshot save folder"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Choose folder"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="12,7"
+                                    FontSize="12"
+                                    Click="ChooseScreenshotFolder_Click"
+                                    AutomationProperties.Name="Choose screenshot folder"/>
+                            <Button Content="Use default"
+                                    Style="{StaticResource QuietButton}"
+                                    Padding="10,7"
+                                    FontSize="12"
+                                    Margin="8,0,0,0"
+                                    Click="ResetScreenshotFolder_Click"
+                                    AutomationProperties.Name="Use default screenshot folder"/>
+                        </StackPanel>
+
+                        <Border Height="1" Background="#33FFFFFF" Margin="0,14,0,14"/>
+
+                        <TextBlock Text="Screen recordings" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                        <TextBlock x:Name="RecordingFolderText"
+                                   FontSize="12"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Margin="0,4,0,8"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.Name="Recording save folder"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Choose folder"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="12,7"
+                                    FontSize="12"
+                                    Click="ChooseRecordingFolder_Click"
+                                    AutomationProperties.Name="Choose recording folder"/>
+                            <Button Content="Use default"
+                                    Style="{StaticResource QuietButton}"
+                                    Padding="10,7"
+                                    FontSize="12"
+                                    Margin="8,0,0,0"
+                                    Click="ResetRecordingFolder_Click"
+                                    AutomationProperties.Name="Use default recording folder"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -239,8 +301,9 @@
                         <TextBlock Text="Click a shortcut, then press the new keys. Hold fields take one key. Esc leaves the field. Changes save immediately."
                                    FontSize="12"
                                    Foreground="{StaticResource MutedBrush}"
-                                   Margin="0,3,0,0"
-                                   TextWrapping="Wrap"/>
+                                   Margin="0,4,0,0"
+                                   TextWrapping="Wrap"
+                                   LineHeight="18"/>
                     </StackPanel>
                     <Button Grid.Column="1"
                             Content="Reset"
@@ -251,28 +314,22 @@
                 </Grid>
 
                 <ScrollViewer Margin="0,12,0,0"
-                              MaxHeight="420"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              CanContentScroll="False">
+                              MaxHeight="380"
+                              Style="{StaticResource SettingsScrollViewer}">
                     <StackPanel>
-                        <Border Background="#18FFFFFF"
-                                BorderBrush="{StaticResource LineBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
-                                Padding="12,10,12,6">
+                        <Border Style="{StaticResource SettingsGroup}">
                             <StackPanel>
                                 <TextBlock Text="Capture and recording"
                                            FontSize="12"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource InkBrush}"
-                                           Margin="0,0,0,8"/>
-                                <Grid Margin="0,0,0,8">
+                                           Margin="0,0,0,10"/>
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Region capture" Text="Region capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Region capture" Text="Region capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              x:Name="RegionHotkeyBox"
                                              Tag="RegionCapture"
@@ -283,12 +340,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Full-screen capture" Text="Full-screen capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Full-screen capture" Text="Full-screen capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              x:Name="FullScreenHotkeyBox"
                                              Tag="FullScreenCapture"
@@ -299,12 +356,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Recording" Text="Recording" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Recording" Text="Recording" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              x:Name="RecordHotkeyBox"
                                              Tag="Record"
@@ -318,24 +375,19 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#18FFFFFF"
-                                BorderBrush="{StaticResource LineBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
-                                Padding="12,10,12,6"
-                                Margin="0,10,0,0">
+                        <Border Style="{StaticResource SettingsGroup}" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Text="Region overlay"
                                            FontSize="12"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource InkBrush}"
-                                           Margin="0,0,0,8"/>
-                                <Grid Margin="0,0,0,8">
+                                           Margin="0,0,0,10"/>
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Cancel region" Text="Cancel region" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Cancel region" Text="Cancel region" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="OverlayCancel"
                                              Style="{StaticResource HotkeyBox}"
@@ -345,12 +397,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Square region" Text="Square region (hold)" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Square region" Text="Square region (hold)" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="OverlayConstrain"
                                              Style="{StaticResource HotkeyBox}"
@@ -360,12 +412,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Full page capture" Text="Full page capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Full page capture" Text="Full page capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="OverlayFullPage"
                                              Style="{StaticResource HotkeyBox}"
@@ -378,24 +430,19 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#18FFFFFF"
-                                BorderBrush="{StaticResource LineBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
-                                Padding="12,10,12,6"
-                                Margin="0,10,0,0">
+                        <Border Style="{StaticResource SettingsGroup}" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Text="Editor"
                                            FontSize="12"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource InkBrush}"
-                                           Margin="0,0,0,8"/>
-                                <Grid Margin="0,0,0,8">
+                                           Margin="0,0,0,10"/>
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Copy and close" Text="Copy and close" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Copy and close" Text="Copy and close" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorCopy"
                                              Style="{StaticResource HotkeyBox}"
@@ -405,12 +452,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Close editor" Text="Close editor" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Close editor" Text="Close editor" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorClose"
                                              Style="{StaticResource HotkeyBox}"
@@ -420,12 +467,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Cancel text label" Text="Cancel text label" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Cancel text label" Text="Cancel text label" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorCancelText"
                                              Style="{StaticResource HotkeyBox}"
@@ -435,12 +482,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Delete" Text="Delete" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Delete" Text="Delete" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorDelete"
                                              Style="{StaticResource HotkeyBox}"
@@ -450,12 +497,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Undo" Text="Undo" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Undo" Text="Undo" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorUndo"
                                              Style="{StaticResource HotkeyBox}"
@@ -465,12 +512,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Redo" Text="Redo" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Redo" Text="Redo" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorRedo"
                                              Style="{StaticResource HotkeyBox}"
@@ -480,12 +527,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40" Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Redo (alternate)" Text="Redo (alternate)" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Redo (alternate)" Text="Redo (alternate)" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorRedoAlternate"
                                              Style="{StaticResource HotkeyBox}"
@@ -495,12 +542,12 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,8">
+                                <Grid MinHeight="40">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Constrain drawing" Text="Constrain drawing (hold)" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Constrain drawing" Text="Constrain drawing (hold)" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="EditorConstrain"
                                              Style="{StaticResource HotkeyBox}"
@@ -513,24 +560,19 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#18FFFFFF"
-                                BorderBrush="{StaticResource LineBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
-                                Padding="12,10,12,6"
-                                Margin="0,10,0,0">
+                        <Border Style="{StaticResource SettingsGroup}" Margin="0,12,0,0">
                             <StackPanel>
                                 <TextBlock Text="Dialogs"
                                            FontSize="12"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource InkBrush}"
-                                           Margin="0,0,0,8"/>
-                                <Grid Margin="0,0,0,8">
+                                           Margin="0,0,0,10"/>
+                                <Grid MinHeight="40">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="168"/>
+                                        <ColumnDefinition Width="176"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Tag="Close update dialog" Text="Close update dialog" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Tag="Close update dialog" Text="Close update dialog" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                     <TextBox Grid.Column="1"
                                              Tag="UpdateClose"
                                              Style="{StaticResource HotkeyBox}"
@@ -545,15 +587,10 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Border Background="#18FFFFFF"
-                        BorderBrush="{StaticResource LineBrush}"
-                        BorderThickness="1"
-                        CornerRadius="14"
-                        Padding="12,12"
-                        Margin="0,12,0,0">
+                <Border Style="{StaticResource SettingsGroup}" Margin="0,14,0,0">
                     <StackPanel>
                         <TextBlock Text="Startup"
-                                   FontSize="12"
+                                   FontSize="13"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource InkBrush}"
                                    Margin="0,0,0,10"/>
@@ -566,12 +603,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Background="#18FFFFFF"
-                        BorderBrush="{StaticResource LineBrush}"
-                        BorderThickness="1"
-                        CornerRadius="14"
-                        Padding="12,12"
-                        Margin="0,10,0,0">
+                <Border Style="{StaticResource SettingsGroup}" Margin="0,12,0,0">
                     <StackPanel>
                         <DockPanel LastChildFill="True">
                             <TextBlock DockPanel.Dock="Right"
@@ -584,7 +616,7 @@
                                        MinWidth="36"
                                        TextAlignment="Right"/>
                             <TextBlock Text="Region dim"
-                                       FontSize="12"
+                                       FontSize="13"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource InkBrush}"
                                        VerticalAlignment="Center"/>
@@ -592,7 +624,7 @@
                         <TextBlock Text="How dark the overlay is outside the selected region."
                                    FontSize="12"
                                    Foreground="{StaticResource MutedBrush}"
-                                   Margin="0,4,0,8"
+                                   Margin="0,6,0,10"
                                    TextWrapping="Wrap"/>
                         <Slider x:Name="DimOpacitySlider"
                                 Minimum="0"

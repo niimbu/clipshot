@@ -50,6 +50,14 @@ internal static class AppPaths
         }
     }
 
+    /// <summary>
+    /// Screenshot saves currently have no dedicated folder. Save dialogs open in the
+    /// last folder Windows remembers (or the process folder). Settings shows this
+    /// label until the user chooses a folder.
+    /// </summary>
+    public const string DefaultScreenshotsFolderLabel =
+        "Default — Save dialog uses the last folder Windows remembers";
+
     private static void MigrateDirectoryIfNeeded(string legacy, string current)
     {
         try
