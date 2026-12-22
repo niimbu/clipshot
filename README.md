@@ -104,7 +104,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 <p align="center">
   <img src="docs/images/velvetshot-region.png" alt="Region selection with dimmed desktop" width="820"><br>
-  <sub><b>Region.</b> Drag on any display. Outside dims. Wheel scrolls the page underneath. Hold <kbd>Shift</kbd> for a square. Esc or right-click cancels. Both keys are editable.</sub>
+  <sub><b>Region.</b> Drag on any display. Outside dims. Wheel scrolls the page underneath. After you release, Capture keeps the visible crop or Full page stitches the scrollable page. Hold <kbd>Shift</kbd> for a square. Esc or right-click cancels.</sub>
 </p>
 
 <br>
@@ -138,7 +138,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ### Capture
 
-**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Scroll the mouse wheel to move the page, navigator, or other content underneath, then finish the region. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. Those overlay keys can be changed in Settings. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
+**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Scroll the mouse wheel to move the page, navigator, or other content underneath. Release the drag to keep the selection, then choose **Capture** (or <kbd>Enter</kbd>) for the visible crop, or **Full page** to scroll the page under that region and stitch one tall image of the same width. Full page starts at the top of the page, stops when scrolling no longer changes the content or a length limit is reached, and <kbd>Esc</kbd> or right-click aborts it. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. Overlay keys, including Full page, can be changed in Settings. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
 
 **Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
 
@@ -224,7 +224,7 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 
 1. Launch VelvetShot — it stays in the tray so hotkeys work with the window closed.
 2. Press <kbd>PrtScn</kbd> (region) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the hub buttons.
-3. For a region, scroll the wheel if you need more of the page, then drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
+3. For a region, scroll the wheel if you need more of the page, then drag and release. **Capture** or <kbd>Enter</kbd> takes the visible crop. **Full page** stitches the scrollable page in that width. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
 4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
 5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`VelvetShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
 6. To record, use **Record region** or **Record displays** on the hub or tray, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> for a region. **Stop** saves an MP4 under Videos\VelvetShot. **Cancel** discards it.
@@ -243,6 +243,8 @@ Every shortcut below except text-box editing keys can be changed in Settings. Th
 | Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> | Capture every display (default) |
 | Anywhere | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | Start a region recording, or stop and save if one is running (default) |
 | Region overlay | drag | Choose the area |
+| Region overlay | <kbd>Enter</kbd> or **Capture** | Capture the visible selection |
+| Region overlay | <kbd>F</kbd> or **Full page** | Stitch the whole scrollable page in the selected width (default) |
 | Region overlay | <kbd>Shift</kbd> while dragging | Keep the selection square (default hold key) |
 | Region overlay | right-click or <kbd>Esc</kbd> | Cancel |
 | Editor | <kbd>Space</kbd> | Copy and close (ignored while typing text) |

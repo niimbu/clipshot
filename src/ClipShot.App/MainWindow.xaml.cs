@@ -768,7 +768,9 @@ public partial class MainWindow : Window
         {
             StatusText.Text = id == ShortcutId.EditorCancelText
                 ? "Cancel text cannot use typing or text-editing keys"
-                : "That key cannot be used for this shortcut";
+                : id == ShortcutId.OverlayFullPage
+                    ? "Full page capture cannot use Enter; Enter captures the visible selection"
+                    : "That key cannot be used for this shortcut";
             UpdateHotkeyLabels();
             return;
         }

@@ -19,6 +19,8 @@ internal sealed class AppSettings
     public string OverlayCancelKey { get; set; } = "Escape";
     public int OverlayCancelModifiers { get; set; } = 0;
     public string OverlayConstrainKey { get; set; } = "LeftShift";
+    public string OverlayFullPageKey { get; set; } = "F";
+    public int OverlayFullPageModifiers { get; set; } = 0;
 
     public string EditorCopyKey { get; set; } = "Space";
     public int EditorCopyModifiers { get; set; } = 0;
@@ -118,6 +120,8 @@ internal sealed class AppSettings
         OverlayCancelKey = OverlayCancelKey,
         OverlayCancelModifiers = OverlayCancelModifiers,
         OverlayConstrainKey = OverlayConstrainKey,
+        OverlayFullPageKey = OverlayFullPageKey,
+        OverlayFullPageModifiers = OverlayFullPageModifiers,
         EditorCopyKey = EditorCopyKey,
         EditorCopyModifiers = EditorCopyModifiers,
         EditorCloseKey = EditorCloseKey,

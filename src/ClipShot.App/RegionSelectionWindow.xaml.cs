@@ -24,6 +24,7 @@ public partial class RegionSelectionWindow : Window
     private readonly string? _hint;
     private readonly ShortcutChord _cancelChord;
     private readonly ShortcutChord _squareChord;
+    private readonly ShortcutChord _fullPageChord;
     private bool _isSelecting;
     private Rect? _hole;
     private DrawingRectangle? _selection;
@@ -46,14 +47,22 @@ public partial class RegionSelectionWindow : Window
         var settings = AppSettings.Load();
         _cancelChord = AppShortcuts.Get(settings, ShortcutId.OverlayCancel);
         _squareChord = AppShortcuts.Get(settings, ShortcutId.OverlayConstrain);
+        _fullPageChord = AppShortcuts.Get(settings, ShortcutId.OverlayFullPage);
         ApplyDimStyle();
         DisplayLayout.Attach(this, screen.Bounds);
-        var action = !string.IsNullOrWhiteSpace(_hint) && _hint.Contains("record", StringComparison.OrdinalIgnoreCase)
-            ? "Drag to record"
-            : "Drag to select";
-        HintText.Text =
-            $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels";
+        var recording = IsRecordingHint();
+        var action = recording ? "Drag to record" : "Drag to select";
+        HintText.Text = recording
+            ? $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels"
+            : $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  Full page after select  ·  {AppShortcuts.Format(_cancelChord)} cancels";
+        FullPageButton.Content = "Full page";
+        FullPageButton.ToolTip = $"Capture the whole scrollable page ({AppShortcuts.Format(_fullPageChord)})";
+        CaptureButton.ToolTip = "Capture the visible selection (Enter)";
     }
+
+    private bool IsRecordingHint() =>
+        _session.BoundsOnly ||
+        (!string.IsNullOrWhiteSpace(_hint) && _hint.Contains("record", StringComparison.OrdinalIgnoreCase));
 
     internal void ExcludeFromCapture()
     {
@@ -111,6 +120,7 @@ public partial class RegionSelectionWindow : Window
             SelectionShade.Visibility = Visibility.Collapsed;
             SelectionRect.Visibility = Visibility.Collapsed;
             SizeBadge.Visibility = Visibility.Collapsed;
+            ActionBar.Visibility = Visibility.Collapsed;
             HintBorder.Visibility = Visibility.Visible;
             RefreshDimOverlay(null);
             return;
@@ -123,6 +133,7 @@ public partial class RegionSelectionWindow : Window
             SelectionShade.Visibility = Visibility.Collapsed;
             SelectionRect.Visibility = Visibility.Collapsed;
             SizeBadge.Visibility = Visibility.Collapsed;
+            ActionBar.Visibility = Visibility.Collapsed;
             RefreshDimOverlay(null);
             return;
         }
@@ -169,8 +180,23 @@ public partial class RegionSelectionWindow : Window
         ApplyDimStyle();
     }
 
+    private void CaptureButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _session.ConfirmSelection();
+    }
+
+    private void FullPageButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _session.StartFullPage();
+    }
+
     private void SelectionCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (_session.FullPageInFlight)
+            return;
+
         _isSelecting = true;
         HintBorder.Visibility = Visibility.Collapsed;
         _session.BeginDrag(ToVirtualPixel(e.GetPosition(SelectionCanvas)));
@@ -216,6 +242,31 @@ public partial class RegionSelectionWindow : Window
         SizeBadge.Visibility = Visibility.Visible;
         HintBorder.Visibility = Visibility.Collapsed;
         PositionSizeBadge(bounds);
+        UpdateActionBar(bounds);
+    }
+
+    private void UpdateActionBar(Rect bounds)
+    {
+        if (!_session.SelectionLocked || _session.BoundsOnly || _session.FullPageInFlight)
+        {
+            ActionBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ActionBar.Visibility = Visibility.Visible;
+        ActionBar.UpdateLayout();
+        var canvasWidth = Math.Max(RootGrid.ActualWidth, ActualWidth);
+        var canvasHeight = Math.Max(RootGrid.ActualHeight, ActualHeight);
+        var barWidth = Math.Max(ActionBar.ActualWidth, 190);
+        var barHeight = Math.Max(ActionBar.ActualHeight, 40);
+        var left = Clamp(bounds.Left + (bounds.Width - barWidth) / 2, 10, canvasWidth - barWidth - 10);
+        var top = bounds.Bottom + 10;
+        if (top + barHeight > canvasHeight - 10)
+            top = bounds.Top - barHeight - 10;
+        if (top < 10)
+            top = Clamp(bounds.Bottom - barHeight - 10, 10, Math.Max(10, canvasHeight - barHeight - 10));
+
+        ActionBar.Margin = new Thickness(left, top, 0, 0);
     }
 
     private void PositionSizeBadge(Rect bounds)
@@ -296,6 +347,23 @@ public partial class RegionSelectionWindow : Window
         if (AppShortcuts.Matches(e, _cancelChord))
         {
             _session.Cancel();
+            e.Handled = true;
+            return;
+        }
+
+        if (_session.BoundsOnly || !_session.SelectionLocked || _session.FullPageInFlight)
+            return;
+
+        if (AppShortcuts.Matches(e, _fullPageChord))
+        {
+            _session.StartFullPage();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Return && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            _session.ConfirmSelection();
             e.Handled = true;
         }
     }
