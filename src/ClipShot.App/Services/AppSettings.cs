@@ -213,7 +213,9 @@ internal sealed class AppSettings
         FullScreenKey = FullScreenKey,
         FullScreenModifiers = FullScreenModifiers,
         RecordKey = RecordKey,
-        RecordModifiers = RecordModifiers
+        RecordModifiers = RecordModifiers,
+        FullPageKey = OverlayFullPageKey,
+        FullPageModifiers = OverlayFullPageModifiers
     };
 
     private static bool SameHotkey(string leftKey, int leftModifiers, string rightKey, int rightModifiers) =>

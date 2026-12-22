@@ -536,7 +536,7 @@
                                     <TextBox Grid.Column="1"
                                              Tag="OverlayFullPage"
                                              Style="{StaticResource HotkeyBox}"
-                                             ToolTip="Click, then press the keys that start a full page capture from the hub"
+                                             ToolTip="Click, then press the keys that start a full page capture"
                                              AutomationProperties.Name="Full page capture shortcut"
                                              PreviewKeyDown="ShortcutBox_PreviewKeyDown"
                                              GotFocus="HotkeyBox_GotFocus"

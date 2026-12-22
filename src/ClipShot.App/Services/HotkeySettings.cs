@@ -12,6 +12,8 @@ internal sealed class HotkeySettings
     public int FullScreenModifiers { get; set; } = 6;
     public string RecordKey { get; set; } = "R";
     public int RecordModifiers { get; set; } = 6;
+    public string FullPageKey { get; set; } = "F";
+    public int FullPageModifiers { get; set; } = 0;
 
     private static string SettingsPath => Path.Combine(AppPaths.RoamingDataDirectory, "settings.json");
 
@@ -41,6 +43,14 @@ internal sealed class HotkeySettings
             settings.RegionModifiers &= 0x0F;
             settings.FullScreenModifiers &= 0x0F;
             settings.RecordModifiers &= 0x0F;
+            if (!Enum.TryParse<Key>(settings.FullPageKey, out var fullPageKey) || fullPageKey == Key.None)
+            {
+                fullPageKey = Key.F;
+                settings.FullPageModifiers = 0;
+            }
+
+            settings.FullPageKey = fullPageKey.ToString();
+            settings.FullPageModifiers &= 0x0F;
             return settings;
         }
         catch
@@ -59,6 +69,8 @@ internal sealed class HotkeySettings
         settings.FullScreenModifiers = FullScreenModifiers;
         settings.RecordKey = RecordKey;
         settings.RecordModifiers = RecordModifiers;
+        settings.OverlayFullPageKey = FullPageKey;
+        settings.OverlayFullPageModifiers = FullPageModifiers;
         settings.Save();
     }
 
@@ -69,6 +81,8 @@ internal sealed class HotkeySettings
         FullScreenKey = FullScreenKey,
         FullScreenModifiers = FullScreenModifiers,
         RecordKey = RecordKey,
-        RecordModifiers = RecordModifiers
+        RecordModifiers = RecordModifiers,
+        FullPageKey = FullPageKey,
+        FullPageModifiers = FullPageModifiers
     };
 }

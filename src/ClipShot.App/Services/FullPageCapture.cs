@@ -90,7 +90,15 @@ internal static class FullPageCapture
 
                 if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
                 {
-                    if (stagnant == 0 && notches < 10)
+                    if (stagnant == 0)
+                    {
+                        await ScrollWithKeyAsync(target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
+                        stagnant++;
+                        frameIndex--;
+                        continue;
+                    }
+
+                    if (stagnant == 1 && notches < 10)
                     {
                         notches = Math.Min(10, notches + 3);
                         stagnant++;
@@ -169,7 +177,23 @@ internal static class FullPageCapture
             var next = CropRegion(captureService.CaptureDesktop(), region);
             showChrome();
             if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
-                return;
+            {
+                if (i == 0)
+                {
+                    await ScrollWithKeyAsync(target, NativeMethods.VkHome, cancelled, control: true)
+                        .ConfigureAwait(true);
+                    hideChrome();
+                    await Task.Delay(16).ConfigureAwait(true);
+                    next = CropRegion(captureService.CaptureDesktop(), region);
+                    showChrome();
+                    if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+                        return;
+                }
+                else
+                {
+                    return;
+                }
+            }
 
             previous = next;
         }
@@ -182,6 +206,22 @@ internal static class FullPageCapture
 
         FocusTarget(target);
         NativeMethods.SendMouseWheel(delta, horizontal: false);
+        var hwnd = NativeMethods.RootWindowFromPoint(target.X, target.Y);
+        NativeMethods.PostMouseWheel(hwnd, delta, target.X, target.Y);
+        await Task.Delay(SettleMs).ConfigureAwait(true);
+    }
+
+    private static async Task ScrollWithKeyAsync(
+        NativeMethods.NativePoint target,
+        int virtualKey,
+        Func<bool> cancelled,
+        bool control = false)
+    {
+        if (cancelled())
+            return;
+
+        FocusTarget(target);
+        NativeMethods.SendVirtualKey(virtualKey, control);
         await Task.Delay(SettleMs).ConfigureAwait(true);
     }
 
@@ -190,7 +230,12 @@ internal static class FullPageCapture
         NativeMethods.SetCursorPos(target.X, target.Y);
         var hwnd = NativeMethods.RootWindowFromPoint(target.X, target.Y);
         if (hwnd != IntPtr.Zero)
+        {
+            if (NativeMethods.IsIconic(hwnd))
+                NativeMethods.ShowWindow(hwnd, NativeMethods.SwRestore);
             NativeMethods.SetForegroundWindow(hwnd);
+        }
+
         NativeMethods.SetCursorPos(target.X, target.Y);
     }
 
@@ -382,8 +427,8 @@ internal sealed class FullPageProgressWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         Topmost = true;
-        ShowActivated = true;
-        Focusable = true;
+        ShowActivated = false;
+        Focusable = false;
         Width = 420;
         Height = 48;
         WindowStartupLocation = WindowStartupLocation.Manual;

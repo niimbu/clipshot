@@ -582,6 +582,10 @@ public partial class MainWindow : Window
                 case GlobalHotkeyManager.RecordHotkeyId:
                     ToggleRecordingFromHotkey();
                     break;
+                case GlobalHotkeyManager.FullPageHotkeyId:
+                    if (!IsRecordingActive && Keyboard.FocusedElement is not TextBox)
+                        _ = CaptureFullPageAsync(IsVisible);
+                    break;
                 case RecordingSaveHotkeyId:
                     if (_regionRecording && _recorder is not null)
                         _ = StopRecordingAsync(save: true);
@@ -1049,7 +1053,9 @@ public partial class MainWindow : Window
             candidate.FullScreenKey != _activeSettings.FullScreenKey ||
             candidate.FullScreenModifiers != _activeSettings.FullScreenModifiers ||
             candidate.RecordKey != _activeSettings.RecordKey ||
-            candidate.RecordModifiers != _activeSettings.RecordModifiers;
+            candidate.RecordModifiers != _activeSettings.RecordModifiers ||
+            candidate.OverlayFullPageKey != _activeSettings.OverlayFullPageKey ||
+            candidate.OverlayFullPageModifiers != _activeSettings.OverlayFullPageModifiers;
 
         string? error = null;
         if (globalChanged)

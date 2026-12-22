@@ -16,6 +16,9 @@ internal static class FullPageWindowCapture
         if (!WindowCatalog.TryGetCaptureBounds(hwnd, out var region))
             return null;
 
+        NativeMethods.SetForegroundWindow(hwnd);
+        await Task.Delay(80).ConfigureAwait(true);
+
         var host = Screen.FromHandle(hwnd);
         var monitorBounds = host.Bounds;
         region = DrawingRectangle.Intersect(region, monitorBounds);
@@ -41,8 +44,7 @@ internal static class FullPageWindowCapture
                     cancelled = true;
             };
             progress.Show();
-            progress.Activate();
-            progress.Focus();
+            NativeMethods.SetForegroundWindow(hwnd);
 
             return await FullPageCapture.CaptureAsync(
                 captureService,
@@ -60,7 +62,7 @@ internal static class FullPageWindowCapture
                         return;
                     if (!progress.IsVisible)
                         progress.Show();
-                    progress.Activate();
+                    NativeMethods.SetForegroundWindow(hwnd);
                 },
                 setStatus: text => progress?.SetStatus($"{text}  ·  {AppShortcuts.Format(cancelChord)} cancels"));
         }
