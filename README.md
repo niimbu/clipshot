@@ -152,7 +152,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Controls.** A small always-on-top bar shows elapsed time, **Stop**, and **Cancel**. Stop writes the MP4. Cancel discards it. The default start/stop shortcut is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>; while idle it starts a region recording. Closing the hub still hides VelvetShot to the tray and recording continues.
 
-**Files.** Recordings stay on this PC. The default folder is `%USERPROFILE%\Videos\VelvetShot`. Settings can point recordings and screenshot Save dialogs at folders you choose. Files are named `VelvetShot-yyyyMMdd-HHmmss.mp4`. This version records video only — no microphone and no system audio. Window recording is not included.
+**Files.** Recordings stay on this PC. The default folder is `%USERPROFILE%\Videos\VelvetShot`. Settings can point recordings and screenshot Save dialogs at folders you choose. Files are named `VelvetShot-yyyyMMdd-HHmmss.mp4`. After a recording is saved, a notice offers **Show in folder**. This version records video only — no microphone and no system audio. Window recording is not included.
 
 ### Annotation
 
