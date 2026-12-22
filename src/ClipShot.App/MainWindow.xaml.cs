@@ -44,8 +44,15 @@ public partial class MainWindow : Window
     private DispatcherTimer? _shellWait;
     private ScreenRecorder? _recorder;
     private RecordingControlWindow? _recordingControl;
+    private readonly List<RecordingRegionDimWindow> _recordingDimWindows = new();
     private bool _recordingSelecting;
+    private bool _regionRecording;
     private bool _restoreHubAfterRecording;
+    private const int RecordingSaveHotkeyId = 11;
+    private const int RecordingCancelHotkeyId = 12;
+    private DispatcherTimer? _regionRecordingKeyTimer;
+    private bool _recordingSaveHotkey;
+    private bool _recordingCancelHotkey;
     private DispatcherTimer? _hotkeyRetry;
     private int _hotkeyAttempts;
     private bool _openedFromTray;
@@ -64,6 +71,7 @@ public partial class MainWindow : Window
         _settings = AppSettings.Load();
         _activeSettings = _settings.Copy();
         UpdateHotkeyLabels();
+        RefreshSaveFolderLabels();
         _suppressDimSave = true;
         DimOpacitySlider.Value = Math.Round(_settings.RegionDimOpacity * 100);
         DimOpacityValueText.Text = $"{(int)DimOpacitySlider.Value}%";
@@ -549,6 +557,14 @@ public partial class MainWindow : Window
                 case GlobalHotkeyManager.RecordHotkeyId:
                     ToggleRecordingFromHotkey();
                     break;
+                case RecordingSaveHotkeyId:
+                    if (_regionRecording && _recorder is not null)
+                        _ = StopRecordingAsync(save: true);
+                    break;
+                case RecordingCancelHotkeyId:
+                    if (_regionRecording && _recorder is not null)
+                        _ = StopRecordingAsync(save: false);
+                    break;
             }
 
             return IntPtr.Zero;
@@ -670,6 +686,7 @@ public partial class MainWindow : Window
                 AddExtension = true,
                 FileName = $"VelvetShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
             };
+            _activeSettings.ApplyScreenshotSaveDialog(dialog);
 
             if (dialog.ShowDialog() != true)
                 return;
@@ -706,7 +723,7 @@ public partial class MainWindow : Window
         try
         {
             var desktop = _captureService.CaptureDesktop();
-            var session = new RegionCaptureSession(_captureService, desktop, _activeSettings.RegionDimOpacity);
+            var session = new RegionCaptureSession(_captureService, desktop, ScreenshotRegionDim());
             if (session.TrySelect(out var pick) && pick is not null)
             {
                 // Defer past the region overlay MouseUp so that click cannot hit
@@ -725,7 +742,7 @@ public partial class MainWindow : Window
                         else
                         {
                             keepPreviousAppFocused = pick.InPlace && pick.Background is not null
-                                ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
+                                ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, ScreenshotRegionDim(), pick.Cover)
                                 : OpenScreenshotEditor(pick.Image, pick.Cover);
                         }
                     }
@@ -969,7 +986,15 @@ public partial class MainWindow : Window
     {
         var dim = _settings.RegionDimOpacity;
         var numbering = _settings.NumberingStyle;
-        _settings = new AppSettings { RegionDimOpacity = dim, NumberingStyle = numbering };
+        var screenshotFolder = _settings.ScreenshotFolder;
+        var recordingFolder = _settings.RecordingFolder;
+        _settings = new AppSettings
+        {
+            RegionDimOpacity = dim,
+            NumberingStyle = numbering,
+            ScreenshotFolder = screenshotFolder,
+            RecordingFolder = recordingFolder
+        };
         UpdateHotkeyLabels();
         CommitHotkeys();
     }
@@ -1011,7 +1036,7 @@ public partial class MainWindow : Window
             var session = new RegionCaptureSession(
                 _captureService,
                 desktop,
-                _activeSettings.RegionDimOpacity,
+                ScreenshotRegionDim(),
                 "Drag to record  ·  Shift for square  ·  Esc cancels");
             if (!session.TrySelectBounds(out var bounds))
             {
@@ -1020,7 +1045,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            StartRecording(bounds);
+            StartRecording(bounds, regionRecording: true);
         }
         catch (Exception ex)
         {
@@ -1044,7 +1069,7 @@ public partial class MainWindow : Window
         try
         {
             var bounds = Forms.SystemInformation.VirtualScreen;
-            StartRecording(bounds);
+            StartRecording(bounds, regionRecording: false);
         }
         catch (Exception ex)
         {
@@ -1071,28 +1096,49 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private void StartRecording(System.Drawing.Rectangle bounds)
+    private void StartRecording(System.Drawing.Rectangle bounds, bool regionRecording)
     {
         var path = NextRecordingPath();
         var recorder = new ScreenRecorder(_captureService, bounds, path);
-        recorder.Start();
-        _recorder = recorder;
+        try
+        {
+            recorder.Start();
+        }
+        catch
+        {
+            recorder.Dispose();
+            throw;
+        }
 
-        _recordingControl = new RecordingControlWindow();
+        _recorder = recorder;
+        _regionRecording = regionRecording;
+
+        if (regionRecording)
+            ShowRecordingRegionDim(bounds);
+
+        _recordingControl = new RecordingControlWindow(regionRecording);
         _recordingControl.StopRequested += (_, _) => _ = StopRecordingAsync(save: true);
         _recordingControl.CancelRequested += (_, _) => _ = StopRecordingAsync(save: false);
         _recordingControl.Show();
 
+        if (regionRecording)
+            RegisterRegionRecordingKeys();
+
         SetTrayRecordingMenuVisible(true);
         if (_trayIcon is not null)
             _trayIcon.Text = "VelvetShot is recording";
-        StatusText.Text = "Recording  ·  Stop saves an MP4 on this PC";
+        StatusText.Text = regionRecording
+            ? "Recording  ·  Space saves  ·  Esc cancels"
+            : "Recording  ·  Stop saves an MP4 on this PC";
     }
 
     private void AbortFailedStart(Exception ex)
     {
         var recorder = _recorder;
         _recorder = null;
+        _regionRecording = false;
+        UnregisterRegionRecordingKeys();
+        CloseRecordingRegionDim();
         CloseRecordingControl();
         SetTrayRecordingMenuVisible(false);
         if (recorder is not null)
@@ -1117,10 +1163,15 @@ public partial class MainWindow : Window
             return;
 
         _recorder = null;
+        _regionRecording = false;
+        UnregisterRegionRecordingKeys();
+        CloseRecordingRegionDim();
         CloseRecordingControl();
         try
         {
-            recorder.StopAsync().GetAwaiter().GetResult();
+            var result = recorder.StopAsync().GetAwaiter().GetResult();
+            if (result.Reason == ScreenRecordingStopReason.Saved && !string.IsNullOrWhiteSpace(result.Path))
+                AnnounceSavedRecording(result.Path);
         }
         catch (Exception ex)
         {
@@ -1138,7 +1189,11 @@ public partial class MainWindow : Window
         if (recorder is null)
             return;
 
+        var regionRecording = _regionRecording;
         _recorder = null;
+        _regionRecording = false;
+        UnregisterRegionRecordingKeys();
+        CloseRecordingRegionDim();
         CloseRecordingControl();
         SetTrayRecordingMenuVisible(false);
         if (_trayIcon is not null)
@@ -1158,8 +1213,25 @@ public partial class MainWindow : Window
         switch (result.Reason)
         {
             case ScreenRecordingStopReason.Saved:
-                StatusText.Text = $"Saved recording  ·  {result.Path}";
-                break;
+                var savedPath = result.Path;
+                var askedWhere = false;
+                if (regionRecording)
+                {
+                    savedPath = AskWhereToSaveRecording(result.Path) ?? result.Path;
+                    askedWhere = true;
+                }
+
+                RestoreHubIfNeeded();
+                if (askedWhere && !string.IsNullOrWhiteSpace(savedPath))
+                {
+                    StatusText.Text = $"Saved recording  ·  {Path.GetFullPath(savedPath)}";
+                }
+                else
+                {
+                    AnnounceSavedRecording(savedPath);
+                }
+
+                return;
             case ScreenRecordingStopReason.Cancelled:
                 StatusText.Text = "Recording discarded";
                 break;
@@ -1171,6 +1243,154 @@ public partial class MainWindow : Window
         }
 
         RestoreHubIfNeeded();
+    }
+
+    private string? AskWhereToSaveRecording(string? currentPath)
+    {
+        if (string.IsNullOrWhiteSpace(currentPath) || !File.Exists(currentPath))
+            return currentPath;
+
+        var directory = _activeSettings.ResolveRecordingDirectory();
+        Directory.CreateDirectory(directory);
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save recording",
+            Filter = "MP4 video (*.mp4)|*.mp4",
+            DefaultExt = ".mp4",
+            AddExtension = true,
+            InitialDirectory = directory,
+            FileName = Path.GetFileName(currentPath)
+        };
+
+        if (dialog.ShowDialog() != true)
+            return currentPath;
+
+        try
+        {
+            var destination = Path.GetFullPath(dialog.FileName);
+            var source = Path.GetFullPath(currentPath);
+            if (string.Equals(destination, source, StringComparison.OrdinalIgnoreCase))
+                return source;
+
+            var destinationDirectory = Path.GetDirectoryName(destination);
+            if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
+
+            if (File.Exists(destination))
+                File.Delete(destination);
+            File.Move(source, destination);
+            return destination;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"VelvetShot kept the recording in the default folder because it couldn't save to the chosen path.\n\n{ex.Message}",
+                "Save recording",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return currentPath;
+        }
+    }
+
+    private void ShowRecordingRegionDim(System.Drawing.Rectangle bounds)
+    {
+        CloseRecordingRegionDim();
+        var dim = ScreenshotRegionDim();
+        foreach (var screen in Forms.Screen.AllScreens)
+        {
+            var window = new RecordingRegionDimWindow(screen, bounds, dim);
+            _recordingDimWindows.Add(window);
+            window.Show();
+            window.ExcludeFromCapture();
+        }
+    }
+
+    private void CloseRecordingRegionDim()
+    {
+        foreach (var window in _recordingDimWindows)
+        {
+            try
+            {
+                if (window.IsLoaded)
+                    window.Close();
+            }
+            catch (Exception)
+            {
+                // The recording is stopping anyway.
+            }
+        }
+
+        _recordingDimWindows.Clear();
+    }
+
+    private void RegisterRegionRecordingKeys()
+    {
+        EnsureMessageHook();
+        if (_source is null)
+            return;
+
+        const uint noRepeat = 0x4000;
+        NativeMethods.UnregisterHotKey(_source.Handle, RecordingSaveHotkeyId);
+        NativeMethods.UnregisterHotKey(_source.Handle, RecordingCancelHotkeyId);
+        _recordingSaveHotkey = NativeMethods.RegisterHotKey(_source.Handle, RecordingSaveHotkeyId, noRepeat, NativeMethods.VkSpace);
+        _recordingCancelHotkey = NativeMethods.RegisterHotKey(_source.Handle, RecordingCancelHotkeyId, noRepeat, NativeMethods.VkEscape);
+
+        // If another app already owns Space or Esc, still watch those keys while this recording runs.
+        if (_recordingSaveHotkey && _recordingCancelHotkey)
+            return;
+
+        _regionRecordingKeyTimer?.Stop();
+        _regionRecordingKeyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        _regionRecordingKeyTimer.Tick += RegionRecordingKeyTimer_Tick;
+        NativeMethods.WasVirtualKeyPressed(NativeMethods.VkSpace);
+        NativeMethods.WasVirtualKeyPressed(NativeMethods.VkEscape);
+        _regionRecordingKeyTimer.Start();
+    }
+
+    private void RegionRecordingKeyTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_regionRecording || _recorder is null)
+            return;
+
+        if (!_recordingCancelHotkey && NativeMethods.WasVirtualKeyPressed(NativeMethods.VkEscape))
+        {
+            _ = StopRecordingAsync(save: false);
+            return;
+        }
+
+        if (!_recordingSaveHotkey && NativeMethods.WasVirtualKeyPressed(NativeMethods.VkSpace))
+            _ = StopRecordingAsync(save: true);
+    }
+
+    private void UnregisterRegionRecordingKeys()
+    {
+        _regionRecordingKeyTimer?.Stop();
+        _regionRecordingKeyTimer = null;
+        _recordingSaveHotkey = false;
+        _recordingCancelHotkey = false;
+        if (_source is null)
+            return;
+
+        NativeMethods.UnregisterHotKey(_source.Handle, RecordingSaveHotkeyId);
+        NativeMethods.UnregisterHotKey(_source.Handle, RecordingCancelHotkeyId);
+    }
+
+    private double ScreenshotRegionDim() => Math.Clamp(_activeSettings.RegionDimOpacity, 0, 0.9);
+
+    private void AnnounceSavedRecording(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            StatusText.Text = "Recording saved";
+            MessageBox.Show("The recording was saved, but VelvetShot could not read the file path.",
+                "Recording saved", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var fullPath = Path.GetFullPath(path);
+        StatusText.Text = $"Saved recording  ·  {fullPath}";
+        MessageBox.Show($"The recording was saved to:\n\n{fullPath}", "Recording saved",
+            MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void CloseRecordingControl()
@@ -1208,9 +1428,95 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private static string NextRecordingPath()
+    private void ChooseScreenshotFolder_Click(object sender, RoutedEventArgs e) =>
+        ChooseSaveFolder(screenshots: true);
+
+    private void ChooseRecordingFolder_Click(object sender, RoutedEventArgs e) =>
+        ChooseSaveFolder(screenshots: false);
+
+    private void ResetScreenshotFolder_Click(object sender, RoutedEventArgs e) =>
+        SaveFolderChoice(screenshots: true, folder: null);
+
+    private void ResetRecordingFolder_Click(object sender, RoutedEventArgs e) =>
+        SaveFolderChoice(screenshots: false, folder: null);
+
+    private void ChooseSaveFolder(bool screenshots)
     {
-        var directory = AppPaths.DefaultRecordingsDirectory;
+        try
+        {
+            var current = screenshots
+                ? _settings.ScreenshotFolder
+                : _settings.ResolveRecordingDirectory();
+            var dialog = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = screenshots ? "Choose screenshot folder" : "Choose recording folder",
+                Multiselect = false
+            };
+            if (!string.IsNullOrWhiteSpace(current) && Directory.Exists(current))
+                dialog.InitialDirectory = current;
+
+            if (dialog.ShowDialog(this) != true)
+                return;
+
+            SaveFolderChoice(screenshots, dialog.FolderName);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Couldn't open the folder picker";
+            MessageBox.Show($"VelvetShot couldn't choose a folder.\n\n{ex.Message}", "Settings error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SaveFolderChoice(bool screenshots, string? folder)
+    {
+        var previousScreenshots = _settings.ScreenshotFolder;
+        var previousRecordings = _settings.RecordingFolder;
+        try
+        {
+            if (screenshots)
+                _settings.ScreenshotFolder = folder;
+            else
+                _settings.RecordingFolder = folder;
+
+            _settings.Save();
+            _activeSettings.ScreenshotFolder = _settings.ScreenshotFolder;
+            _activeSettings.RecordingFolder = _settings.RecordingFolder;
+            RefreshSaveFolderLabels();
+            StatusText.Text = screenshots
+                ? folder is null ? "Screenshots will use the default save folder" : "Screenshot folder saved"
+                : folder is null ? "Recordings will use Videos\\VelvetShot" : "Recording folder saved";
+        }
+        catch (Exception ex)
+        {
+            _settings.ScreenshotFolder = previousScreenshots;
+            _settings.RecordingFolder = previousRecordings;
+            _activeSettings.ScreenshotFolder = previousScreenshots;
+            _activeSettings.RecordingFolder = previousRecordings;
+            RefreshSaveFolderLabels();
+            StatusText.Text = "Couldn't save folder setting";
+            MessageBox.Show(ex.Message, "Settings error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void RefreshSaveFolderLabels()
+    {
+        if (ScreenshotFolderText is not null)
+        {
+            ScreenshotFolderText.Text = _settings.DescribeScreenshotFolder();
+            ScreenshotFolderText.ToolTip = ScreenshotFolderText.Text;
+        }
+
+        if (RecordingFolderText is not null)
+        {
+            RecordingFolderText.Text = _settings.DescribeRecordingFolder();
+            RecordingFolderText.ToolTip = RecordingFolderText.Text;
+        }
+    }
+
+    private string NextRecordingPath()
+    {
+        var directory = _activeSettings.ResolveRecordingDirectory();
         Directory.CreateDirectory(directory);
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var path = Path.Combine(directory, $"VelvetShot-{stamp}.mp4");

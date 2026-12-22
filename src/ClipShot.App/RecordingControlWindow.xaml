@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="VelvetShot recording"
-        Width="292"
-        Height="64"
+        Width="360"
+        Height="72"
         WindowStyle="None"
         ResizeMode="NoResize"
         WindowStartupLocation="Manual"
@@ -28,7 +28,7 @@
                         Padding="12,6"
                         Margin="0,0,8,0"
                         Click="Stop_Click"
-                        ToolTip="Stop and save the recording"
+                        ToolTip="Stop and choose where to save the recording"
                         AutomationProperties.Name="Stop recording"/>
                 <Button Content="Cancel"
                         Style="{StaticResource OverlayGhostButton}"
@@ -45,6 +45,10 @@
                     <TextBlock x:Name="ElapsedText"
                                Text="0:00"
                                FontSize="12"
+                               Foreground="#B9A8D4"/>
+                    <TextBlock x:Name="HintText"
+                               Text="Space saves · Esc cancels"
+                               FontSize="11"
                                Foreground="#B9A8D4"/>
                 </StackPanel>
             </StackPanel>

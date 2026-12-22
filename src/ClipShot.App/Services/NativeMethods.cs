@@ -46,6 +46,8 @@ internal static class NativeMethods
     internal const int VkLWin = 0x5B;
     internal const int VkRWin = 0x5C;
     internal const int VkRButton = 0x02;
+    internal const int VkEscape = 0x1B;
+    internal const int VkSpace = 0x20;
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

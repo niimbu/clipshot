@@ -14,9 +14,10 @@ public partial class RecordingControlWindow : Window
     public event EventHandler? StopRequested;
     public event EventHandler? CancelRequested;
 
-    public RecordingControlWindow()
+    public RecordingControlWindow(bool regionRecording = false)
     {
         InitializeComponent();
+        HintText.Visibility = regionRecording ? Visibility.Visible : Visibility.Collapsed;
         _timer.Tick += (_, _) => UpdateElapsed();
         Loaded += (_, _) =>
         {

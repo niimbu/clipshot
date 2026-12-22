@@ -3574,6 +3574,7 @@ public partial class ScreenshotEditorWindow : Window
             AddExtension = true,
             FileName = $"VelvetShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
         };
+        _shortcutSettings.ApplyScreenshotSaveDialog(dialog);
         if (dialog.ShowDialog(this) != true)
             return;
 

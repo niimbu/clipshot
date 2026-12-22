@@ -94,10 +94,11 @@ public partial class RegionSelectionWindow : Window
         Cursor = Cursors.Cross;
     }
 
-    private void ApplyDimStyle()
+    internal void ApplyDimStyle()
     {
         DimOverlay.Fill = Brushes.Black;
         DimOverlay.Opacity = _dimOpacity;
+        DimOverlay.Visibility = Visibility.Visible;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)

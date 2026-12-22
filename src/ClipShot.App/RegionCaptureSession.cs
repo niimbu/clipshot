@@ -110,6 +110,7 @@ internal sealed class RegionCaptureSession
             foreach (var window in _windows)
             {
                 window.Show();
+                window.ApplyDimStyle();
                 window.ExcludeFromCapture();
             }
 
