@@ -49,9 +49,9 @@ internal sealed class Mp4SinkWriter : IDisposable
             Check(outputType.SetGUID(Native.MfMtSubtype, Native.MfVideoFormatH264), "Could not set H.264 output.");
             Check(outputType.SetUINT32(Native.MfMtAvgBitrate, (uint)bitrate), "Could not set the video bitrate.");
             Check(outputType.SetUINT32(Native.MfMtInterlaceMode, MfVideoInterlaceProgressive), "Could not set progressive video.");
-            Check(Native.MFSetAttributeSize(AsAttributes(outputType), Native.MfMtFrameSize, (uint)width, (uint)height), "Could not set the frame size.");
-            Check(Native.MFSetAttributeRatio(AsAttributes(outputType), Native.MfMtFrameRate, (uint)framesPerSecond, 1), "Could not set the frame rate.");
-            Check(Native.MFSetAttributeRatio(AsAttributes(outputType), Native.MfMtPixelAspectRatio, 1, 1), "Could not set the pixel aspect ratio.");
+            Check(SetAttributeSize(outputType, Native.MfMtFrameSize, (uint)width, (uint)height), "Could not set the frame size.");
+            Check(SetAttributeRatio(outputType, Native.MfMtFrameRate, (uint)framesPerSecond, 1), "Could not set the frame rate.");
+            Check(SetAttributeRatio(outputType, Native.MfMtPixelAspectRatio, 1, 1), "Could not set the pixel aspect ratio.");
 
             Check(_writer.AddStream(outputType, out _streamIndex), "Could not add the MP4 video stream.");
 
@@ -60,9 +60,9 @@ internal sealed class Mp4SinkWriter : IDisposable
             Check(inputType.SetGUID(Native.MfMtSubtype, Native.MfVideoFormatRgb32), "Could not set RGB capture frames.");
             Check(inputType.SetUINT32(Native.MfMtInterlaceMode, MfVideoInterlaceProgressive), "Could not set progressive capture.");
             Check(inputType.SetUINT32(Native.MfMtDefaultStride, (uint)_stride), "Could not set the capture stride.");
-            Check(Native.MFSetAttributeSize(AsAttributes(inputType), Native.MfMtFrameSize, (uint)width, (uint)height), "Could not set the capture size.");
-            Check(Native.MFSetAttributeRatio(AsAttributes(inputType), Native.MfMtFrameRate, (uint)framesPerSecond, 1), "Could not set the capture frame rate.");
-            Check(Native.MFSetAttributeRatio(AsAttributes(inputType), Native.MfMtPixelAspectRatio, 1, 1), "Could not set the capture pixel aspect.");
+            Check(SetAttributeSize(inputType, Native.MfMtFrameSize, (uint)width, (uint)height), "Could not set the capture size.");
+            Check(SetAttributeRatio(inputType, Native.MfMtFrameRate, (uint)framesPerSecond, 1), "Could not set the capture frame rate.");
+            Check(SetAttributeRatio(inputType, Native.MfMtPixelAspectRatio, 1, 1), "Could not set the capture pixel aspect.");
 
             Check(_writer.SetInputMediaType(_streamIndex, inputType, null),
                 "Windows could not start H.264 encoding for this recording.");
@@ -155,7 +155,15 @@ internal sealed class Mp4SinkWriter : IDisposable
             Marshal.ReleaseComObject(com);
     }
 
-    private static IMFAttributes AsAttributes(IMFMediaType type) => (IMFAttributes)type;
+    // MFSetAttributeSize / MFSetAttributeRatio are mfapi.h inlines, not mfplat.dll exports.
+    // They pack two UINT32 values into UINT64 as (high << 32) | low.
+    private static int SetAttributeSize(IMFMediaType type, Guid key, uint width, uint height) =>
+        type.SetUINT64(key, PackUInt32Pair(width, height));
+
+    private static int SetAttributeRatio(IMFMediaType type, Guid key, uint numerator, uint denominator) =>
+        type.SetUINT64(key, PackUInt32Pair(numerator, denominator));
+
+    private static ulong PackUInt32Pair(uint high, uint low) => ((ulong)high << 32) | low;
 
     private static class Native
     {
@@ -190,12 +198,6 @@ internal sealed class Mp4SinkWriter : IDisposable
         [DllImport("mfplat.dll", ExactSpelling = true)]
         public static extern int MFCreateSample(out IMFSample sample);
 
-        [DllImport("mfplat.dll", ExactSpelling = true)]
-        public static extern int MFSetAttributeSize(IMFAttributes attributes, [MarshalAs(UnmanagedType.LPStruct)] Guid key, uint width, uint height);
-
-        [DllImport("mfplat.dll", ExactSpelling = true)]
-        public static extern int MFSetAttributeRatio(IMFAttributes attributes, [MarshalAs(UnmanagedType.LPStruct)] Guid key, uint numerator, uint denominator);
-
         [DllImport("mfreadwrite.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
         public static extern int MFCreateSinkWriterFromURL(
             string outputUrl,
@@ -228,7 +230,7 @@ internal sealed class Mp4SinkWriter : IDisposable
         void DeleteItem();
         void DeleteAllItems();
         [PreserveSig] int SetUINT32([MarshalAs(UnmanagedType.LPStruct)] Guid key, uint value);
-        void SetUINT64();
+        [PreserveSig] int SetUINT64([MarshalAs(UnmanagedType.LPStruct)] Guid key, ulong value);
         void SetDouble();
         [PreserveSig] int SetGUID([MarshalAs(UnmanagedType.LPStruct)] Guid key, [MarshalAs(UnmanagedType.LPStruct)] Guid value);
         void SetString();
@@ -265,7 +267,7 @@ internal sealed class Mp4SinkWriter : IDisposable
         void DeleteItem();
         void DeleteAllItems();
         [PreserveSig] int SetUINT32([MarshalAs(UnmanagedType.LPStruct)] Guid key, uint value);
-        void SetUINT64();
+        [PreserveSig] int SetUINT64([MarshalAs(UnmanagedType.LPStruct)] Guid key, ulong value);
         void SetDouble();
         [PreserveSig] int SetGUID([MarshalAs(UnmanagedType.LPStruct)] Guid key, [MarshalAs(UnmanagedType.LPStruct)] Guid value);
         void SetString();
