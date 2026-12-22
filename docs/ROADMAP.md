@@ -16,12 +16,13 @@
 - Editor: recolor selection, per-tool options strip (thickness, highlight opacity, blur strength, pixelate block, text/number size)
 - Stickers: curated emoji + tintable icon stamps (place, move, resize, recolor icons)
 - Local screen recording: region or every display, MP4 on this PC, tray/hub/hotkey start and stop
+- Settings save folders for screenshots and recordings
 
 ## Next
 
 - Window recording (needs a window picker)
 - Run the free launch plan in [LAUNCH.md](LAUNCH.md) (About topics, Show HN, one Reddit post, directories)
-- Recent captures and output folder setting
+- Recent captures
 - Pin screenshot above other windows
 - Capture delay timer (menus and hover UI)
 - Window / active-app capture

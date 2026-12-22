@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         _settings = AppSettings.Load();
         _activeSettings = _settings.Copy();
         UpdateHotkeyLabels();
+        RefreshSaveFolderLabels();
         _suppressDimSave = true;
         DimOpacitySlider.Value = Math.Round(_settings.RegionDimOpacity * 100);
         DimOpacityValueText.Text = $"{(int)DimOpacitySlider.Value}%";
@@ -670,6 +671,7 @@ public partial class MainWindow : Window
                 AddExtension = true,
                 FileName = $"VelvetShot-{DateTime.Now:yyyyMMdd-HHmmss}.png"
             };
+            _activeSettings.ApplyScreenshotSaveDialog(dialog);
 
             if (dialog.ShowDialog() != true)
                 return;
@@ -960,7 +962,15 @@ public partial class MainWindow : Window
     {
         var dim = _settings.RegionDimOpacity;
         var numbering = _settings.NumberingStyle;
-        _settings = new AppSettings { RegionDimOpacity = dim, NumberingStyle = numbering };
+        var screenshotFolder = _settings.ScreenshotFolder;
+        var recordingFolder = _settings.RecordingFolder;
+        _settings = new AppSettings
+        {
+            RegionDimOpacity = dim,
+            NumberingStyle = numbering,
+            ScreenshotFolder = screenshotFolder,
+            RecordingFolder = recordingFolder
+        };
         UpdateHotkeyLabels();
         CommitHotkeys();
     }
@@ -1199,9 +1209,95 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private static string NextRecordingPath()
+    private void ChooseScreenshotFolder_Click(object sender, RoutedEventArgs e) =>
+        ChooseSaveFolder(screenshots: true);
+
+    private void ChooseRecordingFolder_Click(object sender, RoutedEventArgs e) =>
+        ChooseSaveFolder(screenshots: false);
+
+    private void ResetScreenshotFolder_Click(object sender, RoutedEventArgs e) =>
+        SaveFolderChoice(screenshots: true, folder: null);
+
+    private void ResetRecordingFolder_Click(object sender, RoutedEventArgs e) =>
+        SaveFolderChoice(screenshots: false, folder: null);
+
+    private void ChooseSaveFolder(bool screenshots)
     {
-        var directory = AppPaths.DefaultRecordingsDirectory;
+        try
+        {
+            var current = screenshots
+                ? _settings.ScreenshotFolder
+                : _settings.ResolveRecordingDirectory();
+            var dialog = new Microsoft.Win32.OpenFolderDialog
+            {
+                Title = screenshots ? "Choose screenshot folder" : "Choose recording folder",
+                Multiselect = false
+            };
+            if (!string.IsNullOrWhiteSpace(current) && Directory.Exists(current))
+                dialog.InitialDirectory = current;
+
+            if (dialog.ShowDialog(this) != true)
+                return;
+
+            SaveFolderChoice(screenshots, dialog.FolderName);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Couldn't open the folder picker";
+            MessageBox.Show($"VelvetShot couldn't choose a folder.\n\n{ex.Message}", "Settings error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SaveFolderChoice(bool screenshots, string? folder)
+    {
+        var previousScreenshots = _settings.ScreenshotFolder;
+        var previousRecordings = _settings.RecordingFolder;
+        try
+        {
+            if (screenshots)
+                _settings.ScreenshotFolder = folder;
+            else
+                _settings.RecordingFolder = folder;
+
+            _settings.Save();
+            _activeSettings.ScreenshotFolder = _settings.ScreenshotFolder;
+            _activeSettings.RecordingFolder = _settings.RecordingFolder;
+            RefreshSaveFolderLabels();
+            StatusText.Text = screenshots
+                ? folder is null ? "Screenshots will use the default save folder" : "Screenshot folder saved"
+                : folder is null ? "Recordings will use Videos\\VelvetShot" : "Recording folder saved";
+        }
+        catch (Exception ex)
+        {
+            _settings.ScreenshotFolder = previousScreenshots;
+            _settings.RecordingFolder = previousRecordings;
+            _activeSettings.ScreenshotFolder = previousScreenshots;
+            _activeSettings.RecordingFolder = previousRecordings;
+            RefreshSaveFolderLabels();
+            StatusText.Text = "Couldn't save folder setting";
+            MessageBox.Show(ex.Message, "Settings error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void RefreshSaveFolderLabels()
+    {
+        if (ScreenshotFolderText is not null)
+        {
+            ScreenshotFolderText.Text = _settings.DescribeScreenshotFolder();
+            ScreenshotFolderText.ToolTip = ScreenshotFolderText.Text;
+        }
+
+        if (RecordingFolderText is not null)
+        {
+            RecordingFolderText.Text = _settings.DescribeRecordingFolder();
+            RecordingFolderText.ToolTip = RecordingFolderText.Text;
+        }
+    }
+
+    private string NextRecordingPath()
+    {
+        var directory = _activeSettings.ResolveRecordingDirectory();
         Directory.CreateDirectory(directory);
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var path = Path.Combine(directory, $"VelvetShot-{stamp}.mp4");
