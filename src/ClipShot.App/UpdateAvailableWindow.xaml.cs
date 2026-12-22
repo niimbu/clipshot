@@ -16,12 +16,14 @@ public partial class UpdateAvailableWindow : Window
     private CancellationTokenSource? _downloadCts;
     private bool _isUpdating;
     private Storyboard? _spinnerStoryboard;
+    private readonly ShortcutChord _closeChord;
 
     public UpdateAvailableWindow(LatestRelease release, Version currentVersion)
     {
         InitializeComponent();
         _release = release;
         _currentVersion = currentVersion;
+        _closeChord = AppShortcuts.Get(AppSettings.Load(), ShortcutId.UpdateClose);
 
         TitleText.Text = release.Title;
         SubtitleText.Text =
@@ -37,7 +39,7 @@ public partial class UpdateAvailableWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && !_isUpdating)
+        if (AppShortcuts.Matches(e, _closeChord) && !_isUpdating)
         {
             e.Handled = true;
             Close();
