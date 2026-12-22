@@ -548,7 +548,7 @@ internal static class Mp4FileCheck
         ref bool hasH264,
         int depth)
     {
-        if (depth > 8)
+        if (depth > 8 || start < 0 || start >= end)
             return;
 
         var offset = start;
@@ -590,14 +590,38 @@ internal static class Mp4FileCheck
                     hasMdat = true;
                     break;
                 case "avc1":
+                case "avc3":
                 case "avcC":
                     hasH264 = true;
                     break;
             }
 
-            if (IsContainer(type))
+            var payloadStart = offset + headerSize;
+            var payloadEnd = offset + boxSize;
+            if (type == "stsd")
             {
-                WalkBoxes(stream, offset + headerSize, offset + boxSize,
+                // stsd is a FullBox: 4 bytes version/flags, then 4 bytes entry_count,
+                // then the sample entries (avc1 / avc3). Walking it as a plain
+                // container treats version/flags as a size-0 box and never sees H.264.
+                if (payloadStart + 8 <= payloadEnd)
+                {
+                    WalkBoxes(stream, payloadStart + 8, payloadEnd,
+                        ref hasFtyp, ref hasMoov, ref hasMdat, ref hasH264, depth + 1);
+                }
+            }
+            else if (type is "avc1" or "avc3")
+            {
+                // VisualSampleEntry has 78 bytes of fields after the box header,
+                // then child boxes such as avcC.
+                if (payloadStart + 78 <= payloadEnd)
+                {
+                    WalkBoxes(stream, payloadStart + 78, payloadEnd,
+                        ref hasFtyp, ref hasMoov, ref hasMdat, ref hasH264, depth + 1);
+                }
+            }
+            else if (IsContainer(type))
+            {
+                WalkBoxes(stream, payloadStart, payloadEnd,
                     ref hasFtyp, ref hasMoov, ref hasMdat, ref hasH264, depth + 1);
             }
 
@@ -606,7 +630,7 @@ internal static class Mp4FileCheck
     }
 
     private static bool IsContainer(string type) =>
-        type is "moov" or "trak" or "mdia" or "minf" or "stbl" or "stsd" or "edts";
+        type is "moov" or "trak" or "mdia" or "minf" or "stbl" or "edts" or "dinf";
 
     private static uint ReadUInt32(ReadOnlySpan<byte> bytes) =>
         ((uint)bytes[0] << 24) | ((uint)bytes[1] << 16) | ((uint)bytes[2] << 8) | bytes[3];
