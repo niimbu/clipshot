@@ -142,7 +142,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
 
-**Full page.** On the hub, choose **Full page**. A dialog lists open windows and browsers. Pick one, or press <kbd>Esc</kbd> to cancel. VelvetShot brings that window forward and stitches its full page, starting at the top. Capture stops when scrolling no longer changes the content or the stitch reaches 12,000 px, 40 frames, or 20 megapixels. <kbd>Esc</kbd> or right-click aborts the stitch. A capture that hits the limit keeps what was already stitched. The Full page key can be changed in Settings.
+**Full page.** On the hub, choose **Full page**. A dialog lists open windows and browsers by app name and window title. Pick one, or press <kbd>Esc</kbd> to cancel. VelvetShot brings that window forward and stitches its full page, starting at the top. Capture stops when scrolling no longer changes the content or the stitch reaches 12,000 px, 40 frames, or 20 megapixels. <kbd>Esc</kbd> or right-click aborts the stitch. A capture that hits the limit keeps what was already stitched. The Full page key can be changed in Settings.
 
 ### Recording
 
