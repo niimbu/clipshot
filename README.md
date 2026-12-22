@@ -104,7 +104,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 <p align="center">
   <img src="docs/images/velvetshot-region.png" alt="Region selection with dimmed desktop" width="820"><br>
-  <sub><b>Region.</b> Drag on any display. Outside dims. Hold <kbd>Shift</kbd> for a square. Esc or right-click cancels. Both keys are editable.</sub>
+  <sub><b>Region.</b> Drag on any display. Outside dims. Wheel scrolls the page underneath. Hold <kbd>Shift</kbd> for a square. Esc or right-click cancels. Both keys are editable.</sub>
 </p>
 
 <br>
@@ -118,7 +118,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 <p align="center">
   <img src="docs/images/velvetshot-settings.png" alt="Settings expander with shortcuts and region dim" width="620"><br>
-  <sub><b>Settings.</b> Click a field, press a new combo — it saves immediately. Capture, overlay, editor, and hold-to-constrain keys are all listed. Tune region dim 0–90%.</sub>
+  <sub><b>Settings.</b> Shortcuts are grouped by capture, overlay, editor, and dialogs. Click a field, press a new combo — it saves immediately. Tune startup and region dim 0–90%.</sub>
 </p>
 
 ---
@@ -138,13 +138,13 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ### Capture
 
-**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. Those overlay keys can be changed in Settings. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
+**Region.** Drag the area you want. The desktop outside the selection dims; the **Region dim** slider runs from 0% (outside stays fully visible) to 90%. Scroll the mouse wheel to move the page, navigator, or other content underneath, then finish the region. Hold <kbd>Shift</kbd> while dragging for a square. Right-click or <kbd>Esc</kbd> cancels. Those overlay keys can be changed in Settings. A drag smaller than a few pixels is ignored. Works on the primary display and on secondary monitors.
 
 **Full screen.** Captures every connected display, then opens the editor across them. **Save PNG** on the full-screen card writes every display without opening the editor.
 
 ### Recording
 
-**Region.** Same overlay as a screenshot: dim outside the selection, <kbd>Shift</kbd> for a square, Esc or right-click to cancel. After you release the drag, VelvetShot records that area.
+**Region.** Same overlay as a screenshot: dim outside the selection, wheel to scroll, <kbd>Shift</kbd> for a square, Esc or right-click to cancel. After you release the drag, VelvetShot records that area.
 
 **Every display.** Records the combined desktop of every connected monitor.
 
@@ -224,7 +224,7 @@ More on distribution and checksums: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)
 
 1. Launch VelvetShot — it stays in the tray so hotkeys work with the window closed.
 2. Press <kbd>PrtScn</kbd> (region) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> (every display), or use the hub buttons.
-3. For a region, drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
+3. For a region, scroll the wheel if you need more of the page, then drag. <kbd>Shift</kbd> = square. Esc / right-click = cancel.
 4. Annotate on the capture. Pick a tool and a color. Use the options strip for thickness, opacity, blur strength, and sizes. Select a mark, then a swatch, to recolor it.
 5. <kbd>Space</kbd> copies and closes. **Save** writes a PNG (`VelvetShot-yyyyMMdd-HHmmss.png` suggested). Esc discards.
 6. To record, use **Record region** or **Record displays** on the hub or tray, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> for a region. **Stop** saves an MP4 under Videos\VelvetShot. **Cancel** discards it.

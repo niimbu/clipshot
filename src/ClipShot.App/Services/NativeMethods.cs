@@ -32,10 +32,103 @@ internal static class NativeMethods
     internal static extern bool SetForegroundWindow(IntPtr hWnd);
 
     internal const uint WdaExcludeFromCapture = 0x00000011;
+    internal const int GwlExStyle = -20;
+    internal const int WsExTransparent = 0x00000020;
+    internal const int WsExLayered = 0x00080000;
+    internal const uint InputMouse = 0;
+    internal const uint MouseeventfWheel = 0x0800;
+    internal const uint MouseeventfHwheel = 0x1000;
+    internal const int WmMouseWheel = 0x020A;
+    internal const int WmMouseHWheel = 0x020E;
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern uint SendInput(uint nInputs, Input[] pInputs, int cbSize);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+    private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+    private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+    private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+    private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    internal static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex) =>
+        IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new IntPtr(GetWindowLong32(hWnd, nIndex));
+
+    internal static void SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr value)
+    {
+        if (IntPtr.Size == 8)
+            SetWindowLongPtr64(hWnd, nIndex, value);
+        else
+            SetWindowLong32(hWnd, nIndex, value.ToInt32());
+    }
+
+    internal static void SetClickThrough(IntPtr hwnd, bool enabled)
+    {
+        if (hwnd == IntPtr.Zero)
+            return;
+
+        var style = GetWindowLongPtr(hwnd, GwlExStyle).ToInt64();
+        if (enabled)
+            style |= WsExTransparent | WsExLayered;
+        else
+            style &= ~WsExTransparent;
+
+        SetWindowLongPtr(hwnd, GwlExStyle, new IntPtr(style));
+    }
+
+    internal static void SendMouseWheel(int delta, bool horizontal)
+    {
+        if (delta == 0)
+            return;
+
+        var input = new Input
+        {
+            Type = InputMouse,
+            Data = new InputUnion
+            {
+                Mouse = new MouseInput
+                {
+                    Flags = horizontal ? MouseeventfHwheel : MouseeventfWheel,
+                    MouseData = unchecked((uint)delta)
+                }
+            }
+        };
+        SendInput(1, [input], Marshal.SizeOf<Input>());
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Input
+    {
+        public uint Type;
+        public InputUnion Data;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    internal struct InputUnion
+    {
+        [FieldOffset(0)]
+        public MouseInput Mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct MouseInput
+    {
+        public int Dx;
+        public int Dy;
+        public uint MouseData;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
+    }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     internal static extern int RegisterWindowMessage(string message);

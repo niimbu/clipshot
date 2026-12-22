@@ -26,20 +26,27 @@ internal sealed class RegionPick
 /// </summary>
 internal sealed class RegionCaptureSession
 {
-    private readonly DesktopCapture _desktop;
+    private readonly CaptureService _captureService;
+    private DesktopCapture _desktop;
     private readonly double _dimOpacity;
     private readonly string _hint;
     private readonly List<RegionSelectionWindow> _windows = new();
     private DispatcherFrame? _frame;
     private DrawingPoint _anchor;
+    private DrawingPoint _lastDragPixel;
     private bool _dragging;
     private bool _done;
     private bool _boundsOnly;
+    private bool _scrollInFlight;
+    private int _pendingWheel;
+    private bool _pendingHorizontal;
     private RegionPick? _pick;
     private DrawingRectangle? _bounds;
+    private DrawingRectangle? _lastSelection;
 
-    public RegionCaptureSession(DesktopCapture desktop, double dimOpacity, string? hint = null)
+    public RegionCaptureSession(CaptureService captureService, DesktopCapture desktop, double dimOpacity, string? hint = null)
     {
+        _captureService = captureService;
         _desktop = desktop;
         _dimOpacity = dimOpacity;
         _hint = hint ?? "Drag to select  ·  Shift for square  ·  Esc cancels";
@@ -80,7 +87,8 @@ internal sealed class RegionCaptureSession
         foreach (var screen in screens.OrderBy(screen => screen.Primary ? 0 : 1))
         {
             var image = WithMonitorDpi(Crop(_desktop.Image, _desktop.Bounds, screen.Bounds), screen.Bounds);
-            _windows.Add(new RegionSelectionWindow(this, screen, image, _dimOpacity, _hint));
+            var window = new RegionSelectionWindow(this, screen, image, _dimOpacity, _hint);
+            _windows.Add(window);
         }
 
         try
@@ -89,7 +97,10 @@ internal sealed class RegionCaptureSession
             // displays unable to take a proper drag on mixed multi-monitor setups.
             _frame = new DispatcherFrame();
             foreach (var window in _windows)
+            {
                 window.Show();
+                window.ExcludeFromCapture();
+            }
 
             var active = Screen.FromPoint(System.Windows.Forms.Cursor.Position);
             var focus = _windows.FirstOrDefault(window => window.TargetScreen.DeviceName == active.DeviceName)
@@ -118,6 +129,7 @@ internal sealed class RegionCaptureSession
         if (_done)
             return;
         _anchor = pixel;
+        _lastDragPixel = pixel;
         _dragging = true;
         Publish(null);
     }
@@ -126,6 +138,7 @@ internal sealed class RegionCaptureSession
     {
         if (!_dragging || _done)
             return;
+        _lastDragPixel = pixel;
         Publish(MakeRect(Constrain(pixel, square)));
     }
 
@@ -134,6 +147,7 @@ internal sealed class RegionCaptureSession
         if (!_dragging || _done)
             return;
         _dragging = false;
+        _lastDragPixel = pixel;
         var rect = MakeRect(Constrain(pixel, square));
         if (rect.Width < 3 || rect.Height < 3)
         {
@@ -155,8 +169,130 @@ internal sealed class RegionCaptureSession
         StopFrame();
     }
 
+    /// <summary>
+    /// Forward the wheel to the window under the pointer, then recapture so the
+    /// overlay and the finished crop match the scrolled content.
+    /// </summary>
+    public void ScrollUnderlying(int delta, bool horizontal)
+    {
+        if (_done || delta == 0)
+            return;
+
+        if (_pendingHorizontal != horizontal)
+            _pendingWheel = 0;
+        _pendingHorizontal = horizontal;
+        _pendingWheel += delta;
+        if (_scrollInFlight)
+            return;
+
+        _ = ScrollAndRefreshAsync();
+    }
+
+    private async Task ScrollAndRefreshAsync()
+    {
+        _scrollInFlight = true;
+        try
+        {
+            while (!_done && _pendingWheel != 0)
+            {
+                var delta = _pendingWheel;
+                var horizontal = _pendingHorizontal;
+                _pendingWheel = 0;
+
+                // Hide every overlay so the wheel and the recapture hit the live
+                // desktop. Click-through alone can still leave dimmed overlay pixels
+                // in CopyFromScreen on some Windows builds.
+                SetOverlaysInteractive(false, hide: true);
+                try
+                {
+                    await Task.Delay(16);
+                    NativeMethods.SendMouseWheel(delta, horizontal);
+                    await Task.Delay(80);
+                    if (_done)
+                        break;
+                    RecaptureDesktop();
+                }
+                finally
+                {
+                    if (!_done)
+                    {
+                        SetOverlaysInteractive(true, hide: true);
+                        RestoreOverlayInput();
+                    }
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Keep the selection session alive if a wheel refresh fails.
+        }
+        finally
+        {
+            if (!_done)
+            {
+                SetOverlaysInteractive(true, hide: false);
+                RestoreOverlayInput();
+            }
+
+            _scrollInFlight = false;
+        }
+    }
+
+    private void RecaptureDesktop()
+    {
+        try
+        {
+            _desktop = _captureService.CaptureDesktop();
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        foreach (var window in _windows)
+        {
+            var image = WithMonitorDpi(Crop(_desktop.Image, _desktop.Bounds, window.TargetScreen.Bounds), window.TargetScreen.Bounds);
+            window.SetScreenshot(image);
+        }
+
+        if (_dragging)
+            Publish(MakeRect(Constrain(_lastDragPixel, SquareHeld())));
+        else
+            Publish(_lastSelection);
+    }
+
+    private bool SquareHeld() =>
+        _windows.Count > 0 && _windows[0].IsSquareModifierHeld();
+
+    private void SetOverlaysInteractive(bool interactive, bool hide)
+    {
+        foreach (var window in _windows)
+            window.SetScrollPassthrough(!interactive, hide);
+    }
+
+    private void RestoreOverlayInput()
+    {
+        var active = Screen.FromPoint(System.Windows.Forms.Cursor.Position);
+        var focus = _windows.FirstOrDefault(window => window.TargetScreen.DeviceName == active.DeviceName)
+                    ?? _windows.FirstOrDefault(window => window.TargetScreen.Primary)
+                    ?? _windows.FirstOrDefault();
+        focus?.Activate();
+        focus?.Focus();
+        foreach (var window in _windows)
+            window.RestoreSelectionCapture();
+    }
+
     private void Finish(DrawingRectangle rect)
     {
+        if (_scrollInFlight)
+        {
+            // Overlays may still be visible if a wheel refresh is between steps.
+            // Hide them so the crop cannot include dimmed overlay pixels.
+            SetOverlaysInteractive(false, hide: true);
+            try { RecaptureDesktop(); }
+            catch (Exception) { /* keep the last good capture */ }
+        }
+
         if (_boundsOnly)
         {
             _done = true;
@@ -217,6 +353,7 @@ internal sealed class RegionCaptureSession
 
     private void Publish(DrawingRectangle? selection)
     {
+        _lastSelection = selection;
         foreach (var window in _windows)
             window.ShowSelection(selection);
     }
