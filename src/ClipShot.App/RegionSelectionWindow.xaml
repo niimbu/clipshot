@@ -93,7 +93,7 @@
                         BorderThickness="0"
                         FontWeight="SemiBold"
                         Focusable="False"
-                        ToolTip="Capture the visible selection (Enter)">
+                        ToolTip="Open the visible selection in the editor (Enter)">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border Background="{TemplateBinding Background}"
