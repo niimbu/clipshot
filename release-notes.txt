@@ -1,5 +1,7 @@
-## VelvetShot 1.1.6
+## VelvetShot 1.1.7
 
-- After selecting a screenshot region, Capture or Enter takes the visible crop.
-- Full page or F stitches the whole scrollable page in that region, such as a long browser page.
-- Esc or right-click cancels, including during the stitch.
+- Settings is an opaque panel with screenshot and recording folder pickers.
+- Recordings save as playable MP4s. After a save, VelvetShot shows the full file path.
+- Region recording keeps the same Region dim as a screenshot. Space saves and Esc cancels.
+- After selecting a region, Space copies the visible crop. Capture or Enter still opens the editor.
+- Full page stops at 12,000 px, 40 frames, or 20 megapixels, and the editor scrolls a tall stitch.
