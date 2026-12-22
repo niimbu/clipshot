@@ -1,7 +1,5 @@
-## VelvetShot 1.1.7
+## VelvetShot 1.1.8
 
-- Settings is an opaque panel with screenshot and recording folder pickers.
-- Recordings save as playable MP4s. After a save, VelvetShot shows the full file path.
-- Region recording keeps the same Region dim as a screenshot. Space saves and Esc cancels.
-- After selecting a region, Space copies the visible crop. Capture or Enter still opens the editor.
-- Full page stops at 12,000 px, 40 frames, or 20 megapixels, and the editor scrolls a tall stitch.
+- Settings opens as an opaque panel on the right of the main window. Screenshot and recording folder pickers stay in Settings.
+- Recordings save as playable MP4s. The save check now finds the H.264 track in a complete file, so a valid recording is no longer rejected.
+- Full page is a hub action. Choosing it asks which window or browser to capture. Esc cancels the dialog.
