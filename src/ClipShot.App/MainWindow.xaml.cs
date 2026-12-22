@@ -706,7 +706,7 @@ public partial class MainWindow : Window
         try
         {
             var desktop = _captureService.CaptureDesktop();
-            var session = new RegionCaptureSession(_captureService, desktop, _activeSettings.RegionDimOpacity);
+            var session = new RegionCaptureSession(_captureService, desktop, ScreenshotRegionDim());
             if (session.TrySelect(out var pick) && pick is not null)
             {
                 // Defer past the region overlay MouseUp so that click cannot hit
@@ -717,7 +717,7 @@ public partial class MainWindow : Window
                     try
                     {
                         keepPreviousAppFocused = pick.InPlace && pick.Background is not null
-                            ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, _activeSettings.RegionDimOpacity, pick.Cover)
+                            ? OpenScreenshotEditor(pick.Image, pick.Background, pick.Fractions, ScreenshotRegionDim(), pick.Cover)
                             : OpenScreenshotEditor(pick.Image, pick.Cover);
                     }
                     catch (Exception ex)
@@ -1002,7 +1002,7 @@ public partial class MainWindow : Window
             var session = new RegionCaptureSession(
                 _captureService,
                 desktop,
-                _activeSettings.RegionDimOpacity,
+                ScreenshotRegionDim(),
                 "Drag to record  ·  Shift for square  ·  Esc cancels");
             if (!session.TrySelectBounds(out var bounds))
             {
@@ -1066,7 +1066,16 @@ public partial class MainWindow : Window
     {
         var path = NextRecordingPath();
         var recorder = new ScreenRecorder(_captureService, bounds, path);
-        recorder.Start();
+        try
+        {
+            recorder.Start();
+        }
+        catch
+        {
+            recorder.Dispose();
+            throw;
+        }
+
         _recorder = recorder;
 
         _recordingControl = new RecordingControlWindow();
@@ -1111,7 +1120,9 @@ public partial class MainWindow : Window
         CloseRecordingControl();
         try
         {
-            recorder.StopAsync().GetAwaiter().GetResult();
+            var result = recorder.StopAsync().GetAwaiter().GetResult();
+            if (result.Reason == ScreenRecordingStopReason.Saved && !string.IsNullOrWhiteSpace(result.Path))
+                AnnounceSavedRecording(result.Path);
         }
         catch (Exception ex)
         {
@@ -1149,8 +1160,9 @@ public partial class MainWindow : Window
         switch (result.Reason)
         {
             case ScreenRecordingStopReason.Saved:
-                StatusText.Text = $"Saved recording  ·  {result.Path}";
-                break;
+                RestoreHubIfNeeded();
+                AnnounceSavedRecording(result.Path);
+                return;
             case ScreenRecordingStopReason.Cancelled:
                 StatusText.Text = "Recording discarded";
                 break;
@@ -1162,6 +1174,24 @@ public partial class MainWindow : Window
         }
 
         RestoreHubIfNeeded();
+    }
+
+    private double ScreenshotRegionDim() => Math.Clamp(_activeSettings.RegionDimOpacity, 0, 0.9);
+
+    private void AnnounceSavedRecording(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            StatusText.Text = "Recording saved";
+            MessageBox.Show("The recording was saved, but VelvetShot could not read the file path.",
+                "Recording saved", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var fullPath = Path.GetFullPath(path);
+        StatusText.Text = $"Saved recording  ·  {fullPath}";
+        MessageBox.Show($"The recording was saved to:\n\n{fullPath}", "Recording saved",
+            MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void CloseRecordingControl()
