@@ -706,7 +706,7 @@ public partial class MainWindow : Window
         try
         {
             var desktop = _captureService.CaptureDesktop();
-            var session = new RegionCaptureSession(desktop, _activeSettings.RegionDimOpacity);
+            var session = new RegionCaptureSession(_captureService, desktop, _activeSettings.RegionDimOpacity);
             if (session.TrySelect(out var pick) && pick is not null)
             {
                 // Defer past the region overlay MouseUp so that click cannot hit
@@ -885,9 +885,13 @@ public partial class MainWindow : Window
 
     private static TextBlock? CaptionFor(object sender)
     {
-        if (sender is not TextBox box || box.Parent is not StackPanel panel)
+        if (sender is not TextBox box)
             return null;
-        return panel.Children.OfType<TextBlock>().FirstOrDefault();
+        if (box.Parent is StackPanel panel)
+            return panel.Children.OfType<TextBlock>().FirstOrDefault();
+        if (box.Parent is Grid grid)
+            return grid.Children.OfType<TextBlock>().FirstOrDefault();
+        return null;
     }
 
     private void CommitHotkeys()
@@ -994,6 +998,7 @@ public partial class MainWindow : Window
         {
             var desktop = _captureService.CaptureDesktop();
             var session = new RegionCaptureSession(
+                _captureService,
                 desktop,
                 _activeSettings.RegionDimOpacity,
                 "Drag to record  ·  Shift for square  ·  Esc cancels");

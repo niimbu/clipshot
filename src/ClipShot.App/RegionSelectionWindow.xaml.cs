@@ -2,6 +2,7 @@ using Cursors = System.Windows.Input.Cursors;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ClipShot.Services;
@@ -51,7 +52,37 @@ public partial class RegionSelectionWindow : Window
             ? "Drag to record"
             : "Drag to select";
         HintText.Text =
-            $"{action}  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels";
+            $"{action}  ·  Wheel to scroll  ·  {AppShortcuts.Format(_squareChord, hold: true)} for square  ·  {AppShortcuts.Format(_cancelChord)} cancels";
+    }
+
+    internal void ExcludeFromCapture()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+            NativeMethods.SetWindowDisplayAffinity(hwnd, NativeMethods.WdaExcludeFromCapture);
+    }
+
+    internal void SetScreenshot(BitmapSource screenshot) => ScreenshotImage.Source = screenshot;
+
+    internal bool IsSquareModifierHeld() => IsSquareModifier();
+
+    internal void SetScrollPassthrough(bool passthrough, bool hide)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        NativeMethods.SetClickThrough(hwnd, passthrough);
+        if (hide)
+            Visibility = passthrough ? Visibility.Hidden : Visibility.Visible;
+        else if (Visibility != Visibility.Visible)
+            Visibility = Visibility.Visible;
+    }
+
+    internal void RestoreSelectionCapture()
+    {
+        if (!_isSelecting)
+            return;
+
+        SelectionCanvas.CaptureMouse();
+        Cursor = Cursors.Cross;
     }
 
     private void ApplyDimStyle()
@@ -239,6 +270,25 @@ public partial class RegionSelectionWindow : Window
 
     private void SelectionCanvas_MouseRightButtonDown(object sender, MouseButtonEventArgs e) =>
         _session.Cancel();
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+            source.AddHook(WheelHook);
+        ExcludeFromCapture();
+    }
+
+    private IntPtr WheelHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg is not (NativeMethods.WmMouseWheel or NativeMethods.WmMouseHWheel))
+            return IntPtr.Zero;
+
+        var delta = (short)((wParam.ToInt64() >> 16) & 0xFFFF);
+        _session.ScrollUnderlying(delta, horizontal: msg == NativeMethods.WmMouseHWheel);
+        handled = true;
+        return IntPtr.Zero;
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {

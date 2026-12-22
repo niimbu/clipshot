@@ -66,7 +66,7 @@
                 Padding="14,7"
                 IsHitTestVisible="False">
             <TextBlock x:Name="HintText"
-                       Text="Drag to select  ·  Shift for square  ·  Esc cancels"
+                       Text="Drag to select  ·  Wheel to scroll  ·  Shift for square  ·  Esc cancels"
                        Foreground="#F4EEFF"
                        FontSize="12.5"/>
         </Border>
