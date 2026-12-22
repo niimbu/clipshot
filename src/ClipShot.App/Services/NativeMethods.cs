@@ -40,6 +40,12 @@ internal static class NativeMethods
     internal const uint MouseeventfHwheel = 0x1000;
     internal const int WmMouseWheel = 0x020A;
     internal const int WmMouseHWheel = 0x020E;
+    internal const int VkShift = 0x10;
+    internal const int VkControl = 0x11;
+    internal const int VkMenu = 0x12;
+    internal const int VkLWin = 0x5B;
+    internal const int VkRWin = 0x5C;
+    internal const int VkRButton = 0x02;
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -103,6 +109,48 @@ internal static class NativeMethods
             }
         };
         SendInput(1, [input], Marshal.SizeOf<Input>());
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool GetCursorPos(out NativePoint point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll")]
+    internal static extern short GetAsyncKeyState(int vKey);
+
+    internal const uint GaRoot = 2;
+
+    internal static bool IsVirtualKeyDown(int virtualKey) =>
+        (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+
+    internal static bool WasVirtualKeyPressed(int virtualKey) =>
+        (GetAsyncKeyState(virtualKey) & 0x0001) != 0;
+
+    internal static IntPtr RootWindowFromPoint(int x, int y)
+    {
+        var hwnd = WindowFromPoint(new NativePoint { X = x, Y = y });
+        if (hwnd == IntPtr.Zero)
+            return IntPtr.Zero;
+
+        var root = GetAncestor(hwnd, GaRoot);
+        return root != IntPtr.Zero ? root : hwnd;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct NativePoint
+    {
+        public int X;
+        public int Y;
     }
 
     [StructLayout(LayoutKind.Sequential)]

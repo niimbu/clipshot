@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -38,11 +39,15 @@ internal sealed class RegionCaptureSession
     private bool _done;
     private bool _boundsOnly;
     private bool _scrollInFlight;
+    private bool _selectionLocked;
+    private bool _fullPageInFlight;
+    private bool _fullPageCancel;
     private int _pendingWheel;
     private bool _pendingHorizontal;
     private RegionPick? _pick;
     private DrawingRectangle? _bounds;
     private DrawingRectangle? _lastSelection;
+    private FullPageProgressWindow? _progress;
 
     public RegionCaptureSession(CaptureService captureService, DesktopCapture desktop, double dimOpacity, string? hint = null)
     {
@@ -51,6 +56,10 @@ internal sealed class RegionCaptureSession
         _dimOpacity = dimOpacity;
         _hint = hint ?? "Drag to select  ·  Shift for square  ·  Esc cancels";
     }
+
+    internal bool BoundsOnly => _boundsOnly;
+    internal bool SelectionLocked => _selectionLocked && !_dragging;
+    internal bool FullPageInFlight => _fullPageInFlight;
 
     /// <summary>
     /// Same overlay as region capture, but returns the selected virtual-screen
@@ -114,6 +123,7 @@ internal sealed class RegionCaptureSession
         }
         finally
         {
+            CloseProgress();
             foreach (var window in _windows)
             {
                 if (window.IsLoaded)
@@ -126,8 +136,9 @@ internal sealed class RegionCaptureSession
 
     public void BeginDrag(DrawingPoint pixel)
     {
-        if (_done)
+        if (_done || _fullPageInFlight)
             return;
+        _selectionLocked = false;
         _anchor = pixel;
         _lastDragPixel = pixel;
         _dragging = true;
@@ -136,7 +147,7 @@ internal sealed class RegionCaptureSession
 
     public void DragMove(DrawingPoint pixel, bool square)
     {
-        if (!_dragging || _done)
+        if (!_dragging || _done || _fullPageInFlight)
             return;
         _lastDragPixel = pixel;
         Publish(MakeRect(Constrain(pixel, square)));
@@ -144,26 +155,60 @@ internal sealed class RegionCaptureSession
 
     public void DragEnd(DrawingPoint pixel, bool square)
     {
-        if (!_dragging || _done)
+        if (!_dragging || _done || _fullPageInFlight)
             return;
         _dragging = false;
         _lastDragPixel = pixel;
         var rect = MakeRect(Constrain(pixel, square));
         if (rect.Width < 3 || rect.Height < 3)
         {
+            _selectionLocked = false;
             Publish(null);
             return;
         }
 
+        if (_boundsOnly)
+        {
+            Finish(rect);
+            return;
+        }
+
+        _selectionLocked = true;
+        Publish(rect);
+    }
+
+    public void ConfirmSelection()
+    {
+        if (_done || _boundsOnly || _fullPageInFlight || !_selectionLocked)
+            return;
+        if (_lastSelection is not { Width: >= 3, Height: >= 3 } rect)
+            return;
         Finish(rect);
+    }
+
+    public void StartFullPage()
+    {
+        if (_done || _boundsOnly || _fullPageInFlight || !_selectionLocked)
+            return;
+        if (_lastSelection is not { Width: >= 3, Height: >= 3 } rect)
+            return;
+
+        _ = CaptureFullPageAsync(rect);
     }
 
     public void Cancel()
     {
+        if (_fullPageInFlight)
+        {
+            _fullPageCancel = true;
+            return;
+        }
+
         if (_done)
             return;
         _done = true;
         _dragging = false;
+        _selectionLocked = false;
         _pick = null;
         _bounds = null;
         StopFrame();
@@ -175,7 +220,7 @@ internal sealed class RegionCaptureSession
     /// </summary>
     public void ScrollUnderlying(int delta, bool horizontal)
     {
-        if (_done || delta == 0)
+        if (_done || _fullPageInFlight || delta == 0)
             return;
 
         if (_pendingHorizontal != horizontal)
@@ -188,12 +233,200 @@ internal sealed class RegionCaptureSession
         _ = ScrollAndRefreshAsync();
     }
 
+    private async Task CaptureFullPageAsync(DrawingRectangle rect)
+    {
+        _fullPageInFlight = true;
+        _fullPageCancel = false;
+        var cancelChord = AppShortcuts.Get(AppSettings.Load(), ShortcutId.OverlayCancel);
+        NativeMethods.WasVirtualKeyPressed(NativeMethods.VkRButton);
+        NativeMethods.WasVirtualKeyPressed(KeyInterop.VirtualKeyFromKey(cancelChord.Key));
+        var host = HostScreen(rect);
+
+        try
+        {
+            while (_scrollInFlight && !_fullPageCancel)
+                await Task.Delay(20);
+
+            if (_fullPageCancel)
+            {
+                AbortFullPage();
+                return;
+            }
+
+            SetOverlaysInteractive(false, hide: true);
+            ShowProgress(host.Bounds, cancelChord);
+            var image = await FullPageCapture.CaptureAsync(
+                _captureService,
+                rect,
+                host.Bounds,
+                () => _fullPageCancel || CancelRequested(cancelChord),
+                hideChrome: HideCaptureChrome,
+                showChrome: ShowCaptureChrome,
+                setStatus: text => _progress?.SetStatus($"{text}  ·  {AppShortcuts.Format(cancelChord)} cancels"));
+
+            CloseProgress();
+            if (_fullPageCancel || image is null)
+            {
+                AbortFullPage();
+                return;
+            }
+
+            _done = true;
+            _selectionLocked = false;
+            _pick = new RegionPick
+            {
+                Image = image,
+                Cover = host.Bounds,
+                InPlace = false
+            };
+            StopFrame();
+        }
+        catch (Exception)
+        {
+            AbortFullPage();
+        }
+        finally
+        {
+            CloseProgress();
+            _fullPageInFlight = false;
+            if (!_done)
+            {
+                SetOverlaysInteractive(true, hide: false);
+                RestoreOverlayInput();
+                if (_lastSelection is { } selection)
+                    Publish(selection);
+            }
+        }
+    }
+
+    private void AbortFullPage()
+    {
+        _done = true;
+        _dragging = false;
+        _selectionLocked = false;
+        _pick = null;
+        _bounds = null;
+        StopFrame();
+    }
+
+    private bool CancelRequested(ShortcutChord cancelChord)
+    {
+        if (_fullPageCancel)
+            return true;
+
+        if (NativeMethods.IsVirtualKeyDown(NativeMethods.VkRButton) ||
+            NativeMethods.WasVirtualKeyPressed(NativeMethods.VkRButton))
+        {
+            _fullPageCancel = true;
+            return true;
+        }
+
+        if (!ChordHeld(cancelChord) && !ChordPressed(cancelChord))
+            return false;
+
+        _fullPageCancel = true;
+        return true;
+    }
+
+    private static bool ChordHeld(ShortcutChord chord)
+    {
+        if (chord.IsEmpty)
+            return false;
+
+        var vk = KeyInterop.VirtualKeyFromKey(chord.Key);
+        if (vk == 0 || !NativeMethods.IsVirtualKeyDown(vk))
+            return false;
+
+        if (chord.Modifiers.HasFlag(ModifierKeys.Control) && !NativeMethods.IsVirtualKeyDown(NativeMethods.VkControl))
+            return false;
+        if (chord.Modifiers.HasFlag(ModifierKeys.Shift) && !NativeMethods.IsVirtualKeyDown(NativeMethods.VkShift))
+            return false;
+        if (chord.Modifiers.HasFlag(ModifierKeys.Alt) && !NativeMethods.IsVirtualKeyDown(NativeMethods.VkMenu))
+            return false;
+        if (chord.Modifiers.HasFlag(ModifierKeys.Windows) &&
+            !NativeMethods.IsVirtualKeyDown(NativeMethods.VkLWin) &&
+            !NativeMethods.IsVirtualKeyDown(NativeMethods.VkRWin))
+            return false;
+
+        return true;
+    }
+
+    private static bool ChordPressed(ShortcutChord chord)
+    {
+        if (chord.IsEmpty)
+            return false;
+
+        var vk = KeyInterop.VirtualKeyFromKey(chord.Key);
+        if (vk == 0 || !NativeMethods.WasVirtualKeyPressed(vk))
+            return false;
+
+        if (chord.Modifiers.HasFlag(ModifierKeys.Control) && !NativeMethods.IsVirtualKeyDown(NativeMethods.VkControl))
+            return false;
+        if (chord.Modifiers.HasFlag(ModifierKeys.Shift) && !NativeMethods.IsVirtualKeyDown(NativeMethods.VkShift))
+            return false;
+        if (chord.Modifiers.HasFlag(ModifierKeys.Alt) && !NativeMethods.IsVirtualKeyDown(NativeMethods.VkMenu))
+            return false;
+        if (chord.Modifiers.HasFlag(ModifierKeys.Windows) &&
+            !NativeMethods.IsVirtualKeyDown(NativeMethods.VkLWin) &&
+            !NativeMethods.IsVirtualKeyDown(NativeMethods.VkRWin))
+            return false;
+
+        return true;
+    }
+
+    private void ShowProgress(DrawingRectangle monitorBounds, ShortcutChord cancelChord)
+    {
+        CloseProgress();
+        _progress = new FullPageProgressWindow(AppShortcuts.Format(cancelChord));
+        _progress.PlaceOn(monitorBounds);
+        _progress.MouseRightButtonDown += (_, _) => _fullPageCancel = true;
+        _progress.KeyDown += (_, e) =>
+        {
+            if (AppShortcuts.Matches(e, cancelChord))
+                _fullPageCancel = true;
+        };
+        _progress.Show();
+        _progress.Activate();
+        _progress.Focus();
+    }
+
+    private void HideCaptureChrome()
+    {
+        if (_progress is { IsVisible: true })
+            _progress.Hide();
+    }
+
+    private void ShowCaptureChrome()
+    {
+        if (_fullPageCancel || _progress is null)
+            return;
+        if (!_progress.IsVisible)
+            _progress.Show();
+        _progress.Activate();
+    }
+
+    private void CloseProgress()
+    {
+        if (_progress is null)
+            return;
+        try
+        {
+            _progress.Close();
+        }
+        catch (Exception)
+        {
+            // The overlay is closing anyway.
+        }
+
+        _progress = null;
+    }
+
     private async Task ScrollAndRefreshAsync()
     {
         _scrollInFlight = true;
         try
         {
-            while (!_done && _pendingWheel != 0)
+            while (!_done && !_fullPageInFlight && _pendingWheel != 0)
             {
                 var delta = _pendingWheel;
                 var horizontal = _pendingHorizontal;
@@ -208,13 +441,13 @@ internal sealed class RegionCaptureSession
                     await Task.Delay(16);
                     NativeMethods.SendMouseWheel(delta, horizontal);
                     await Task.Delay(80);
-                    if (_done)
+                    if (_done || _fullPageInFlight)
                         break;
                     RecaptureDesktop();
                 }
                 finally
                 {
-                    if (!_done)
+                    if (!_done && !_fullPageInFlight)
                     {
                         SetOverlaysInteractive(true, hide: true);
                         RestoreOverlayInput();
@@ -228,7 +461,7 @@ internal sealed class RegionCaptureSession
         }
         finally
         {
-            if (!_done)
+            if (!_done && !_fullPageInFlight)
             {
                 SetOverlaysInteractive(true, hide: false);
                 RestoreOverlayInput();
@@ -302,6 +535,7 @@ internal sealed class RegionCaptureSession
         }
 
         _done = true;
+        _selectionLocked = false;
         var hits = Screen.AllScreens
             .Select(screen => (Screen: screen, Area: DrawingRectangle.Intersect(screen.Bounds, rect)))
             .Where(hit => hit.Area.Width > 0 && hit.Area.Height > 0)
@@ -343,6 +577,16 @@ internal sealed class RegionCaptureSession
         }
 
         StopFrame();
+    }
+
+    private static Screen HostScreen(DrawingRectangle rect)
+    {
+        var hits = Screen.AllScreens
+            .Select(screen => (Screen: screen, Area: DrawingRectangle.Intersect(screen.Bounds, rect)))
+            .Where(hit => hit.Area.Width > 0 && hit.Area.Height > 0)
+            .OrderByDescending(hit => hit.Area.Width * (long)hit.Area.Height)
+            .ToArray();
+        return hits.Length > 0 ? hits[0].Screen : Screen.PrimaryScreen ?? Screen.AllScreens[0];
     }
 
     private void StopFrame()

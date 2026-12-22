@@ -1,0 +1,403 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using DrawingRectangle = System.Drawing.Rectangle;
+
+namespace ClipShot.Services;
+
+/// <summary>
+/// Scrolls the page under a selected region and stitches one tall image of that width.
+/// </summary>
+internal static class FullPageCapture
+{
+    internal const int MaxHeight = 24000;
+    internal const int MaxFrames = 80;
+    private const int WheelNotch = 120;
+    private const int SettleMs = 140;
+    private const double SameFrameThreshold = 8;
+    private const double MatchThreshold = 22;
+
+    internal static async Task<BitmapSource?> CaptureAsync(
+        CaptureService captureService,
+        DrawingRectangle region,
+        DrawingRectangle monitorBounds,
+        Func<bool> cancelled,
+        Action hideChrome,
+        Action showChrome,
+        Action<string> setStatus)
+    {
+        if (region.Width < 3 || region.Height < 3)
+            return null;
+
+        NativeMethods.GetCursorPos(out var originalCursor);
+        var target = new NativeMethods.NativePoint
+        {
+            X = region.Left + region.Width / 2,
+            Y = region.Top + region.Height / 2
+        };
+
+        try
+        {
+            FocusTarget(target);
+            setStatus("Scrolling to the top of the page");
+            await ScrollToEdgeAsync(captureService, region, target, scrollUp: true, cancelled, hideChrome, showChrome)
+                .ConfigureAwait(true);
+            if (cancelled())
+                return null;
+
+            hideChrome();
+            await Task.Delay(16).ConfigureAwait(true);
+            var first = CropRegion(captureService.CaptureDesktop(), region);
+            showChrome();
+            if (cancelled())
+                return null;
+
+            var stitch = new Stitch(first);
+            var previous = first;
+            var notches = Math.Clamp(region.Height / 90, 3, 8);
+            var stagnant = 0;
+            var attempts = 0;
+
+            for (var frameIndex = 1; frameIndex < MaxFrames && attempts < MaxFrames * 2; frameIndex++)
+            {
+                attempts++;
+                if (cancelled())
+                    return null;
+                if (stitch.Height >= MaxHeight)
+                    break;
+
+                setStatus($"Capturing full page  ·  {stitch.Height} px");
+                await ScrollAsync(target, -WheelNotch * notches, cancelled).ConfigureAwait(true);
+                if (cancelled())
+                    return null;
+
+                hideChrome();
+                await Task.Delay(16).ConfigureAwait(true);
+                var next = CropRegion(captureService.CaptureDesktop(), region);
+                showChrome();
+
+                if (cancelled())
+                    return null;
+
+                if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+                {
+                    if (stagnant == 0 && notches < 10)
+                    {
+                        notches = Math.Min(10, notches + 3);
+                        stagnant++;
+                        frameIndex--;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                stagnant = 0;
+                if (!TryAppend(stitch, previous, next, out var shift, out var matchError))
+                {
+                    if (notches > 2)
+                    {
+                        notches = Math.Max(2, notches / 2);
+                        await ScrollAsync(target, WheelNotch * Math.Max(1, notches), cancelled).ConfigureAwait(true);
+                        frameIndex--;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                if (shift > region.Height * 0.72 && notches > 2)
+                    notches--;
+                else if (shift < region.Height * 0.18 && matchError < MatchThreshold && notches < 10)
+                    notches++;
+
+                previous = next;
+            }
+
+            if (cancelled())
+                return null;
+
+            return RegionCaptureSession.WithMonitorDpi(stitch.ToBitmap(), monitorBounds);
+        }
+        finally
+        {
+            NativeMethods.SetCursorPos(originalCursor.X, originalCursor.Y);
+        }
+    }
+
+    private static async Task ScrollToEdgeAsync(
+        CaptureService captureService,
+        DrawingRectangle region,
+        NativeMethods.NativePoint target,
+        bool scrollUp,
+        Func<bool> cancelled,
+        Action hideChrome,
+        Action showChrome)
+    {
+        hideChrome();
+        await Task.Delay(16).ConfigureAwait(true);
+        var previous = CropRegion(captureService.CaptureDesktop(), region);
+        showChrome();
+
+        var delta = (scrollUp ? WheelNotch : -WheelNotch) * 8;
+        for (var i = 0; i < MaxFrames; i++)
+        {
+            if (cancelled())
+                return;
+
+            await ScrollAsync(target, delta, cancelled).ConfigureAwait(true);
+            hideChrome();
+            await Task.Delay(16).ConfigureAwait(true);
+            var next = CropRegion(captureService.CaptureDesktop(), region);
+            showChrome();
+            if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+                return;
+
+            previous = next;
+        }
+    }
+
+    private static async Task ScrollAsync(NativeMethods.NativePoint target, int delta, Func<bool> cancelled)
+    {
+        if (cancelled() || delta == 0)
+            return;
+
+        FocusTarget(target);
+        NativeMethods.SendMouseWheel(delta, horizontal: false);
+        await Task.Delay(SettleMs).ConfigureAwait(true);
+    }
+
+    private static void FocusTarget(NativeMethods.NativePoint target)
+    {
+        NativeMethods.SetCursorPos(target.X, target.Y);
+        var hwnd = NativeMethods.RootWindowFromPoint(target.X, target.Y);
+        if (hwnd != IntPtr.Zero)
+            NativeMethods.SetForegroundWindow(hwnd);
+        NativeMethods.SetCursorPos(target.X, target.Y);
+    }
+
+    private static Frame CropRegion(DesktopCapture desktop, DrawingRectangle region)
+    {
+        var crop = RegionCaptureSession.Crop(desktop.Image, desktop.Bounds, region);
+        return Frame.FromBitmap(crop);
+    }
+
+    private static bool TryAppend(Stitch stitch, Frame previous, Frame next, out int shift, out double matchError)
+    {
+        if (!TryFindShift(previous, next, out shift, out matchError))
+            return false;
+
+        stitch.Append(next, shift);
+        return true;
+    }
+
+    private static bool TryFindShift(
+        Frame previous,
+        Frame next,
+        out int shift,
+        out double error)
+    {
+        shift = 0;
+        error = double.MaxValue;
+        var usable = previous.Height;
+        var minOverlap = Math.Clamp(usable / 8, 12, 32);
+        var maxShift = usable - minOverlap;
+        if (maxShift < 1)
+            return false;
+
+        var columns = SampleColumns(previous.Width);
+        for (var candidate = 1; candidate <= maxShift; candidate++)
+        {
+            var rows = usable - candidate;
+            double sum = 0;
+            var count = 0;
+            for (var row = 0; row < rows; row += 2)
+            {
+                var prevY = candidate + row;
+                var nextY = row;
+                foreach (var x in columns)
+                {
+                    sum += PixelDiff(previous, next, x, prevY, nextY);
+                    count++;
+                }
+            }
+
+            if (count == 0)
+                continue;
+
+            var avg = sum / count;
+            if (avg < error)
+            {
+                error = avg;
+                shift = candidate;
+            }
+        }
+
+        return shift > 0 && error <= MatchThreshold;
+    }
+
+    private static double MeanAbsDiff(Frame left, Frame right)
+    {
+        if (left.Width != right.Width || left.Height != right.Height)
+            return double.MaxValue;
+
+        var columns = SampleColumns(left.Width);
+        double sum = 0;
+        var count = 0;
+        for (var y = 0; y < left.Height; y += 3)
+        {
+            foreach (var x in columns)
+            {
+                sum += PixelDiff(left, right, x, y, y);
+                count++;
+            }
+        }
+
+        return count == 0 ? double.MaxValue : sum / count;
+    }
+
+    private static int[] SampleColumns(int width)
+    {
+        var count = Math.Clamp(width / 24, 6, 18);
+        var columns = new int[count];
+        for (var i = 0; i < count; i++)
+            columns[i] = Math.Clamp((i + 1) * width / (count + 1), 0, width - 1);
+        return columns;
+    }
+
+    private static int PixelDiff(Frame left, Frame right, int x, int leftY, int rightY)
+    {
+        var li = (leftY * left.Width + x) * 4;
+        var ri = (rightY * right.Width + x) * 4;
+        return Math.Abs(left.Pixels[li] - right.Pixels[ri]) +
+               Math.Abs(left.Pixels[li + 1] - right.Pixels[ri + 1]) +
+               Math.Abs(left.Pixels[li + 2] - right.Pixels[ri + 2]);
+    }
+
+    private sealed class Frame
+    {
+        public required int Width { get; init; }
+        public required int Height { get; init; }
+        public required byte[] Pixels { get; init; }
+
+        public static Frame FromBitmap(BitmapSource source)
+        {
+            BitmapSource bgra = source.Format == PixelFormats.Bgra32
+                ? source
+                : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+            var stride = bgra.PixelWidth * 4;
+            var pixels = new byte[stride * bgra.PixelHeight];
+            bgra.CopyPixels(pixels, stride, 0);
+            return new Frame { Width = bgra.PixelWidth, Height = bgra.PixelHeight, Pixels = pixels };
+        }
+    }
+
+    private sealed class Stitch
+    {
+        private readonly int _width;
+        private readonly List<byte[]> _rows = new();
+
+        public Stitch(Frame first)
+        {
+            _width = first.Width;
+            for (var y = 0; y < first.Height; y++)
+                _rows.Add(CopyRow(first, y));
+        }
+
+        public int Height => _rows.Count;
+
+        public void Append(Frame next, int shift)
+        {
+            var start = Math.Clamp(next.Height - shift, 0, next.Height);
+            for (var y = start; y < next.Height && _rows.Count < MaxHeight; y++)
+                _rows.Add(CopyRow(next, y));
+        }
+
+        public BitmapSource ToBitmap()
+        {
+            var height = Math.Max(1, _rows.Count);
+            var stride = _width * 4;
+            var pixels = new byte[stride * height];
+            for (var y = 0; y < height; y++)
+                Buffer.BlockCopy(_rows[y], 0, pixels, y * stride, stride);
+
+            var bitmap = BitmapSource.Create(
+                _width,
+                height,
+                96,
+                96,
+                PixelFormats.Bgra32,
+                null,
+                pixels,
+                stride);
+            bitmap.Freeze();
+            return bitmap;
+        }
+
+        private byte[] CopyRow(Frame frame, int y)
+        {
+            var stride = _width * 4;
+            var row = new byte[stride];
+            Buffer.BlockCopy(frame.Pixels, y * frame.Width * 4, row, 0, stride);
+            return row;
+        }
+    }
+}
+
+internal sealed class FullPageProgressWindow : Window
+{
+    private readonly TextBlock _label;
+
+    public FullPageProgressWindow(string cancelHint)
+    {
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        ShowInTaskbar = false;
+        Topmost = true;
+        ShowActivated = true;
+        Focusable = true;
+        Width = 420;
+        Height = 48;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Background = System.Windows.Media.Brushes.Transparent;
+        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        var border = new Border
+        {
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE8, 0x21, 0x0E, 0x33)),
+            BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x66, 0xC4, 0x24, 0xF9)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(999),
+            Padding = new Thickness(16, 8, 16, 8)
+        };
+        _label = new TextBlock
+        {
+            Text = $"Capturing full page  ·  {cancelHint} cancels",
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF4, 0xEE, 0xFF)),
+            FontSize = 12.5,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center
+        };
+        border.Child = _label;
+        Content = border;
+    }
+
+    public void SetStatus(string text) => _label.Text = text;
+
+    public void PlaceOn(DrawingRectangle monitorBounds)
+    {
+        DisplayLayout.GetMonitorDpi(monitorBounds, out var dpiX, out var dpiY);
+        Left = DisplayLayout.ToDip(monitorBounds.Left, dpiX) +
+               (DisplayLayout.ToDip(monitorBounds.Width, dpiX) - Width) / 2;
+        Top = DisplayLayout.ToDip(monitorBounds.Top, dpiY) + 24;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+            NativeMethods.SetWindowDisplayAffinity(hwnd, NativeMethods.WdaExcludeFromCapture);
+    }
+}

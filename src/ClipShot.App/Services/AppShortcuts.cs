@@ -10,6 +10,7 @@ internal enum ShortcutId
     Record,
     OverlayCancel,
     OverlayConstrain,
+    OverlayFullPage,
     EditorCopy,
     EditorClose,
     EditorCancelText,
@@ -38,6 +39,7 @@ internal static class AppShortcuts
         ShortcutId.Record,
         ShortcutId.OverlayCancel,
         ShortcutId.OverlayConstrain,
+        ShortcutId.OverlayFullPage,
         ShortcutId.EditorCopy,
         ShortcutId.EditorClose,
         ShortcutId.EditorCancelText,
@@ -62,6 +64,7 @@ internal static class AppShortcuts
         ShortcutId.Record => "Recording",
         ShortcutId.OverlayCancel => "Cancel region",
         ShortcutId.OverlayConstrain => "Square region",
+        ShortcutId.OverlayFullPage => "Full page capture",
         ShortcutId.EditorCopy => "Copy and close",
         ShortcutId.EditorClose => "Close editor",
         ShortcutId.EditorCancelText => "Cancel text label",
@@ -81,6 +84,7 @@ internal static class AppShortcuts
         ShortcutId.Record => new(Key.R, ModifierKeys.Control | ModifierKeys.Shift),
         ShortcutId.OverlayCancel => new(Key.Escape, ModifierKeys.None),
         ShortcutId.OverlayConstrain => new(Key.LeftShift, ModifierKeys.None),
+        ShortcutId.OverlayFullPage => new(Key.F, ModifierKeys.None),
         ShortcutId.EditorCopy => new(Key.Space, ModifierKeys.None),
         ShortcutId.EditorClose => new(Key.Escape, ModifierKeys.None),
         ShortcutId.EditorCancelText => new(Key.Escape, ModifierKeys.None),
@@ -141,6 +145,9 @@ internal static class AppShortcuts
             return false;
 
         if (id == ShortcutId.EditorCancelText && IsTextEditingKey(chord.Key, chord.Modifiers))
+            return false;
+
+        if (id == ShortcutId.OverlayFullPage && chord.Key == Key.Return && chord.Modifiers == ModifierKeys.None)
             return false;
 
         return true;
@@ -295,6 +302,11 @@ internal static class AppShortcuts
         (ShortcutId.Record, ShortcutId.EditorRedoAlternate),
         (ShortcutId.Record, ShortcutId.EditorDelete),
         (ShortcutId.OverlayCancel, ShortcutId.OverlayConstrain),
+        (ShortcutId.OverlayCancel, ShortcutId.OverlayFullPage),
+        (ShortcutId.OverlayConstrain, ShortcutId.OverlayFullPage),
+        (ShortcutId.RegionCapture, ShortcutId.OverlayFullPage),
+        (ShortcutId.FullScreenCapture, ShortcutId.OverlayFullPage),
+        (ShortcutId.Record, ShortcutId.OverlayFullPage),
         (ShortcutId.EditorCopy, ShortcutId.EditorClose),
         (ShortcutId.EditorCopy, ShortcutId.EditorUndo),
         (ShortcutId.EditorCopy, ShortcutId.EditorRedo),
@@ -443,6 +455,7 @@ internal static class AppShortcuts
         ShortcutId.Record => (settings.RecordKey, settings.RecordModifiers),
         ShortcutId.OverlayCancel => (settings.OverlayCancelKey, settings.OverlayCancelModifiers),
         ShortcutId.OverlayConstrain => (settings.OverlayConstrainKey, 0),
+        ShortcutId.OverlayFullPage => (settings.OverlayFullPageKey, settings.OverlayFullPageModifiers),
         ShortcutId.EditorCopy => (settings.EditorCopyKey, settings.EditorCopyModifiers),
         ShortcutId.EditorClose => (settings.EditorCloseKey, settings.EditorCloseModifiers),
         ShortcutId.EditorCancelText => (settings.EditorCancelTextKey, settings.EditorCancelTextModifiers),
@@ -477,6 +490,10 @@ internal static class AppShortcuts
                 break;
             case ShortcutId.OverlayConstrain:
                 settings.OverlayConstrainKey = key;
+                break;
+            case ShortcutId.OverlayFullPage:
+                settings.OverlayFullPageKey = key;
+                settings.OverlayFullPageModifiers = modifiers;
                 break;
             case ShortcutId.EditorCopy:
                 settings.EditorCopyKey = key;

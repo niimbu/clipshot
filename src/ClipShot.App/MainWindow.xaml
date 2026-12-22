@@ -360,6 +360,21 @@
                                              GotFocus="HotkeyBox_GotFocus"
                                              LostFocus="HotkeyBox_LostFocus"/>
                                 </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="168"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Tag="Full page capture" Text="Full page capture" FontSize="13" Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBox Grid.Column="1"
+                                             Tag="OverlayFullPage"
+                                             Style="{StaticResource HotkeyBox}"
+                                             ToolTip="Click, then press the keys that capture the whole page after a region is selected"
+                                             AutomationProperties.Name="Full page capture shortcut"
+                                             PreviewKeyDown="ShortcutBox_PreviewKeyDown"
+                                             GotFocus="HotkeyBox_GotFocus"
+                                             LostFocus="HotkeyBox_LostFocus"/>
+                                </Grid>
                             </StackPanel>
                         </Border>
 
