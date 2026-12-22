@@ -40,11 +40,9 @@ internal sealed class RegionCaptureSession
     private bool _done;
     private bool _boundsOnly;
     private bool _scrollInFlight;
-    private bool _selectionLocked;
     private int _pendingWheel;
     private bool _pendingHorizontal;
     private RegionPick? _pick;
-    private bool _copyImmediately;
     private DrawingRectangle? _bounds;
     private DrawingRectangle? _lastSelection;
 
@@ -57,7 +55,6 @@ internal sealed class RegionCaptureSession
     }
 
     internal bool BoundsOnly => _boundsOnly;
-    internal bool SelectionLocked => _selectionLocked && !_dragging;
 
     /// <summary>
     /// Same overlay as region capture, but returns the selected virtual-screen
@@ -136,7 +133,6 @@ internal sealed class RegionCaptureSession
     {
         if (_done)
             return;
-        _selectionLocked = false;
         _anchor = pixel;
         _lastDragPixel = pixel;
         _dragging = true;
@@ -160,38 +156,12 @@ internal sealed class RegionCaptureSession
         var rect = MakeRect(Constrain(pixel, square));
         if (rect.Width < 3 || rect.Height < 3)
         {
-            _selectionLocked = false;
             Publish(null);
             return;
         }
 
-        if (_boundsOnly)
-        {
-            Finish(rect);
-            return;
-        }
-
-        _selectionLocked = true;
-        Publish(rect);
-    }
-
-    public void ConfirmSelection()
-    {
-        if (_done || _boundsOnly || !_selectionLocked)
-            return;
-        if (_lastSelection is not { Width: >= 3, Height: >= 3 } rect)
-            return;
-        _copyImmediately = false;
-        Finish(rect);
-    }
-
-    public void CopySelection()
-    {
-        if (_done || _boundsOnly || !_selectionLocked)
-            return;
-        if (_lastSelection is not { Width: >= 3, Height: >= 3 } rect)
-            return;
-        _copyImmediately = true;
+        // Screenshot and recording both finish on mouse-up. The editor and its
+        // tool panel open from the crop; Esc still cancels before release.
         Finish(rect);
     }
 
@@ -201,8 +171,6 @@ internal sealed class RegionCaptureSession
             return;
         _done = true;
         _dragging = false;
-        _selectionLocked = false;
-        _copyImmediately = false;
         _pick = null;
         _bounds = null;
         StopFrame();
@@ -341,7 +309,6 @@ internal sealed class RegionCaptureSession
         }
 
         _done = true;
-        _selectionLocked = false;
         var hits = Screen.AllScreens
             .Select(screen => (Screen: screen, Area: DrawingRectangle.Intersect(screen.Bounds, rect)))
             .Where(hit => hit.Area.Width > 0 && hit.Area.Height > 0)
@@ -369,8 +336,7 @@ internal sealed class RegionCaptureSession
                     rect.Width / (double)host.Bounds.Width,
                     rect.Height / (double)host.Bounds.Height),
                 Cover = host.Bounds,
-                InPlace = true,
-                CopyImmediately = _copyImmediately
+                InPlace = true
             };
         }
         else
@@ -379,8 +345,7 @@ internal sealed class RegionCaptureSession
             {
                 Image = crop,
                 Cover = host.Bounds,
-                InPlace = false,
-                CopyImmediately = _copyImmediately
+                InPlace = false
             };
         }
 
