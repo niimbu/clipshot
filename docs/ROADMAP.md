@@ -11,7 +11,7 @@
 - CI builds and GitHub Releases (self-contained Windows x64)
 - Capture every connected display, including region selection on a secondary monitor
 - MSIX packaging project for Microsoft Store submission
-- Full-page region capture: after a region is selected, stitch the scrollable page in that width
+- Full-page capture: choose a window or browser on the hub, then stitch that page
 - Capture-first hub redesign (v1.0.36)
 - Editor: recolor selection, per-tool options strip (thickness, highlight opacity, blur strength, pixelate block, text/number size)
 - Stickers: curated emoji + tintable icon stamps (place, move, resize, recolor icons)

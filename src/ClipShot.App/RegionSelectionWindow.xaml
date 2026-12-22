@@ -85,7 +85,6 @@
                         Click="CaptureButton_Click"
                         MinWidth="84"
                         Height="28"
-                        Margin="0,0,6,0"
                         Padding="12,0"
                         Cursor="Hand"
                         Foreground="#F4EEFF"
@@ -97,31 +96,6 @@
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border Background="{TemplateBinding Background}"
-                                    CornerRadius="7"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-                <Button x:Name="FullPageButton"
-                        Content="Full page"
-                        Click="FullPageButton_Click"
-                        MinWidth="92"
-                        Height="28"
-                        Padding="12,0"
-                        Cursor="Hand"
-                        Foreground="#F4EEFF"
-                        Background="#33C424F9"
-                        BorderBrush="#66C424F9"
-                        BorderThickness="1"
-                        FontWeight="SemiBold"
-                        Focusable="False">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="7"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>

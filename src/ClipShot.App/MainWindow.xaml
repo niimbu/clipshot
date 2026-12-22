@@ -8,6 +8,7 @@
         MaxWidth="600"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="MainWindow_PreviewKeyDown"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -15,7 +16,13 @@
         TextOptions.TextRenderingMode="ClearType"
         Background="{StaticResource VelvetBackgroundBrush}">
 
-    <Grid Margin="28,26,28,22">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="580"/>
+            <ColumnDefinition x:Name="SettingsColumn" Width="0"/>
+        </Grid.ColumnDefinitions>
+
+    <Grid x:Name="HubPanel" Grid.Column="0" Margin="28,26,28,22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -25,6 +32,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="14"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="14"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -161,8 +169,45 @@
             </Grid>
         </Border>
 
-        <!-- Recording -->
+        <!-- Full page -->
         <Border Grid.Row="5" Style="{StaticResource SurfaceCard}" Padding="18,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                    <TextBlock Text="Full page" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                    <TextBlock Text="Choose a window or browser, then stitch its whole page."
+                               TextWrapping="Wrap"
+                               FontSize="12.5"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="0,4,0,0"
+                               LineHeight="18"/>
+                </StackPanel>
+                <Button x:Name="FullPageButton"
+                        Grid.Column="1"
+                        Click="CaptureFullPage_Click"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Center"
+                        MinWidth="148"
+                        AutomationProperties.Name="Capture full page">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock x:Name="FullPageHotkeyHint"
+                                   DockPanel.Dock="Right"
+                                   Opacity="0.62"
+                                   FontWeight="Normal"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   FontSize="12"/>
+                        <TextBlock Text="Full page" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Recording -->
+        <Border Grid.Row="7" Style="{StaticResource SurfaceCard}" Padding="18,16">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -216,18 +261,91 @@
             </Grid>
         </Border>
 
-        <!-- Settings -->
-        <Expander Grid.Row="7" IsExpanded="False">
-            <Expander.Header>
-                <StackPanel>
-                    <TextBlock Text="Settings" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
-                    <TextBlock Text="Folders, shortcuts, startup, and overlay"
-                               FontSize="12"
-                               Foreground="{StaticResource MutedBrush}"
-                               Margin="0,2,0,0"/>
+        <!-- Footer -->
+        <Grid Grid.Row="9" Margin="2,16,2,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="EditorShortcutHint"
+                           Text="Space copies · Esc closes · tray keeps VelvetShot running"
+                           FontSize="11"
+                           Foreground="{StaticResource MutedBrush}"
+                           Margin="0,4,0,0"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+            <Button x:Name="StarOnGitHubButton"
+                    Grid.Column="1"
+                    Style="{StaticResource QuietButton}"
+                    Padding="10,6"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    Click="StarOnGitHub_Click"
+                    ToolTip="Open the VelvetShot GitHub page"
+                    AutomationProperties.Name="Open VelvetShot on GitHub">
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              Data="M12,2.4 L14.1,8.2 L20.2,8.5 L15.5,12.3 L17.2,18.3 L12,15.1 L6.8,18.3 L8.5,12.3 L3.8,8.5 L9.9,8.2 Z"/>
+                    </Viewbox>
+                    <TextBlock Text="VelvetShot" VerticalAlignment="Center"/>
                 </StackPanel>
-            </Expander.Header>
+            </Button>
+            <Button x:Name="CheckForUpdatesButton"
+                    Grid.Column="3"
+                    Content="Updates"
+                    Style="{StaticResource QuietButton}"
+                    Padding="10,6"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    Click="CheckForUpdates_Click"
+                    AutomationProperties.Name="Check for updates"/>
+            <Button x:Name="SettingsToggleButton"
+                    Grid.Column="5"
+                    Content="Settings"
+                    Style="{StaticResource QuietButton}"
+                    Padding="10,6"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    Click="SettingsToggle_Click"
+                    AutomationProperties.Name="Open settings"/>
+        </Grid>
+    </Grid>
 
+        <Border x:Name="SettingsPanel"
+                Grid.Column="1"
+                Visibility="Collapsed"
+                VerticalAlignment="Top"
+                Height="{Binding ActualHeight, ElementName=HubPanel}"
+                Background="{StaticResource SettingsPanelBrush}"
+                BorderBrush="{StaticResource GlassStrokeBrush}"
+                BorderThickness="1,0,0,0"
+                Padding="18,20,16,16">
+            <DockPanel LastChildFill="True">
+                <DockPanel DockPanel.Dock="Top" LastChildFill="True" Margin="2,0,2,14">
+                    <Button DockPanel.Dock="Right"
+                            Content="Close"
+                            Style="{StaticResource QuietButton}"
+                            Padding="10,6"
+                            FontSize="12"
+                            Click="SettingsToggle_Click"
+                            AutomationProperties.Name="Close settings"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Settings" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"/>
+                        <TextBlock Text="Folders, shortcuts, startup, and overlay"
+                                   FontSize="12"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+                <ScrollViewer Style="{StaticResource SettingsScrollViewer}"
+                              VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <Border Style="{StaticResource SettingsGroup}">
                     <StackPanel>
@@ -313,10 +431,7 @@
                             AutomationProperties.Name="Reset shortcuts"/>
                 </Grid>
 
-                <ScrollViewer Margin="0,12,0,0"
-                              MaxHeight="380"
-                              Style="{StaticResource SettingsScrollViewer}">
-                    <StackPanel>
+                <StackPanel Margin="0,12,0,0">
                         <Border Style="{StaticResource SettingsGroup}">
                             <StackPanel>
                                 <TextBlock Text="Capture and recording"
@@ -421,7 +536,7 @@
                                     <TextBox Grid.Column="1"
                                              Tag="OverlayFullPage"
                                              Style="{StaticResource HotkeyBox}"
-                                             ToolTip="Click, then press the keys that capture the whole page after a region is selected"
+                                             ToolTip="Click, then press the keys that start a full page capture from the hub"
                                              AutomationProperties.Name="Full page capture shortcut"
                                              PreviewKeyDown="ShortcutBox_PreviewKeyDown"
                                              GotFocus="HotkeyBox_GotFocus"
@@ -584,8 +699,7 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
 
                 <Border Style="{StaticResource SettingsGroup}" Margin="0,14,0,0">
                     <StackPanel>
@@ -639,51 +753,8 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </Expander>
-
-        <!-- Footer -->
-        <Grid Grid.Row="8" Margin="2,16,2,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="4"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock x:Name="StatusText" Text="Ready" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="EditorShortcutHint"
-                           Text="Space copies · Esc closes · tray keeps VelvetShot running"
-                           FontSize="11"
-                           Foreground="{StaticResource MutedBrush}"
-                           Margin="0,4,0,0"
-                           TextWrapping="Wrap"/>
-            </StackPanel>
-            <Button x:Name="StarOnGitHubButton"
-                    Grid.Column="1"
-                    Style="{StaticResource QuietButton}"
-                    Padding="10,6"
-                    FontSize="12"
-                    VerticalAlignment="Center"
-                    Click="StarOnGitHub_Click"
-                    ToolTip="Open the VelvetShot GitHub page"
-                    AutomationProperties.Name="Open VelvetShot on GitHub">
-                <StackPanel Orientation="Horizontal">
-                    <Viewbox Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
-                        <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              Data="M12,2.4 L14.1,8.2 L20.2,8.5 L15.5,12.3 L17.2,18.3 L12,15.1 L6.8,18.3 L8.5,12.3 L3.8,8.5 L9.9,8.2 Z"/>
-                    </Viewbox>
-                    <TextBlock Text="VelvetShot" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Button>
-            <Button x:Name="CheckForUpdatesButton"
-                    Grid.Column="3"
-                    Content="Updates"
-                    Style="{StaticResource QuietButton}"
-                    Padding="10,6"
-                    FontSize="12"
-                    VerticalAlignment="Center"
-                    Click="CheckForUpdates_Click"
-                    AutomationProperties.Name="Check for updates"/>
-        </Grid>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>
