@@ -34,7 +34,7 @@ namespace ClipShot;
 
 public partial class ScreenshotEditorWindow : Window
 {
-    private enum EditorTool { Pen, Highlight, Erase, Select, Arrow, Line, Rectangle, Ellipse, Text, Number, Sticker, Blur, Pixelate }
+    private enum EditorTool { Pen, Highlight, Erase, Select, Arrow, Line, Rectangle, AreaHighlight, Ellipse, Text, Number, Sticker, Blur, Pixelate }
 
     private EditorTool _tool = EditorTool.Pen;
     private Point _start;
@@ -67,6 +67,7 @@ public partial class ScreenshotEditorWindow : Window
     private double _penThickness = 3;
     private double _highlightThickness = 22;
     private byte _highlightAlpha = 120;
+    private byte _areaHighlightAlpha = 120;
     private double _shapeThickness = 3;
     private double _textFontSize = 22;
     private double _numberSize = 34;
@@ -105,6 +106,7 @@ public partial class ScreenshotEditorWindow : Window
     private object? _resizeOriginGeometry;
     private const string EffectBlurTag = "Effect:Blur";
     private const string EffectPixelateTag = "Effect:Pixelate";
+    private const string AreaHighlightTag = "AreaHighlight";
     private const string ResizeHandleTag = "ResizeHandle";
     private static readonly string[] ResizeEdges = ["NW", "N", "NE", "E", "SE", "S", "SW", "W", "Start", "End"];
 
@@ -469,6 +471,7 @@ public partial class ScreenshotEditorWindow : Window
         ArrowButton.ToolTip = $"Arrow · hold {constrain} for straight angles";
         LineButton.ToolTip = $"Line · hold {constrain} for straight angles";
         RectangleButton.ToolTip = $"Rectangle · {constrain} for square · Select to rescale";
+        AreaHighlightButton.ToolTip = $"Area highlight · {constrain} for square · Select to rescale";
         EllipseButton.ToolTip = $"Ellipse · {constrain} for circle · Select to rescale";
         BlurButton.ToolTip = $"Blur · {constrain} for square · Select to rescale / tune strength";
         PixelateButton.ToolTip = $"Pixelate · {constrain} for square · Select to rescale / tune block size";
@@ -725,7 +728,7 @@ public partial class ScreenshotEditorWindow : Window
 
         AnnotationCanvas.Cursor = tool switch
         {
-            EditorTool.Blur or EditorTool.Pixelate or EditorTool.Rectangle or EditorTool.Ellipse or EditorTool.Arrow or EditorTool.Line => Cursors.Cross,
+            EditorTool.Blur or EditorTool.Pixelate or EditorTool.Rectangle or EditorTool.AreaHighlight or EditorTool.Ellipse or EditorTool.Arrow or EditorTool.Line => Cursors.Cross,
             EditorTool.Erase => Cursors.Cross,
             EditorTool.Select => Cursors.Hand,
             EditorTool.Text or EditorTool.Number => Cursors.IBeam,
@@ -808,6 +811,10 @@ public partial class ScreenshotEditorWindow : Window
                 arrow.Stroke = brush;
                 arrow.Fill = brush;
                 break;
+            case Rectangle area when IsAreaHighlight(area):
+                var alpha = area.Fill is SolidColorBrush fill && fill.Color.A > 0 ? fill.Color.A : _areaHighlightAlpha;
+                area.Fill = CreateAreaHighlightBrush(color, alpha);
+                break;
             case Shape shape:
                 shape.Stroke = brush;
                 break;
@@ -864,7 +871,7 @@ public partial class ScreenshotEditorWindow : Window
         sync(ColorBlackButton, "#FF0F172A");
     }
 
-    private enum OptionMode { None, Pen, Highlight, Shape, Text, Number, Sticker, Blur, Pixelate }
+    private enum OptionMode { None, Pen, Highlight, AreaHighlight, Shape, Text, Number, Sticker, Blur, Pixelate }
 
     private OptionMode ResolveOptionMode()
     {
@@ -880,6 +887,7 @@ public partial class ScreenshotEditorWindow : Window
                 TextBlock => OptionMode.Text,
                 Rectangle effect when IsEffectAnnotation(effect) =>
                     GetEffectKind(effect) == EffectBlurTag ? OptionMode.Blur : OptionMode.Pixelate,
+                Rectangle area when IsAreaHighlight(area) => OptionMode.AreaHighlight,
                 Shape when !IsEffectAnnotation(_selectedElement) => OptionMode.Shape,
                 _ => OptionMode.None
             };
@@ -889,6 +897,7 @@ public partial class ScreenshotEditorWindow : Window
         {
             EditorTool.Pen => OptionMode.Pen,
             EditorTool.Highlight => OptionMode.Highlight,
+            EditorTool.AreaHighlight => OptionMode.AreaHighlight,
             EditorTool.Arrow or EditorTool.Line or EditorTool.Rectangle or EditorTool.Ellipse => OptionMode.Shape,
             EditorTool.Text => OptionMode.Text,
             EditorTool.Number => OptionMode.Number,
@@ -945,6 +954,16 @@ public partial class ScreenshotEditorWindow : Window
                     var opacityPct = Math.Clamp((int)Math.Round(_highlightAlpha * 100d / 255d), 20, 90);
                     OptionSecondarySlider.Value = opacityPct;
                     OptionSecondaryValue.Text = $"{opacityPct}%";
+                    break;
+                case OptionMode.AreaHighlight:
+                    OptionPrimaryLabel.Text = "Opacity";
+                    OptionPrimarySlider.Minimum = 20;
+                    OptionPrimarySlider.Maximum = 90;
+                    OptionPrimarySlider.TickFrequency = 5;
+                    OptionPrimarySlider.IsSnapToTickEnabled = true;
+                    var areaOpacityPct = Math.Clamp((int)Math.Round(_areaHighlightAlpha * 100d / 255d), 20, 90);
+                    OptionPrimarySlider.Value = areaOpacityPct;
+                    OptionPrimaryValue.Text = $"{areaOpacityPct}%";
                     break;
                 case OptionMode.Shape:
                     OptionPrimaryLabel.Text = "Thickness";
@@ -1282,6 +1301,12 @@ public partial class ScreenshotEditorWindow : Window
                     ApplyDrawingAttributes();
                 ApplyPrimaryOptionToSelection(mode, _highlightThickness);
                 break;
+            case OptionMode.AreaHighlight:
+                var areaPct = (int)Math.Clamp(Math.Round(value), 20, 90);
+                _areaHighlightAlpha = (byte)Math.Clamp((int)Math.Round(areaPct * 255d / 100d), 40, 230);
+                OptionPrimaryValue.Text = $"{areaPct}%";
+                ApplyPrimaryOptionToSelection(mode, _areaHighlightAlpha);
+                break;
             case OptionMode.Shape:
                 _shapeThickness = Math.Clamp(Math.Round(value), 1, 24);
                 OptionPrimaryValue.Text = $"{_shapeThickness:0}";
@@ -1364,7 +1389,13 @@ public partial class ScreenshotEditorWindow : Window
         _optionEditDirty = true;
         switch (mode)
         {
-            case OptionMode.Shape when _selectedElement is Shape shape && !IsEffectAnnotation(shape):
+            case OptionMode.AreaHighlight when _selectedElement is Rectangle area && IsAreaHighlight(area):
+                var rgb = area.Fill is SolidColorBrush fill
+                    ? Color.FromRgb(fill.Color.R, fill.Color.G, fill.Color.B)
+                    : _annotationColor;
+                area.Fill = CreateAreaHighlightBrush(rgb, (byte)Math.Clamp(Math.Round(value), 40, 230));
+                break;
+            case OptionMode.Shape when _selectedElement is Shape shape && !IsEffectAnnotation(shape) && !IsAreaHighlight(shape):
                 shape.StrokeThickness = value;
                 break;
             case OptionMode.Text when _selectedElement is TextBlock text:
@@ -1406,7 +1437,7 @@ public partial class ScreenshotEditorWindow : Window
     {
         foreach (var button in new[]
                  {
-                     PenButton, HighlightButton, ArrowButton, LineButton, RectangleButton, EllipseButton,
+                     PenButton, HighlightButton, ArrowButton, LineButton, RectangleButton, AreaHighlightButton, EllipseButton,
                      TextButton, NumberButton, StickerButton, BlurButton, PixelateButton, EraseButton, SelectButton
                  })
             button.Tag = null;
@@ -1418,6 +1449,7 @@ public partial class ScreenshotEditorWindow : Window
             EditorTool.Arrow => ArrowButton,
             EditorTool.Line => LineButton,
             EditorTool.Rectangle => RectangleButton,
+            EditorTool.AreaHighlight => AreaHighlightButton,
             EditorTool.Ellipse => EllipseButton,
             EditorTool.Text => TextButton,
             EditorTool.Number => NumberButton,
@@ -1437,6 +1469,7 @@ public partial class ScreenshotEditorWindow : Window
     private void Arrow_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Arrow);
     private void Line_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Line);
     private void Rectangle_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Rectangle);
+    private void AreaHighlight_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.AreaHighlight);
     private void Ellipse_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Ellipse);
     private void Text_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Text);
     private void Number_Click(object sender, RoutedEventArgs e) => SetTool(EditorTool.Number);
@@ -1871,7 +1904,7 @@ public partial class ScreenshotEditorWindow : Window
             return;
         }
 
-        if (_tool is EditorTool.Arrow or EditorTool.Line or EditorTool.Rectangle or EditorTool.Ellipse)
+        if (_tool is EditorTool.Arrow or EditorTool.Line or EditorTool.Rectangle or EditorTool.AreaHighlight or EditorTool.Ellipse)
         {
             _previewShape = CreateShape(_tool);
             AnnotationCanvas.Children.Add(_previewShape);
@@ -2135,7 +2168,7 @@ public partial class ScreenshotEditorWindow : Window
         {
             EditorTool.Line or EditorTool.Arrow or EditorTool.Pen or EditorTool.Highlight
                 => SnapPointToAxisOrDiagonal(_start, current),
-            EditorTool.Rectangle or EditorTool.Ellipse or EditorTool.Blur or EditorTool.Pixelate
+            EditorTool.Rectangle or EditorTool.AreaHighlight or EditorTool.Ellipse or EditorTool.Blur or EditorTool.Pixelate
                 => SnapPointToSquare(_start, current),
             _ => current
         };
@@ -2152,6 +2185,19 @@ public partial class ScreenshotEditorWindow : Window
         brush.Freeze();
         return brush;
     }
+
+    private static SolidColorBrush CreateAreaHighlightBrush(Color color, byte alpha)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
+        brush.Freeze();
+        return brush;
+    }
+
+    private SolidColorBrush CreateAreaHighlightBrush() =>
+        CreateAreaHighlightBrush(_annotationColor, _areaHighlightAlpha);
+
+    private static bool IsAreaHighlight(UIElement element) =>
+        element is Rectangle { Tag: AreaHighlightTag };
 
     private static int GetEffectBlockSize(UIElement element, string? kind = null)
     {
@@ -2205,6 +2251,12 @@ public partial class ScreenshotEditorWindow : Window
                 Fill = brush
             },
             EditorTool.Ellipse => new Ellipse { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent },
+            EditorTool.AreaHighlight => new Rectangle
+            {
+                Tag = AreaHighlightTag,
+                Fill = CreateAreaHighlightBrush(),
+                StrokeThickness = 0
+            },
             _ => new Rectangle { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent }
         };
     }
@@ -2528,6 +2580,15 @@ public partial class ScreenshotEditorWindow : Window
                 if (text.Foreground is SolidColorBrush textBrush)
                     _annotationColor = textBrush.Color;
                 _textFontSize = Math.Clamp(text.FontSize, 10, 96);
+                UpdateColorSwatches();
+                break;
+            case Rectangle area when IsAreaHighlight(area):
+                if (area.Fill is SolidColorBrush areaFill)
+                {
+                    _annotationColor = Color.FromRgb(areaFill.Color.R, areaFill.Color.G, areaFill.Color.B);
+                    if (areaFill.Color.A > 0)
+                        _areaHighlightAlpha = areaFill.Color.A;
+                }
                 UpdateColorSwatches();
                 break;
             case Shape shape when !IsEffectAnnotation(shape):
@@ -3394,12 +3455,21 @@ public partial class ScreenshotEditorWindow : Window
             },
             Path path => ClonePath(path),
             Rectangle rectangle when GetEffectKind(rectangle) is string kind => CloneEffect(rectangle, kind),
+            Rectangle rectangle when IsAreaHighlight(rectangle) => CloneAreaHighlight(rectangle),
             Rectangle rectangle => CloneBox(new Rectangle(), rectangle),
             Ellipse ellipse => CloneBox(new Ellipse(), ellipse),
             _ => new Rectangle { Width = 8, Height = 8, Fill = Brushes.Transparent }
         };
 
         PlaceElement(clone, left, top);
+        return clone;
+    }
+
+    private static Rectangle CloneAreaHighlight(Rectangle source)
+    {
+        var clone = CloneBox(new Rectangle(), source);
+        clone.Tag = AreaHighlightTag;
+        clone.StrokeThickness = 0;
         return clone;
     }
 

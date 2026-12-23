@@ -250,6 +250,9 @@
                     <Button x:Name="RectangleButton" Click="Rectangle_Click" ToolTip="Rectangle · Shift for square · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Rectangle">
                         <Path Style="{StaticResource ToolIcon}" Data="M3,4 H17 V16 H3 Z"/>
                     </Button>
+                    <Button x:Name="AreaHighlightButton" Click="AreaHighlight_Click" ToolTip="Area highlight · Shift for square · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Area highlight">
+                        <Path Style="{StaticResource ToolIconFill}" Data="M3,4 H17 V16 H3 Z" Opacity="0.72"/>
+                    </Button>
                     <Button x:Name="EllipseButton" Click="Ellipse_Click" ToolTip="Ellipse · Shift for circle · Select to rescale" Style="{StaticResource EditorToolButton}" AutomationProperties.Name="Ellipse">
                         <Path Style="{StaticResource ToolIcon}" Data="M10,3 A7,7 0 1 1 9.9,3"/>
                     </Button>
