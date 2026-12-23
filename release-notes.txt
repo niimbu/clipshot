@@ -1,4 +1,3 @@
-## VelvetShot 1.1.10
+## VelvetShot 1.1.11
 
-- A second Full page capture can start after the first stitch, including while the first result is open.
-- Leftover Ctrl no longer blocks the Full page key.
+- After a window is chosen, Full page scrolls the open page and stitches the whole long page instead of only the visible screen.
