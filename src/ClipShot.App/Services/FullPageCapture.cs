@@ -18,7 +18,10 @@ internal static class FullPageCapture
     internal const int MaxPixels = 20_000_000;
     internal const int MaxScrollToEdge = 80;
     private const int WheelNotch = 120;
-    private const int SettleMs = 140;
+    private const int SettleMs = 90;
+    private const int StableGapMs = 40;
+    private const int StableTries = 16;
+    private const int MaxBandGap = 28;
     private const double SameFrameThreshold = 8;
     private const double MatchThreshold = 22;
 
@@ -46,27 +49,31 @@ internal static class FullPageCapture
         {
             FocusTarget(hwnd, target);
             setStatus("Scrolling to the top of the page");
-            await ScrollToEdgeAsync(captureService, hwnd, region, target, scrollUp: true, cancelled, hideChrome, showChrome)
+            var postedWheel = false;
+            await ScrollToEdgeAsync(
+                    captureService, hwnd, region, target, scrollUp: true, cancelled, hideChrome, showChrome, posted => postedWheel = posted)
                 .ConfigureAwait(true);
             if (cancelled())
                 return null;
 
-            hideChrome();
-            await Task.Delay(16).ConfigureAwait(true);
-            var first = CropRegion(captureService.CaptureDesktop(), region);
-            showChrome();
-            if (cancelled())
+            var first = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                .ConfigureAwait(true);
+            if (first is null || cancelled())
                 return null;
 
             var stitch = new Stitch(first);
             var previous = first;
             var firstHeight = first.Height;
-            var notches = Math.Clamp(region.Height / 90, 3, 8);
+            // Keep the first step well inside the viewport so the overlap matcher
+            // still has a shared band, even when one wheel notch moves farther than expected.
+            var notches = Math.Clamp(region.Height / 180, 2, 4);
             var stagnant = 0;
             var matchMisses = 0;
             var attempts = 0;
             var sawMotion = false;
             var hitLimit = stitch.AtLimit;
+            var lastWheel = 0;
+            var lastKey = 0;
 
             for (var frameIndex = 1; !hitLimit && frameIndex < MaxFrames && attempts < MaxFrames * 2; frameIndex++)
             {
@@ -80,32 +87,45 @@ internal static class FullPageCapture
                 }
 
                 setStatus($"Capturing full page  ·  {stitch.Height} px");
-                await ScrollAsync(hwnd, target, -WheelNotch * notches, cancelled).ConfigureAwait(true);
+                lastWheel = -WheelNotch * notches;
+                lastKey = 0;
+                await ScrollAsync(hwnd, target, lastWheel, cancelled, postedWheel).ConfigureAwait(true);
                 if (cancelled())
                     return null;
 
-                hideChrome();
-                await Task.Delay(16).ConfigureAwait(true);
-                var next = CropRegion(captureService.CaptureDesktop(), region);
-                showChrome();
-
-                if (cancelled())
+                var next = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                    .ConfigureAwait(true);
+                if (next is null || cancelled())
                     return null;
 
-                if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+                if (!ScrollingRegionChanged(previous, next) && !postedWheel)
+                {
+                    postedWheel = true;
+                    await ScrollAsync(hwnd, target, lastWheel, cancelled, posted: true).ConfigureAwait(true);
+                    next = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                        .ConfigureAwait(true);
+                    if (next is null || cancelled())
+                        return null;
+                    if (!ScrollingRegionChanged(previous, next))
+                        postedWheel = false;
+                }
+
+                if (!ScrollingRegionChanged(previous, next))
                 {
                     var stillFirstFrame = stitch.Height <= firstHeight;
                     if (stagnant == 0)
                     {
+                        lastKey = NativeMethods.VkNext;
+                        lastWheel = 0;
                         await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
                         stagnant++;
                         frameIndex--;
                         continue;
                     }
 
-                    if (stagnant == 1 && notches < 10)
+                    if (stagnant == 1 && notches < 8)
                     {
-                        notches = Math.Min(10, notches + 3);
+                        notches = Math.Min(8, notches + 2);
                         stagnant++;
                         frameIndex--;
                         continue;
@@ -117,9 +137,18 @@ internal static class FullPageCapture
                     {
                         FocusTarget(hwnd, target);
                         if (stagnant == 2)
+                        {
+                            lastKey = NativeMethods.VkNext;
+                            lastWheel = 0;
                             await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
+                        }
                         else
-                            await ScrollAsync(hwnd, target, -WheelNotch * Math.Max(notches, 6), cancelled).ConfigureAwait(true);
+                        {
+                            lastKey = 0;
+                            lastWheel = -WheelNotch * Math.Max(notches, 4);
+                            await ScrollAsync(hwnd, target, lastWheel, cancelled, postedWheel).ConfigureAwait(true);
+                        }
+
                         stagnant++;
                         frameIndex--;
                         continue;
@@ -133,10 +162,23 @@ internal static class FullPageCapture
                 if (!TryAppend(stitch, previous, next, out var shift, out var matchError))
                 {
                     matchMisses++;
-                    if (notches > 2)
+                    await UndoScrollAsync(hwnd, target, lastWheel, lastKey, cancelled, postedWheel).ConfigureAwait(true);
+                    var restored = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                        .ConfigureAwait(true);
+                    if (restored is null || cancelled())
+                        return null;
+                    if (ScrollingRegionChanged(previous, restored) &&
+                        TryAppend(stitch, previous, restored, out shift, out matchError))
                     {
-                        notches = Math.Max(2, notches / 2);
-                        await ScrollAsync(hwnd, target, WheelNotch * Math.Max(1, notches), cancelled).ConfigureAwait(true);
+                        matchMisses = 0;
+                        AdaptNotches(ref notches, region.Height, shift, matchError);
+                        previous = restored;
+                        continue;
+                    }
+
+                    if (notches > 1)
+                    {
+                        notches = Math.Max(1, notches / 2);
                         frameIndex--;
                         continue;
                     }
@@ -145,8 +187,24 @@ internal static class FullPageCapture
                     if (stitch.Height <= firstHeight && matchMisses < 6)
                     {
                         FocusTarget(hwnd, target);
+                        lastKey = NativeMethods.VkNext;
+                        lastWheel = 0;
                         await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
-                        notches = Math.Clamp(region.Height / 90, 3, 8);
+                        next = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                            .ConfigureAwait(true);
+                        if (next is null || cancelled())
+                            return null;
+                        if (TryAppend(stitch, previous, next, out shift, out matchError))
+                        {
+                            matchMisses = 0;
+                            previous = next;
+                            notches = Math.Clamp(region.Height / 180, 2, 4);
+                            continue;
+                        }
+
+                        await UndoScrollAsync(hwnd, target, 0, NativeMethods.VkNext, cancelled, postedWheel)
+                            .ConfigureAwait(true);
+                        notches = 1;
                         frameIndex--;
                         continue;
                     }
@@ -161,11 +219,7 @@ internal static class FullPageCapture
                     break;
                 }
 
-                if (shift > region.Height * 0.72 && notches > 2)
-                    notches--;
-                else if (shift < region.Height * 0.18 && matchError < MatchThreshold && notches < 10)
-                    notches++;
-
+                AdaptNotches(ref notches, region.Height, shift, matchError);
                 previous = next;
             }
 
@@ -195,63 +249,171 @@ internal static class FullPageCapture
         bool scrollUp,
         Func<bool> cancelled,
         Action hideChrome,
-        Action showChrome)
+        Action showChrome,
+        Action<bool> setPostedWheel)
     {
-        hideChrome();
-        await Task.Delay(16).ConfigureAwait(true);
-        var previous = CropRegion(captureService.CaptureDesktop(), region);
-        showChrome();
+        var previous = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+            .ConfigureAwait(true);
+        if (previous is null)
+            return;
 
-        var delta = (scrollUp ? WheelNotch : -WheelNotch) * 8;
+        var delta = (scrollUp ? WheelNotch : -WheelNotch) * 6;
         var retriedFocus = false;
+        var postedWheel = false;
         for (var i = 0; i < MaxScrollToEdge; i++)
         {
             if (cancelled())
                 return;
 
-            await ScrollAsync(hwnd, target, delta, cancelled).ConfigureAwait(true);
-            hideChrome();
-            await Task.Delay(16).ConfigureAwait(true);
-            var next = CropRegion(captureService.CaptureDesktop(), region);
-            showChrome();
-            if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+            await ScrollAsync(hwnd, target, delta, cancelled, postedWheel).ConfigureAwait(true);
+            var next = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                .ConfigureAwait(true);
+            if (next is null)
+                return;
+            if (!ScrollingRegionChanged(previous, next))
             {
+                if (!postedWheel)
+                {
+                    postedWheel = true;
+                    await ScrollAsync(hwnd, target, delta, cancelled, posted: true).ConfigureAwait(true);
+                    next = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                        .ConfigureAwait(true);
+                    if (next is null)
+                        return;
+                    if (ScrollingRegionChanged(previous, next))
+                    {
+                        setPostedWheel(true);
+                        previous = next;
+                        continue;
+                    }
+
+                    postedWheel = false;
+                }
+
                 if (!retriedFocus)
                 {
                     retriedFocus = true;
                     FocusTarget(hwnd, target);
-                    await ScrollAsync(hwnd, target, delta, cancelled).ConfigureAwait(true);
+                    await ScrollAsync(hwnd, target, delta, cancelled, postedWheel).ConfigureAwait(true);
                     await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkHome, cancelled, control: true)
                         .ConfigureAwait(true);
-                    hideChrome();
-                    await Task.Delay(16).ConfigureAwait(true);
-                    next = CropRegion(captureService.CaptureDesktop(), region);
-                    showChrome();
-                    if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+                    next = await CaptureStableAsync(captureService, region, cancelled, hideChrome, showChrome)
+                        .ConfigureAwait(true);
+                    if (next is null)
                         return;
+                    if (!ScrollingRegionChanged(previous, next))
+                    {
+                        setPostedWheel(postedWheel);
+                        return;
+                    }
                 }
                 else
                 {
+                    setPostedWheel(postedWheel);
                     return;
                 }
             }
 
             previous = next;
         }
+
+        setPostedWheel(postedWheel);
+    }
+
+    private static async Task<Frame?> CaptureStableAsync(
+        CaptureService captureService,
+        DrawingRectangle region,
+        Func<bool> cancelled,
+        Action hideChrome,
+        Action showChrome)
+    {
+        hideChrome();
+        try
+        {
+            await Task.Delay(16).ConfigureAwait(true);
+            if (cancelled())
+                return null;
+
+            var frame = CropRegion(captureService.CaptureDesktop(), region);
+            var quiet = 0;
+            for (var i = 0; i < StableTries; i++)
+            {
+                if (cancelled())
+                    return null;
+
+                await Task.Delay(StableGapMs).ConfigureAwait(true);
+                var next = CropRegion(captureService.CaptureDesktop(), region);
+                if (MeanAbsDiff(frame, next) <= SameFrameThreshold)
+                {
+                    quiet++;
+                    frame = next;
+                    if (quiet >= 2)
+                        break;
+                }
+                else
+                {
+                    quiet = 0;
+                    frame = next;
+                }
+            }
+
+            return frame;
+        }
+        finally
+        {
+            showChrome();
+        }
+    }
+
+    private static void AdaptNotches(ref int notches, int regionHeight, int shift, double matchError)
+    {
+        if (shift > regionHeight * 0.55 && notches > 1)
+            notches--;
+        else if (shift < regionHeight * 0.16 && matchError < MatchThreshold && notches < 8)
+            notches++;
+    }
+
+    private static async Task UndoScrollAsync(
+        IntPtr hwnd,
+        NativeMethods.NativePoint target,
+        int lastWheel,
+        int lastKey,
+        Func<bool> cancelled,
+        bool postedWheel)
+    {
+        if (lastKey == NativeMethods.VkNext)
+        {
+            await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkPrior, cancelled).ConfigureAwait(true);
+            return;
+        }
+
+        if (lastWheel != 0)
+            await ScrollAsync(hwnd, target, -lastWheel, cancelled, postedWheel).ConfigureAwait(true);
     }
 
     private static async Task ScrollAsync(
         IntPtr hwnd,
         NativeMethods.NativePoint target,
         int delta,
-        Func<bool> cancelled)
+        Func<bool> cancelled,
+        bool posted)
     {
         if (cancelled() || delta == 0)
             return;
 
         FocusTarget(hwnd, target);
-        NativeMethods.SendMouseWheel(delta, horizontal: false);
-        NativeMethods.PostMouseWheel(hwnd, delta, target.X, target.Y);
+        if (posted)
+        {
+            var child = NativeMethods.WindowFromPoint(target);
+            NativeMethods.PostMouseWheel(child != IntPtr.Zero ? child : hwnd, delta, target.X, target.Y);
+        }
+        else
+        {
+            // One wheel delivery only. SendInput plus PostMessage scrolled some
+            // pages twice and left no overlap to stitch.
+            NativeMethods.SendMouseWheel(delta, horizontal: false);
+        }
+
         await Task.Delay(SettleMs).ConfigureAwait(true);
     }
 
@@ -308,13 +470,32 @@ internal static class FullPageCapture
             return false;
 
         FindStaticBands(previous, next, out var header, out footer);
+        if (TrySearchShift(previous, next, header, footer, out shift, out error))
+            return true;
+
+        // Chrome can repaint between frames, so a missed band must not hide the
+        // scrolling document. Search the interior, then append with the real footer.
+        var fallbackHeader = Math.Max(header, previous.Height / 4);
+        var fallbackFooter = Math.Max(footer, previous.Height / 16);
+        if (fallbackHeader == header && fallbackFooter == footer)
+            return false;
+
+        return TrySearchShift(previous, next, fallbackHeader, fallbackFooter, out shift, out error);
+    }
+
+    private static bool TrySearchShift(
+        Frame previous,
+        Frame next,
+        int header,
+        int footer,
+        out int shift,
+        out double error)
+    {
+        shift = 0;
+        error = double.MaxValue;
         var usable = previous.Height - header - footer;
         if (usable < 48)
-        {
-            header = 0;
-            footer = 0;
-            usable = previous.Height;
-        }
+            return false;
 
         var minOverlap = Math.Clamp(usable / 8, 12, 32);
         var maxShift = usable - minOverlap;
@@ -354,19 +535,99 @@ internal static class FullPageCapture
 
     /// <summary>
     /// Browser tabs and toolbars sit in the client crop and do not scroll with
-    /// the document. Those rows stay nearly identical between frames.
+    /// the document. Those rows stay quieter than the page, even when the
+    /// window chrome repaints or a tab spinner moves.
     /// </summary>
     private static void FindStaticBands(Frame previous, Frame next, out int header, out int footer)
     {
         header = 0;
         footer = 0;
-        var maxBand = Math.Max(0, previous.Height / 3);
+        var maxBand = Math.Max(0, previous.Height / 2);
         var columns = SampleColumns(previous.Width);
-        while (header < maxBand && RowMeanDiff(previous, next, header, columns) <= SameFrameThreshold)
-            header++;
-        while (footer < maxBand &&
-               RowMeanDiff(previous, next, previous.Height - 1 - footer, columns) <= SameFrameThreshold)
-            footer++;
+        var diffs = new double[previous.Height];
+        for (var y = 0; y < previous.Height; y++)
+            diffs[y] = RowMeanDiff(previous, next, y, columns);
+
+        var limit = StaticRowLimit(diffs);
+        header = MeasureStaticBand(diffs, limit, maxBand, fromTop: true);
+        // A loose footer would treat unchanged page margins as chrome and drop
+        // document rows from the stitch. Keep the footer test strict.
+        var footerLimit = Math.Max(SameFrameThreshold, 12);
+        var maxFooter = Math.Max(0, previous.Height / 5);
+        footer = MeasureStaticBand(diffs, footerLimit, maxFooter, fromTop: false);
+        if (header + footer > previous.Height - 48)
+        {
+            header = 0;
+            footer = 0;
+        }
+    }
+
+    private static double StaticRowLimit(double[] diffs)
+    {
+        var copy = (double[])diffs.Clone();
+        Array.Sort(copy);
+        var median = copy[copy.Length / 2];
+        return Math.Max(12, median * 0.68);
+    }
+
+    private static int MeasureStaticBand(double[] diffs, double limit, int maxBand, bool fromTop)
+    {
+        var lastStatic = -1;
+        var gap = 0;
+        for (var i = 0; i < maxBand; i++)
+        {
+            var y = fromTop ? i : diffs.Length - 1 - i;
+            if (diffs[y] <= limit)
+            {
+                lastStatic = i;
+                gap = 0;
+                continue;
+            }
+
+            gap++;
+            if (gap > MaxBandGap)
+                break;
+        }
+
+        return lastStatic + 1;
+    }
+
+    private static bool ScrollingRegionChanged(Frame previous, Frame next)
+    {
+        if (previous.Width != next.Width || previous.Height != next.Height)
+            return true;
+        if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
+            return false;
+
+        FindStaticBands(previous, next, out var header, out var footer);
+        var top = header;
+        var bottom = previous.Height - footer;
+        if (bottom - top < 48)
+        {
+            top = previous.Height / 5;
+            bottom = previous.Height - previous.Height / 12;
+        }
+
+        return RegionMeanDiff(previous, next, top, bottom) > SameFrameThreshold;
+    }
+
+    private static double RegionMeanDiff(Frame left, Frame right, int top, int bottom)
+    {
+        var columns = SampleColumns(left.Width);
+        double sum = 0;
+        var count = 0;
+        top = Math.Clamp(top, 0, left.Height);
+        bottom = Math.Clamp(bottom, top, left.Height);
+        for (var y = top; y < bottom; y += 3)
+        {
+            foreach (var x in columns)
+            {
+                sum += PixelDiff(left, right, x, y, y);
+                count++;
+            }
+        }
+
+        return count == 0 ? double.MaxValue : sum / count;
     }
 
     private static double RowMeanDiff(Frame left, Frame right, int y, int[] columns)
