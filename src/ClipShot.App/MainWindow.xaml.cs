@@ -58,6 +58,7 @@ public partial class MainWindow : Window
     private bool _openedFromTray;
     private bool _settingsOpen;
     private bool _fullPageInFlight;
+    private int _fullPageRun;
     private const double HubWidth = 580;
     private const double SettingsPanelWidth = 440;
     private readonly int _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
@@ -583,7 +584,7 @@ public partial class MainWindow : Window
                     ToggleRecordingFromHotkey();
                     break;
                 case GlobalHotkeyManager.FullPageHotkeyId:
-                    if (!IsRecordingActive && Keyboard.FocusedElement is not TextBox)
+                    if (!IsRecordingActive && !ShortcutRemapHasFocus())
                         _ = CaptureFullPageAsync(IsVisible);
                     break;
                 case RecordingSaveHotkeyId:
@@ -775,6 +776,9 @@ public partial class MainWindow : Window
             return;
 
         _fullPageInFlight = true;
+        var run = ++_fullPageRun;
+        var hiddenEditors = HideOpenScreenshotEditors();
+        var restoreHiddenEditors = true;
         if (restoreWindow)
             Hide();
 
@@ -784,38 +788,125 @@ public partial class MainWindow : Window
             var chosen = picker.ShowDialog() == true ? picker.SelectedWindow : null;
             if (chosen is null)
             {
-                StatusText.Text = "Full page capture cancelled";
-                if (restoreWindow)
-                    Show();
+                if (run == _fullPageRun)
+                {
+                    StatusText.Text = "Full page capture cancelled";
+                    if (restoreWindow)
+                        Show();
+                }
                 return;
             }
 
             var image = await FullPageWindowCapture.CaptureAsync(_captureService, chosen.Handle);
             if (image is null)
             {
-                StatusText.Text = "Full page capture cancelled";
-                if (restoreWindow)
-                    Show();
+                if (run == _fullPageRun)
+                {
+                    StatusText.Text = "Full page capture cancelled";
+                    if (restoreWindow)
+                        Show();
+                }
                 return;
             }
 
+            restoreHiddenEditors = false;
+            CloseScreenshotEditors(hiddenEditors);
+            // Clear the busy flag before the editor dialog. The stitch has already
+            // succeeded; leaving the flag set makes F and Full page silent no-ops.
+            if (run == _fullPageRun)
+                _fullPageInFlight = false;
+
             var host = Forms.Screen.FromHandle(chosen.Handle);
             var keepPreviousAppFocused = OpenScreenshotEditor(image, host.Bounds);
+            if (run != _fullPageRun)
+                return;
+
             StatusText.Text = $"Captured full page  ·  {image.PixelWidth} × {image.PixelHeight}";
             if (restoreWindow && !keepPreviousAppFocused)
                 Show();
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Full page capture failed";
-            MessageBox.Show($"VelvetShot couldn't capture that page.\n\n{ex.Message}", "Full page capture error",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-            if (restoreWindow)
-                Show();
+            if (run == _fullPageRun)
+            {
+                StatusText.Text = "Full page capture failed";
+                MessageBox.Show($"VelvetShot couldn't capture that page.\n\n{ex.Message}", "Full page capture error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+                if (restoreWindow)
+                    Show();
+            }
         }
         finally
         {
-            _fullPageInFlight = false;
+            if (run == _fullPageRun)
+                _fullPageInFlight = false;
+            if (restoreHiddenEditors)
+                RestoreScreenshotEditors(hiddenEditors);
+        }
+    }
+
+    private static bool ShortcutRemapHasFocus()
+    {
+        if (Keyboard.FocusedElement is not TextBox box)
+            return false;
+        if (!box.IsLoaded || !box.IsVisible)
+            return false;
+        if (Window.GetWindow(box) is not { IsVisible: true })
+            return false;
+
+        return box.Tag is string tag && Enum.TryParse<ShortcutId>(tag, out _);
+    }
+
+    private static List<ScreenshotEditorWindow> HideOpenScreenshotEditors()
+    {
+        var editors = new List<ScreenshotEditorWindow>();
+        if (System.Windows.Application.Current is null)
+            return editors;
+
+        foreach (var window in System.Windows.Application.Current.Windows.OfType<ScreenshotEditorWindow>())
+        {
+            if (!window.IsVisible)
+                continue;
+
+            editors.Add(window);
+            window.Hide();
+        }
+
+        return editors;
+    }
+
+    private static void RestoreScreenshotEditors(List<ScreenshotEditorWindow> editors)
+    {
+        foreach (var editor in editors)
+        {
+            try
+            {
+                if (!editor.IsLoaded)
+                    continue;
+
+                editor.Show();
+                editor.Activate();
+            }
+            catch (Exception)
+            {
+                // The previous editor is already closing.
+            }
+        }
+    }
+
+    private static void CloseScreenshotEditors(List<ScreenshotEditorWindow> editors)
+    {
+        foreach (var editor in editors)
+        {
+            try
+            {
+                if (editor.IsLoaded)
+                    editor.Close();
+            }
+            catch (Exception)
+            {
+                // A new capture is starting anyway.
+            }
         }
     }
 

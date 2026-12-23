@@ -147,6 +147,7 @@ internal static class FullPageCapture
         }
         finally
         {
+            NativeMethods.ReleaseFullPageInjectedKeys();
             NativeMethods.SetCursorPos(originalCursor.X, originalCursor.Y);
         }
     }
