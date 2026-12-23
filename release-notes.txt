@@ -1,5 +1,3 @@
-## VelvetShot 1.1.12
+## VelvetShot 1.1.13
 
-- Full page waits for the page to settle, then stitches the long page even when the browser toolbar changes.
-- Full page no longer opens the window picker again while the screenshot is open.
-- The capture progress stays on screen when Windows can keep it out of the screenshot.
+- Area highlight fills a chosen box with a see-through color. The outline rectangle stays.
