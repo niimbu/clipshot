@@ -138,6 +138,28 @@ internal static class NativeMethods
         if (control)
             inputs.Add(KeyboardKey(VkControl, down: false));
         SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
+
+        // A partial SendInput can leave Ctrl down. Bare Full page F then becomes Ctrl+F
+        // and the registered hotkey does not fire.
+        ReleaseVirtualKey(virtualKey);
+        if (control)
+            ReleaseVirtualKey(VkControl);
+    }
+
+    internal static void ReleaseVirtualKey(int virtualKey)
+    {
+        if (virtualKey == 0)
+            return;
+
+        var input = KeyboardKey(virtualKey, down: false);
+        SendInput(1, [input], Marshal.SizeOf<Input>());
+    }
+
+    internal static void ReleaseFullPageInjectedKeys()
+    {
+        ReleaseVirtualKey(VkHome);
+        ReleaseVirtualKey(VkNext);
+        ReleaseVirtualKey(VkControl);
     }
 
     internal static void PostMouseWheel(IntPtr hwnd, int delta, int screenX, int screenY)

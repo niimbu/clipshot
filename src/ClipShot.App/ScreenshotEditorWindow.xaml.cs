@@ -635,6 +635,16 @@ public partial class ScreenshotEditorWindow : Window
             _suppressSpaceCopy = false;
     }
 
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        // A focused annotation TextBox can remain Keyboard.FocusedElement after close.
+        if (Keyboard.FocusedElement is DependencyObject focused &&
+            Window.GetWindow(focused) == this)
+        {
+            Keyboard.ClearFocus();
+        }
+    }
+
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (_inPlaceMode)
