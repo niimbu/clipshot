@@ -54,7 +54,9 @@ internal static class FullPageWindowCapture
                 () => cancelled || CancelRequested(cancelChord, ref cancelled),
                 hideChrome: () =>
                 {
-                    if (progress is { IsVisible: true })
+                    // Windows 10 before 2004 cannot exclude the pill from the
+                    // screenshot, so hide it only for the pixel capture.
+                    if (progress is { IsVisible: true, ExcludedFromCapture: false })
                         progress.Hide();
                 },
                 showChrome: () =>
