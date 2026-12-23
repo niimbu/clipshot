@@ -123,7 +123,7 @@ internal static class WindowCatalog
         if (NativeMethods.IsIconic(hwnd))
             NativeMethods.ShowWindow(hwnd, NativeMethods.SwRestore);
 
-        NativeMethods.SetForegroundWindow(hwnd);
+        NativeMethods.ForceForegroundWindow(hwnd);
 
         if (TryGetClientBounds(hwnd, out bounds) && bounds.Width >= 3 && bounds.Height >= 3)
             return true;

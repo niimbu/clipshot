@@ -38,6 +38,65 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    [DllImport("user32.dll")]
+    internal static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr SetFocus(IntPtr hWnd);
+
+    [DllImport("kernel32.dll")]
+    internal static extern uint GetCurrentThreadId();
+
+    /// <summary>
+    /// Foreground the chosen capture window even when this process is not
+    /// already the foreground process. SetForegroundWindow alone is ignored
+    /// in that case, and Full page then scrolls nothing.
+    /// </summary>
+    internal static void ForceForegroundWindow(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindow(hwnd))
+            return;
+
+        if (IsIconic(hwnd))
+            ShowWindow(hwnd, SwRestore);
+
+        var currentThread = GetCurrentThreadId();
+        var targetThread = GetWindowThreadProcessId(hwnd, out _);
+        var foreground = GetForegroundWindow();
+        var foregroundThread = foreground != IntPtr.Zero
+            ? GetWindowThreadProcessId(foreground, out _)
+            : 0u;
+
+        var attachedForeground = foregroundThread != 0 &&
+                                 foregroundThread != currentThread &&
+                                 AttachThreadInput(currentThread, foregroundThread, true);
+        var attachedTarget = targetThread != 0 &&
+                             targetThread != currentThread &&
+                             targetThread != foregroundThread &&
+                             AttachThreadInput(currentThread, targetThread, true);
+        try
+        {
+            BringWindowToTop(hwnd);
+            SetForegroundWindow(hwnd);
+            SetFocus(hwnd);
+        }
+        finally
+        {
+            if (attachedTarget)
+                AttachThreadInput(currentThread, targetThread, false);
+            if (attachedForeground)
+                AttachThreadInput(currentThread, foregroundThread, false);
+        }
+    }
+
     internal const uint WdaExcludeFromCapture = 0x00000011;
     internal const int GwlExStyle = -20;
     internal const int WsExTransparent = 0x00000020;
