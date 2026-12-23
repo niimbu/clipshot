@@ -803,6 +803,8 @@ internal sealed class FullPageProgressWindow : Window
         Content = border;
     }
 
+    public bool ExcludedFromCapture { get; private set; }
+
     public void SetStatus(string text) => _label.Text = text;
 
     public void PlaceOn(DrawingRectangle monitorBounds)
@@ -818,6 +820,6 @@ internal sealed class FullPageProgressWindow : Window
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
-            NativeMethods.SetWindowDisplayAffinity(hwnd, NativeMethods.WdaExcludeFromCapture);
+            ExcludedFromCapture = NativeMethods.SetWindowDisplayAffinity(hwnd, NativeMethods.WdaExcludeFromCapture);
     }
 }

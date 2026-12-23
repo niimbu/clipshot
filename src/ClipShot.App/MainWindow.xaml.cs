@@ -58,6 +58,8 @@ public partial class MainWindow : Window
     private bool _openedFromTray;
     private bool _settingsOpen;
     private bool _fullPageInFlight;
+    private bool _fullPageAwaitingRelease;
+    private DispatcherTimer? _fullPageReleaseTimer;
     private int _fullPageRun;
     private const double HubWidth = 580;
     private const double SettingsPanelWidth = 440;
@@ -101,6 +103,7 @@ public partial class MainWindow : Window
             _updateCheckTimer.Stop();
             _shellWait?.Stop();
             _hotkeyRetry?.Stop();
+            _fullPageReleaseTimer?.Stop();
             _hotkeyManager?.Dispose();
             _recorder?.Dispose();
             _recorder = null;
@@ -584,7 +587,7 @@ public partial class MainWindow : Window
                     ToggleRecordingFromHotkey();
                     break;
                 case GlobalHotkeyManager.FullPageHotkeyId:
-                    if (!IsRecordingActive && !ShortcutRemapHasFocus())
+                    if (!IsRecordingActive && !ShortcutRemapHasFocus() && !FullPageShortcutHeldOver())
                         _ = CaptureFullPageAsync(IsVisible);
                     break;
                 case RecordingSaveHotkeyId:
@@ -758,7 +761,7 @@ public partial class MainWindow : Window
     {
         if (Keyboard.FocusedElement is TextBox)
             return;
-        if (_fullPageInFlight || IsRecordingActive)
+        if (_fullPageInFlight || IsRecordingActive || e.IsRepeat || FullPageShortcutHeldOver())
             return;
         if (!AppShortcuts.Matches(e, AppShortcuts.Get(_activeSettings, ShortcutId.OverlayFullPage)))
             return;
@@ -811,11 +814,9 @@ public partial class MainWindow : Window
 
             restoreHiddenEditors = false;
             CloseScreenshotEditors(hiddenEditors);
-            // Clear the busy flag before the editor dialog. The stitch has already
-            // succeeded; leaving the flag set makes F and Full page silent no-ops.
-            if (run == _fullPageRun)
-                _fullPageInFlight = false;
-
+            // Keep the busy flag set while the editor is open. ShowDialog pumps
+            // messages, and a leftover Full page key would otherwise open the
+            // window picker again on top of the screenshot.
             var host = Forms.Screen.FromHandle(chosen.Handle);
             var keepPreviousAppFocused = OpenScreenshotEditor(image, host.Bounds);
             if (run != _fullPageRun)
@@ -839,10 +840,56 @@ public partial class MainWindow : Window
         finally
         {
             if (run == _fullPageRun)
+            {
                 _fullPageInFlight = false;
+                HoldFullPageUntilShortcutReleased();
+            }
             if (restoreHiddenEditors)
                 RestoreScreenshotEditors(hiddenEditors);
         }
+    }
+
+    private bool FullPageShortcutHeldOver()
+    {
+        if (!_fullPageAwaitingRelease)
+            return false;
+        if (FullPageShortcutIsDown())
+            return true;
+
+        _fullPageAwaitingRelease = false;
+        _fullPageReleaseTimer?.Stop();
+        return false;
+    }
+
+    private void HoldFullPageUntilShortcutReleased()
+    {
+        if (!FullPageShortcutIsDown())
+        {
+            _fullPageAwaitingRelease = false;
+            return;
+        }
+
+        _fullPageAwaitingRelease = true;
+        _fullPageReleaseTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        _fullPageReleaseTimer.Tick -= FullPageReleaseTick;
+        _fullPageReleaseTimer.Tick += FullPageReleaseTick;
+        _fullPageReleaseTimer.Start();
+    }
+
+    private void FullPageReleaseTick(object? sender, EventArgs e)
+    {
+        if (FullPageShortcutIsDown())
+            return;
+
+        _fullPageAwaitingRelease = false;
+        _fullPageReleaseTimer?.Stop();
+    }
+
+    private bool FullPageShortcutIsDown()
+    {
+        var chord = AppShortcuts.Get(_activeSettings, ShortcutId.OverlayFullPage);
+        var virtualKey = KeyInterop.VirtualKeyFromKey(chord.Key);
+        return virtualKey != 0 && NativeMethods.IsVirtualKeyDown(virtualKey);
     }
 
     private static bool ShortcutRemapHasFocus()
