@@ -24,6 +24,7 @@ internal static class FullPageCapture
 
     internal static async Task<BitmapSource?> CaptureAsync(
         CaptureService captureService,
+        IntPtr hwnd,
         DrawingRectangle region,
         DrawingRectangle monitorBounds,
         Func<bool> cancelled,
@@ -31,7 +32,7 @@ internal static class FullPageCapture
         Action showChrome,
         Action<string> setStatus)
     {
-        if (region.Width < 3 || region.Height < 3)
+        if (hwnd == IntPtr.Zero || region.Width < 3 || region.Height < 3)
             return null;
 
         NativeMethods.GetCursorPos(out var originalCursor);
@@ -43,9 +44,9 @@ internal static class FullPageCapture
 
         try
         {
-            FocusTarget(target);
+            FocusTarget(hwnd, target);
             setStatus("Scrolling to the top of the page");
-            await ScrollToEdgeAsync(captureService, region, target, scrollUp: true, cancelled, hideChrome, showChrome)
+            await ScrollToEdgeAsync(captureService, hwnd, region, target, scrollUp: true, cancelled, hideChrome, showChrome)
                 .ConfigureAwait(true);
             if (cancelled())
                 return null;
@@ -59,9 +60,12 @@ internal static class FullPageCapture
 
             var stitch = new Stitch(first);
             var previous = first;
+            var firstHeight = first.Height;
             var notches = Math.Clamp(region.Height / 90, 3, 8);
             var stagnant = 0;
+            var matchMisses = 0;
             var attempts = 0;
+            var sawMotion = false;
             var hitLimit = stitch.AtLimit;
 
             for (var frameIndex = 1; !hitLimit && frameIndex < MaxFrames && attempts < MaxFrames * 2; frameIndex++)
@@ -76,7 +80,7 @@ internal static class FullPageCapture
                 }
 
                 setStatus($"Capturing full page  ·  {stitch.Height} px");
-                await ScrollAsync(target, -WheelNotch * notches, cancelled).ConfigureAwait(true);
+                await ScrollAsync(hwnd, target, -WheelNotch * notches, cancelled).ConfigureAwait(true);
                 if (cancelled())
                     return null;
 
@@ -90,9 +94,10 @@ internal static class FullPageCapture
 
                 if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
                 {
+                    var stillFirstFrame = stitch.Height <= firstHeight;
                     if (stagnant == 0)
                     {
-                        await ScrollWithKeyAsync(target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
+                        await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
                         stagnant++;
                         frameIndex--;
                         continue;
@@ -106,16 +111,16 @@ internal static class FullPageCapture
                         continue;
                     }
 
-                    break;
-                }
-
-                stagnant = 0;
-                if (!TryAppend(stitch, previous, next, out var shift, out var matchError))
-                {
-                    if (notches > 2)
+                    // A long page that did not move on the first wheel still needs
+                    // another focused Page Down / wheel before we treat this as the end.
+                    if (stillFirstFrame && stagnant < 4)
                     {
-                        notches = Math.Max(2, notches / 2);
-                        await ScrollAsync(target, WheelNotch * Math.Max(1, notches), cancelled).ConfigureAwait(true);
+                        FocusTarget(hwnd, target);
+                        if (stagnant == 2)
+                            await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
+                        else
+                            await ScrollAsync(hwnd, target, -WheelNotch * Math.Max(notches, 6), cancelled).ConfigureAwait(true);
+                        stagnant++;
                         frameIndex--;
                         continue;
                     }
@@ -123,6 +128,33 @@ internal static class FullPageCapture
                     break;
                 }
 
+                sawMotion = true;
+                stagnant = 0;
+                if (!TryAppend(stitch, previous, next, out var shift, out var matchError))
+                {
+                    matchMisses++;
+                    if (notches > 2)
+                    {
+                        notches = Math.Max(2, notches / 2);
+                        await ScrollAsync(hwnd, target, WheelNotch * Math.Max(1, notches), cancelled).ConfigureAwait(true);
+                        frameIndex--;
+                        continue;
+                    }
+
+                    // Do not finish a full-page capture on a failed first append.
+                    if (stitch.Height <= firstHeight && matchMisses < 6)
+                    {
+                        FocusTarget(hwnd, target);
+                        await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkNext, cancelled).ConfigureAwait(true);
+                        notches = Math.Clamp(region.Height / 90, 3, 8);
+                        frameIndex--;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                matchMisses = 0;
                 if (stitch.AtLimit)
                 {
                     hitLimit = true;
@@ -140,6 +172,9 @@ internal static class FullPageCapture
             if (cancelled())
                 return null;
 
+            if (sawMotion && stitch.Height <= firstHeight)
+                throw new InvalidOperationException("The page moved, but VelvetShot could not stitch it.");
+
             if (hitLimit || stitch.AtLimit)
                 setStatus($"Stopped at length limit  ·  {stitch.Height} px");
 
@@ -154,6 +189,7 @@ internal static class FullPageCapture
 
     private static async Task ScrollToEdgeAsync(
         CaptureService captureService,
+        IntPtr hwnd,
         DrawingRectangle region,
         NativeMethods.NativePoint target,
         bool scrollUp,
@@ -167,21 +203,25 @@ internal static class FullPageCapture
         showChrome();
 
         var delta = (scrollUp ? WheelNotch : -WheelNotch) * 8;
+        var retriedFocus = false;
         for (var i = 0; i < MaxScrollToEdge; i++)
         {
             if (cancelled())
                 return;
 
-            await ScrollAsync(target, delta, cancelled).ConfigureAwait(true);
+            await ScrollAsync(hwnd, target, delta, cancelled).ConfigureAwait(true);
             hideChrome();
             await Task.Delay(16).ConfigureAwait(true);
             var next = CropRegion(captureService.CaptureDesktop(), region);
             showChrome();
             if (MeanAbsDiff(previous, next) <= SameFrameThreshold)
             {
-                if (i == 0)
+                if (!retriedFocus)
                 {
-                    await ScrollWithKeyAsync(target, NativeMethods.VkHome, cancelled, control: true)
+                    retriedFocus = true;
+                    FocusTarget(hwnd, target);
+                    await ScrollAsync(hwnd, target, delta, cancelled).ConfigureAwait(true);
+                    await ScrollWithKeyAsync(hwnd, target, NativeMethods.VkHome, cancelled, control: true)
                         .ConfigureAwait(true);
                     hideChrome();
                     await Task.Delay(16).ConfigureAwait(true);
@@ -200,19 +240,23 @@ internal static class FullPageCapture
         }
     }
 
-    private static async Task ScrollAsync(NativeMethods.NativePoint target, int delta, Func<bool> cancelled)
+    private static async Task ScrollAsync(
+        IntPtr hwnd,
+        NativeMethods.NativePoint target,
+        int delta,
+        Func<bool> cancelled)
     {
         if (cancelled() || delta == 0)
             return;
 
-        FocusTarget(target);
+        FocusTarget(hwnd, target);
         NativeMethods.SendMouseWheel(delta, horizontal: false);
-        var hwnd = NativeMethods.RootWindowFromPoint(target.X, target.Y);
         NativeMethods.PostMouseWheel(hwnd, delta, target.X, target.Y);
         await Task.Delay(SettleMs).ConfigureAwait(true);
     }
 
     private static async Task ScrollWithKeyAsync(
+        IntPtr hwnd,
         NativeMethods.NativePoint target,
         int virtualKey,
         Func<bool> cancelled,
@@ -221,21 +265,16 @@ internal static class FullPageCapture
         if (cancelled())
             return;
 
-        FocusTarget(target);
+        FocusTarget(hwnd, target);
         NativeMethods.SendVirtualKey(virtualKey, control);
         await Task.Delay(SettleMs).ConfigureAwait(true);
     }
 
-    private static void FocusTarget(NativeMethods.NativePoint target)
+    private static void FocusTarget(IntPtr hwnd, NativeMethods.NativePoint target)
     {
         NativeMethods.SetCursorPos(target.X, target.Y);
-        var hwnd = NativeMethods.RootWindowFromPoint(target.X, target.Y);
         if (hwnd != IntPtr.Zero)
-        {
-            if (NativeMethods.IsIconic(hwnd))
-                NativeMethods.ShowWindow(hwnd, NativeMethods.SwRestore);
-            NativeMethods.SetForegroundWindow(hwnd);
-        }
+            NativeMethods.ForceForegroundWindow(hwnd);
 
         NativeMethods.SetCursorPos(target.X, target.Y);
     }
@@ -248,10 +287,10 @@ internal static class FullPageCapture
 
     private static bool TryAppend(Stitch stitch, Frame previous, Frame next, out int shift, out double matchError)
     {
-        if (!TryFindShift(previous, next, out shift, out matchError))
+        if (!TryFindShift(previous, next, out shift, out matchError, out var footer))
             return false;
 
-        stitch.Append(next, shift);
+        stitch.Append(next, shift, footer);
         return true;
     }
 
@@ -259,11 +298,24 @@ internal static class FullPageCapture
         Frame previous,
         Frame next,
         out int shift,
-        out double error)
+        out double error,
+        out int footer)
     {
         shift = 0;
         error = double.MaxValue;
-        var usable = previous.Height;
+        footer = 0;
+        if (previous.Width != next.Width || previous.Height != next.Height)
+            return false;
+
+        FindStaticBands(previous, next, out var header, out footer);
+        var usable = previous.Height - header - footer;
+        if (usable < 48)
+        {
+            header = 0;
+            footer = 0;
+            usable = previous.Height;
+        }
+
         var minOverlap = Math.Clamp(usable / 8, 12, 32);
         var maxShift = usable - minOverlap;
         if (maxShift < 1)
@@ -277,8 +329,8 @@ internal static class FullPageCapture
             var count = 0;
             for (var row = 0; row < rows; row += 2)
             {
-                var prevY = candidate + row;
-                var nextY = row;
+                var prevY = header + candidate + row;
+                var nextY = header + row;
                 foreach (var x in columns)
                 {
                     sum += PixelDiff(previous, next, x, prevY, nextY);
@@ -298,6 +350,34 @@ internal static class FullPageCapture
         }
 
         return shift > 0 && error <= MatchThreshold;
+    }
+
+    /// <summary>
+    /// Browser tabs and toolbars sit in the client crop and do not scroll with
+    /// the document. Those rows stay nearly identical between frames.
+    /// </summary>
+    private static void FindStaticBands(Frame previous, Frame next, out int header, out int footer)
+    {
+        header = 0;
+        footer = 0;
+        var maxBand = Math.Max(0, previous.Height / 3);
+        var columns = SampleColumns(previous.Width);
+        while (header < maxBand && RowMeanDiff(previous, next, header, columns) <= SameFrameThreshold)
+            header++;
+        while (footer < maxBand &&
+               RowMeanDiff(previous, next, previous.Height - 1 - footer, columns) <= SameFrameThreshold)
+            footer++;
+    }
+
+    private static double RowMeanDiff(Frame left, Frame right, int y, int[] columns)
+    {
+        if (y < 0 || y >= left.Height || columns.Length == 0)
+            return double.MaxValue;
+
+        double sum = 0;
+        foreach (var x in columns)
+            sum += PixelDiff(left, right, x, y, y);
+        return sum / columns.Length;
     }
 
     private static double MeanAbsDiff(Frame left, Frame right)
@@ -373,11 +453,18 @@ internal static class FullPageCapture
         public int Height => _rows.Count;
         public bool AtLimit => _rows.Count >= RowLimit(_width);
 
-        public void Append(Frame next, int shift)
+        public void Append(Frame next, int shift, int footer = 0)
         {
-            var start = Math.Clamp(next.Height - shift, 0, next.Height);
+            footer = Math.Clamp(footer, 0, next.Height);
+            if (footer > 0 && _rows.Count > footer)
+                _rows.RemoveRange(_rows.Count - footer, footer);
+
+            var end = next.Height - footer;
+            var start = Math.Clamp(end - shift, 0, end);
             var limit = RowLimit(_width);
-            for (var y = start; y < next.Height && _rows.Count < limit; y++)
+            for (var y = start; y < end && _rows.Count < limit; y++)
+                _rows.Add(CopyRow(next, y));
+            for (var y = end; y < next.Height && _rows.Count < limit; y++)
                 _rows.Add(CopyRow(next, y));
         }
 
