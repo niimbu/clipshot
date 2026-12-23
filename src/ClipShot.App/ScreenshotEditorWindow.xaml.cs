@@ -107,6 +107,8 @@ public partial class ScreenshotEditorWindow : Window
     private const string EffectBlurTag = "Effect:Blur";
     private const string EffectPixelateTag = "Effect:Pixelate";
     private const string AreaHighlightTag = "AreaHighlight";
+    private const string AreaHighlightDimTag = "AreaHighlightDim";
+    private Path? _areaHighlightDim;
     private const string ResizeHandleTag = "ResizeHandle";
     private static readonly string[] ResizeEdges = ["NW", "N", "NE", "E", "SE", "S", "SW", "W", "Start", "End"];
 
@@ -121,6 +123,7 @@ public partial class ScreenshotEditorWindow : Window
         public required Stroke[] Strokes { get; init; }
         public required UIElement[] Elements { get; init; }
         public required int StepNumber { get; init; }
+        public required byte AreaHighlightAlpha { get; init; }
         public Rect? RegionBounds { get; init; }
     }
 
@@ -471,7 +474,7 @@ public partial class ScreenshotEditorWindow : Window
         ArrowButton.ToolTip = $"Arrow · hold {constrain} for straight angles";
         LineButton.ToolTip = $"Line · hold {constrain} for straight angles";
         RectangleButton.ToolTip = $"Rectangle · {constrain} for square · Select to rescale";
-        AreaHighlightButton.ToolTip = $"Area highlight · {constrain} for square · Select to rescale";
+        AreaHighlightButton.ToolTip = $"Area highlight · keeps the box clear and dims the rest · {constrain} for square · Select to rescale";
         EllipseButton.ToolTip = $"Ellipse · {constrain} for circle · Select to rescale";
         BlurButton.ToolTip = $"Blur · {constrain} for square · Select to rescale / tune strength";
         PixelateButton.ToolTip = $"Pixelate · {constrain} for square · Select to rescale / tune block size";
@@ -558,6 +561,7 @@ public partial class ScreenshotEditorWindow : Window
         var height = image.PixelHeight * 96d / image.DpiY;
         AnnotationCanvas.Width = width;
         AnnotationCanvas.Height = height;
+        RefreshAreaHighlightDim();
         PreviewImage.Width = width;
         PreviewImage.Height = height;
         PreviewSurface.Width = width;
@@ -789,7 +793,7 @@ public partial class ScreenshotEditorWindow : Window
             return;
         }
 
-        if (_selectedElement is null || IsEffectAnnotation(_selectedElement))
+        if (_selectedElement is null || IsEffectAnnotation(_selectedElement) || IsAreaHighlight(_selectedElement))
             return;
 
         SaveUndoPoint();
@@ -810,10 +814,6 @@ public partial class ScreenshotEditorWindow : Window
             case Path arrow:
                 arrow.Stroke = brush;
                 arrow.Fill = brush;
-                break;
-            case Rectangle area when IsAreaHighlight(area):
-                var alpha = area.Fill is SolidColorBrush fill && fill.Color.A > 0 ? fill.Color.A : _areaHighlightAlpha;
-                area.Fill = CreateAreaHighlightBrush(color, alpha);
                 break;
             case Shape shape:
                 shape.Stroke = brush;
@@ -1303,9 +1303,15 @@ public partial class ScreenshotEditorWindow : Window
                 break;
             case OptionMode.AreaHighlight:
                 var areaPct = (int)Math.Clamp(Math.Round(value), 20, 90);
-                _areaHighlightAlpha = (byte)Math.Clamp((int)Math.Round(areaPct * 255d / 100d), 40, 230);
+                var nextAreaAlpha = (byte)Math.Clamp((int)Math.Round(areaPct * 255d / 100d), 40, 230);
                 OptionPrimaryValue.Text = $"{areaPct}%";
-                ApplyPrimaryOptionToSelection(mode, _areaHighlightAlpha);
+                if (nextAreaAlpha != _areaHighlightAlpha && AnnotationCanvas.Children.OfType<Rectangle>().Any(IsAreaHighlight))
+                {
+                    _optionEditUndo ??= CaptureAnnotationSnapshot();
+                    _optionEditDirty = true;
+                }
+                _areaHighlightAlpha = nextAreaAlpha;
+                RefreshAreaHighlightDim();
                 break;
             case OptionMode.Shape:
                 _shapeThickness = Math.Clamp(Math.Round(value), 1, 24);
@@ -1390,10 +1396,7 @@ public partial class ScreenshotEditorWindow : Window
         switch (mode)
         {
             case OptionMode.AreaHighlight when _selectedElement is Rectangle area && IsAreaHighlight(area):
-                var rgb = area.Fill is SolidColorBrush fill
-                    ? Color.FromRgb(fill.Color.R, fill.Color.G, fill.Color.B)
-                    : _annotationColor;
-                area.Fill = CreateAreaHighlightBrush(rgb, (byte)Math.Clamp(Math.Round(value), 40, 230));
+                RefreshAreaHighlightDim();
                 break;
             case OptionMode.Shape when _selectedElement is Shape shape && !IsEffectAnnotation(shape) && !IsAreaHighlight(shape):
                 shape.StrokeThickness = value;
@@ -1543,6 +1546,7 @@ public partial class ScreenshotEditorWindow : Window
             if (_selectedStroke is not null)
                 AnnotationCanvas.Strokes.Remove(_selectedStroke);
             ClearAnnotationSelection();
+            RefreshAreaHighlightDim();
             return;
         }
 
@@ -1554,14 +1558,19 @@ public partial class ScreenshotEditorWindow : Window
             selectedStrokes.Clear();
             foreach (var element in selectedElements)
                 AnnotationCanvas.Children.Remove(element);
+            RefreshAreaHighlightDim();
             return;
         }
 
         // Nothing selected: remove the most recent annotation so Delete always does something useful.
-        if (AnnotationCanvas.Children.Count > 0)
+        for (var i = AnnotationCanvas.Children.Count - 1; i >= 0; i--)
         {
+            if (AnnotationCanvas.Children[i] is not UIElement child || !IsMovableAnnotation(child))
+                continue;
+
             SaveUndoPoint();
-            AnnotationCanvas.Children.RemoveAt(AnnotationCanvas.Children.Count - 1);
+            AnnotationCanvas.Children.RemoveAt(i);
+            RefreshAreaHighlightDim();
             return;
         }
 
@@ -1718,6 +1727,7 @@ public partial class ScreenshotEditorWindow : Window
         ClearAnnotationSelection();
         AnnotationCanvas.Strokes.Clear();
         AnnotationCanvas.Children.Clear();
+        _areaHighlightDim = null;
         _resizeHandles.Clear();
         _previewShape = null;
 
@@ -1732,6 +1742,7 @@ public partial class ScreenshotEditorWindow : Window
             AnnotationCanvas.Strokes.Add(stroke.Clone());
         foreach (var element in snapshot.Elements)
             AnnotationCanvas.Children.Add(CloneAnnotation(element));
+        _areaHighlightAlpha = snapshot.AreaHighlightAlpha;
         // Always derive the next number from what's on the canvas (fills gaps after delete/undo).
         _stepNumber = NextAvailableStepNumber();
         var markers = AnnotationCanvas.Children.OfType<StepMarker>().ToArray();
@@ -1740,6 +1751,7 @@ public partial class ScreenshotEditorWindow : Window
             _lastPlacedStepLabel = markers.LastOrDefault()?.Text;
         foreach (var effect in AnnotationCanvas.Children.OfType<Rectangle>().Where(IsEffectAnnotation))
             RefreshEffectPreview(effect);
+        RefreshAreaHighlightDim();
 
         UpdateOptionsStrip();
         UpdateNumberStyleStrip();
@@ -2049,6 +2061,7 @@ public partial class ScreenshotEditorWindow : Window
         }
         else if (rect.Width < 3 || rect.Height < 3)
         {
+            RefreshAreaHighlightDim();
             return;
         }
 
@@ -2089,6 +2102,7 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         AnnotationCanvas.Children.Add(shape);
+        RefreshAreaHighlightDim();
     }
 
     private Rectangle CreateEffectShape(bool blur) =>
@@ -2186,18 +2200,90 @@ public partial class ScreenshotEditorWindow : Window
         return brush;
     }
 
-    private static SolidColorBrush CreateAreaHighlightBrush(Color color, byte alpha)
-    {
-        var brush = new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
-        brush.Freeze();
-        return brush;
-    }
-
-    private SolidColorBrush CreateAreaHighlightBrush() =>
-        CreateAreaHighlightBrush(_annotationColor, _areaHighlightAlpha);
-
     private static bool IsAreaHighlight(UIElement element) =>
         element is Rectangle { Tag: AreaHighlightTag };
+
+    private void RefreshAreaHighlightDim()
+    {
+        if (AnnotationCanvas is null)
+            return;
+
+        if (_areaHighlightDim is not null && !AnnotationCanvas.Children.Contains(_areaHighlightDim))
+            _areaHighlightDim = null;
+
+        var holes = new List<Rect>();
+        foreach (var child in AnnotationCanvas.Children.OfType<Rectangle>())
+        {
+            if (!IsAreaHighlight(child))
+                continue;
+            var bounds = GetAnnotationBounds(child);
+            if (bounds.Width >= 1 && bounds.Height >= 1)
+                holes.Add(bounds);
+        }
+
+        if (holes.Count == 0)
+        {
+            if (_areaHighlightDim is not null)
+            {
+                AnnotationCanvas.Children.Remove(_areaHighlightDim);
+                _areaHighlightDim = null;
+            }
+            return;
+        }
+
+        var width = AnnotationCanvas.Width;
+        var height = AnnotationCanvas.Height;
+        if (double.IsNaN(width) || width < 1)
+            width = Math.Max(1, AnnotationCanvas.ActualWidth);
+        if (double.IsNaN(height) || height < 1)
+            height = Math.Max(1, AnnotationCanvas.ActualHeight);
+        var fill = new SolidColorBrush(Color.FromArgb(_areaHighlightAlpha, 0, 0, 0));
+        fill.Freeze();
+
+        if (_areaHighlightDim is null)
+        {
+            _areaHighlightDim = new Path
+            {
+                Tag = AreaHighlightDimTag,
+                IsHitTestVisible = false,
+                Stretch = Stretch.None
+            };
+            AnnotationCanvas.Children.Insert(0, _areaHighlightDim);
+        }
+        else if (AnnotationCanvas.Children.IndexOf(_areaHighlightDim) != 0)
+        {
+            AnnotationCanvas.Children.Remove(_areaHighlightDim);
+            AnnotationCanvas.Children.Insert(0, _areaHighlightDim);
+        }
+
+        _areaHighlightDim.Fill = fill;
+        _areaHighlightDim.Data = BuildAreaHighlightDimGeometry(width, height, holes);
+        PlaceElement(_areaHighlightDim, 0, 0);
+    }
+
+    private static Geometry BuildAreaHighlightDimGeometry(double width, double height, IReadOnlyList<Rect> holes)
+    {
+        Geometry hole = FreezeGeometry(new RectangleGeometry(holes[0]));
+        for (var i = 1; i < holes.Count; i++)
+        {
+            hole = FreezeGeometry(new CombinedGeometry(
+                GeometryCombineMode.Union,
+                hole,
+                FreezeGeometry(new RectangleGeometry(holes[i]))));
+        }
+
+        return FreezeGeometry(new CombinedGeometry(
+            GeometryCombineMode.Exclude,
+            FreezeGeometry(new RectangleGeometry(new Rect(0, 0, width, height))),
+            hole));
+    }
+
+    private static Geometry FreezeGeometry(Geometry geometry)
+    {
+        if (geometry.CanFreeze)
+            geometry.Freeze();
+        return geometry;
+    }
 
     private static int GetEffectBlockSize(UIElement element, string? kind = null)
     {
@@ -2254,7 +2340,7 @@ public partial class ScreenshotEditorWindow : Window
             EditorTool.AreaHighlight => new Rectangle
             {
                 Tag = AreaHighlightTag,
-                Fill = CreateAreaHighlightBrush(),
+                Fill = Brushes.Transparent,
                 StrokeThickness = 0
             },
             _ => new Rectangle { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent }
@@ -2286,6 +2372,9 @@ public partial class ScreenshotEditorWindow : Window
             _previewShape.Width = Math.Max(1, rect.Width);
             _previewShape.Height = Math.Max(1, rect.Height);
         }
+
+        if (IsAreaHighlight(_previewShape))
+            RefreshAreaHighlightDim();
     }
 
     private static void PlaceElement(UIElement element, double left, double top)
@@ -2343,6 +2432,7 @@ public partial class ScreenshotEditorWindow : Window
             ClearAnnotationSelection();
         AnnotationCanvas.Children.Remove(hit);
         _eraseChanged = true;
+        RefreshAreaHighlightDim();
         return true;
     }
 
@@ -2449,6 +2539,8 @@ public partial class ScreenshotEditorWindow : Window
 
             if (_selectedElement is Rectangle effect && IsEffectAnnotation(effect))
                 RefreshEffectPreview(effect);
+            if (_selectedElement is not null && IsAreaHighlight(_selectedElement))
+                RefreshAreaHighlightDim();
 
             UpdateSelectionChrome();
             return;
@@ -2583,13 +2675,6 @@ public partial class ScreenshotEditorWindow : Window
                 UpdateColorSwatches();
                 break;
             case Rectangle area when IsAreaHighlight(area):
-                if (area.Fill is SolidColorBrush areaFill)
-                {
-                    _annotationColor = Color.FromRgb(areaFill.Color.R, areaFill.Color.G, areaFill.Color.B);
-                    if (areaFill.Color.A > 0)
-                        _areaHighlightAlpha = areaFill.Color.A;
-                }
-                UpdateColorSwatches();
                 break;
             case Shape shape when !IsEffectAnnotation(shape):
                 if (shape.Stroke is SolidColorBrush strokeBrush)
@@ -2955,6 +3040,8 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         ApplyBoundsToElement(_selectedElement, new Rect(left, top, right - left, bottom - top));
+        if (IsAreaHighlight(_selectedElement))
+            RefreshAreaHighlightDim();
         UpdateSelectionChrome();
     }
 
@@ -3152,6 +3239,7 @@ public partial class ScreenshotEditorWindow : Window
         && element != _inlineTextHost
         && element != _previewShape
         && element is not Shape { Tag: ResizeHandleTag }
+        && element is not Path { Tag: AreaHighlightDimTag }
         && element is Shape or TextBlock or Border or StepMarker or StickerAnnotation;
 
     private UIElement? HitTestTopAnnotation(Point point)
@@ -3390,6 +3478,7 @@ public partial class ScreenshotEditorWindow : Window
         Strokes = AnnotationCanvas.Strokes.Select(stroke => stroke.Clone()).ToArray(),
         Elements = AnnotationCanvas.Children.OfType<UIElement>().Where(IsMovableAnnotation).Select(CloneAnnotation).ToArray(),
         StepNumber = NextAvailableStepNumber(),
+        AreaHighlightAlpha = _areaHighlightAlpha,
         RegionBounds = _inPlaceMode ? _regionBounds : null
     };
 
@@ -3469,6 +3558,8 @@ public partial class ScreenshotEditorWindow : Window
     {
         var clone = CloneBox(new Rectangle(), source);
         clone.Tag = AreaHighlightTag;
+        clone.Fill = Brushes.Transparent;
+        clone.Stroke = null;
         clone.StrokeThickness = 0;
         return clone;
     }
@@ -3737,6 +3828,7 @@ public partial class ScreenshotEditorWindow : Window
         AnnotationCanvas.Height = height;
         AnnotationCanvas.MinWidth = width;
         AnnotationCanvas.MinHeight = height;
+        RefreshAreaHighlightDim();
 
         PreviewSurface.InvalidateMeasure();
         PreviewSurface.InvalidateArrange();
@@ -4048,6 +4140,7 @@ public partial class ScreenshotEditorWindow : Window
         // Resizing replaces the crop; clear annotations so coordinates stay coherent.
         AnnotationCanvas.Strokes.Clear();
         AnnotationCanvas.Children.Clear();
+        _areaHighlightDim = null;
         ClearAnnotationSelection();
         UpdateInPlaceLayout();
     }
