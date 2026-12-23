@@ -1,3 +1,3 @@
-## VelvetShot 1.1.13
+## VelvetShot 1.1.14
 
-- Area highlight fills a chosen box with a see-through color. The outline rectangle stays.
+- Area highlight keeps the chosen box clear and dims the rest of the capture. Several boxes can stay clear together.
