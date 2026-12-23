@@ -1,3 +1,5 @@
-## VelvetShot 1.1.11
+## VelvetShot 1.1.12
 
-- After a window is chosen, Full page scrolls the open page and stitches the whole long page instead of only the visible screen.
+- Full page waits for the page to settle, then stitches the long page even when the browser toolbar changes.
+- Full page no longer opens the window picker again while the screenshot is open.
+- The capture progress stays on screen when Windows can keep it out of the screenshot.
