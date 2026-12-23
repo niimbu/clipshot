@@ -1,6 +1,4 @@
-## VelvetShot 1.1.9
+## VelvetShot 1.1.10
 
-- Releasing a region drag opens the editor and tool panel immediately. Esc and right-click still cancel.
-- Full page picker rows show the app name and window title. Duplicate windows are dropped, and the list does not scroll sideways.
-- After a recording is saved, a notice offers Show in folder.
-- The Full page key starts capture from anywhere. Full-page capture keeps the chosen window focused so the stitch can include the whole page.
+- A second Full page capture can start after the first stitch, including while the first result is open.
+- Leftover Ctrl no longer blocks the Full page key.
