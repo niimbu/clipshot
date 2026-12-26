@@ -158,17 +158,17 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 **Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle, area highlight, and ellipse (hold <kbd>Shift</kbd> for square / circle). Area highlight keeps the chosen box clear, draws a thin colored border around it, and dims the rest of the capture. Several boxes can stay clear together. The color swatches set that border. Opacity sets how dark the dimmed area is. The hold-to-constrain key is editable.
 
-**Callouts.** Text labels: click to place, type, <kbd>Enter</kbd> starts a new line, click elsewhere to commit, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (the constrain hold key or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; Select to move/resize; swatches recolor icon stamps.
+**Callouts.** Text labels: click to place, type, <kbd>Enter</kbd> starts a new line, click elsewhere to commit, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (the constrain hold key or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; hover a stamp to move or resize; swatches recolor icon stamps.
 
 **Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, area highlight borders, text, numbers).
 
 **Options strip.** Under the toolbar: thickness for pen / shapes, thickness + opacity for highlight, opacity for area highlight, size for text / numbers, numbering style (1 / a / 1.1 / 1a), strength for blur, block size for pixelate. Sliders edit the selection when one is active; otherwise they set the next draw.
 
-**Privacy.** Blur and pixelate preview on the capture. Afterward, select the box to move it, drag its handles, or tune strength. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
+**Privacy.** Blur and pixelate preview on the capture. Hover the box to move it, drag its handles, or tune strength. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
 
 ### Editing
 
-**Select.** Move any annotation. Lines and arrows have endpoint grips. Shapes, blur, and pixelate have box handles. <kbd>Delete</kbd> removes the selection, or the last annotation when nothing is selected.
+**Select.** Hover a mark that is already on the capture to move it, drag its handles to resize it, or change its color and options. This works while another drawing tool is active. Lines and arrows have endpoint grips. Shapes, blur, and pixelate have box handles. Click empty space to keep drawing. The Eraser still removes the mark under the pointer. <kbd>Delete</kbd> removes the selection, or the last annotation when nothing is selected.
 
 **Eraser.** Scrub pen strokes, shapes, text, and numbers. It removes only the top mark under the pointer, so a number sitting on pixelation does not delete the pixelation.
 
