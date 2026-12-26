@@ -69,6 +69,8 @@ public partial class ScreenshotEditorWindow : Window
     private byte _highlightAlpha = 120;
     private byte _areaHighlightAlpha = 120;
     private double _shapeThickness = 3;
+    private ArrowStyle _arrowStyle = ArrowStyle.Single;
+    private bool _shapeDashed;
     private double _textFontSize = 22;
     private double _numberSize = 34;
     private double _stickerSize = 48;
@@ -113,10 +115,13 @@ public partial class ScreenshotEditorWindow : Window
     private const string ResizeHandleTag = "ResizeHandle";
     private static readonly string[] ResizeEdges = ["NW", "N", "NE", "E", "SE", "S", "SW", "W", "Start", "End"];
 
+    private enum ArrowStyle { Single, Double, Open }
+
     private sealed class ArrowAnnotation
     {
         public Point Start { get; set; }
         public Point End { get; set; }
+        public ArrowStyle Style { get; set; }
     }
 
     private sealed class AnnotationSnapshot
@@ -737,6 +742,7 @@ public partial class ScreenshotEditorWindow : Window
         UpdateOptionsStrip();
         UpdateNumberStyleStrip();
         UpdateStickerStrip();
+        UpdateMarkStyleStrip();
         AnnotationCanvas?.Focus();
     }
 
@@ -806,7 +812,7 @@ public partial class ScreenshotEditorWindow : Window
                 break;
             case Path arrow:
                 arrow.Stroke = brush;
-                arrow.Fill = brush;
+                arrow.Fill = arrow.Tag is ArrowAnnotation { Style: ArrowStyle.Open } ? Brushes.Transparent : brush;
                 break;
             case Rectangle area when IsAreaHighlight(area):
                 area.Stroke = brush;
@@ -1091,6 +1097,102 @@ public partial class ScreenshotEditorWindow : Window
         _numberNestMode = !_numberNestMode;
         UpdateNumberStyleStrip();
     }
+
+    private void UpdateMarkStyleStrip()
+    {
+        if (MarkStyleStrip is null)
+            return;
+
+        var arrow = _selectedElement is Path { Tag: ArrowAnnotation }
+                    || (_selectedElement is null && _tool == EditorTool.Arrow);
+        var outline = IsOutlineStyleTarget(_selectedElement)
+                      || (_selectedElement is null && _tool is EditorTool.Line or EditorTool.Rectangle or EditorTool.Ellipse);
+
+        MarkStyleStrip.Visibility = arrow || outline ? Visibility.Visible : Visibility.Collapsed;
+        ArrowStyleHost.Visibility = arrow ? Visibility.Visible : Visibility.Collapsed;
+        OutlineStyleHost.Visibility = outline ? Visibility.Visible : Visibility.Collapsed;
+        if (!arrow && !outline)
+        {
+            PositionEditorToolbar();
+            return;
+        }
+
+        if (arrow)
+        {
+            ArrowStyleSingleButton.Tag = _arrowStyle == ArrowStyle.Single ? "Active" : null;
+            ArrowStyleDoubleButton.Tag = _arrowStyle == ArrowStyle.Double ? "Active" : null;
+            ArrowStyleOpenButton.Tag = _arrowStyle == ArrowStyle.Open ? "Active" : null;
+        }
+
+        if (outline)
+        {
+            OutlineSolidButton.Tag = _shapeDashed ? null : "Active";
+            OutlineDashedButton.Tag = _shapeDashed ? "Active" : null;
+        }
+
+        PositionEditorToolbar();
+    }
+
+    private void ArrowStyle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        var style = button.Uid switch
+        {
+            "Double" => ArrowStyle.Double,
+            "Open" => ArrowStyle.Open,
+            _ => ArrowStyle.Single
+        };
+
+        var selectedArrow = _selectedElement is Path { Tag: ArrowAnnotation arrow } ? arrow : null;
+        if (_arrowStyle == style && (selectedArrow is null || selectedArrow.Style == style))
+            return;
+
+        _arrowStyle = style;
+        if (_previewShape is Path preview && preview.Tag is ArrowAnnotation drawing)
+        {
+            drawing.Style = style;
+            RefreshArrow(preview, drawing);
+        }
+
+        if (_selectedElement is Path path && selectedArrow is not null && selectedArrow.Style != style)
+        {
+            SaveUndoPoint();
+            selectedArrow.Style = style;
+            RefreshArrow(path, selectedArrow);
+            UpdateSelectionChrome();
+        }
+
+        UpdateMarkStyleStrip();
+    }
+
+    private void OutlineStyle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        var dashed = button.Uid == "Dashed";
+        var selected = IsOutlineStyleTarget(_selectedElement) ? _selectedElement as Shape : null;
+        if (_shapeDashed == dashed && (selected is null || IsDashed(selected) == dashed))
+            return;
+
+        _shapeDashed = dashed;
+        if (_previewShape is Shape preview && IsOutlineStyleTarget(preview))
+            ApplyOutlineStyle(preview);
+
+        if (selected is not null && IsDashed(selected) != dashed)
+        {
+            SaveUndoPoint();
+            ApplyOutlineStyle(selected);
+        }
+
+        UpdateMarkStyleStrip();
+    }
+
+    private static bool IsOutlineStyleTarget(UIElement? element) =>
+        element is Line or Ellipse
+        || element is Rectangle rectangle && !IsAreaHighlight(rectangle) && !IsEffectAnnotation(rectangle);
 
     private void UpdateStickerStrip()
     {
@@ -1397,6 +1499,8 @@ public partial class ScreenshotEditorWindow : Window
                 break;
             case OptionMode.Shape when _selectedElement is Shape shape && !IsEffectAnnotation(shape) && !IsAreaHighlight(shape):
                 shape.StrokeThickness = value;
+                if (shape is Path path && path.Tag is ArrowAnnotation arrow)
+                    RefreshArrow(path, arrow);
                 break;
             case OptionMode.Text when _selectedElement is TextBlock text:
                 text.FontSize = value;
@@ -1753,6 +1857,7 @@ public partial class ScreenshotEditorWindow : Window
         UpdateOptionsStrip();
         UpdateNumberStyleStrip();
         UpdateStickerStrip();
+        UpdateMarkStyleStrip();
     }
 
     private void Undo_Click(object sender, RoutedEventArgs e)
@@ -2105,8 +2210,8 @@ public partial class ScreenshotEditorWindow : Window
         else if (shape is Path arrow)
         {
             PlaceElement(arrow, 0, 0);
-            arrow.Tag = new ArrowAnnotation { Start = _start, End = end };
-            arrow.Data = BuildArrowGeometry(_start, end);
+            arrow.Tag = new ArrowAnnotation { Start = _start, End = end, Style = _arrowStyle };
+            RefreshArrow(arrow, (ArrowAnnotation)arrow.Tag);
         }
         else
         {
@@ -2342,7 +2447,7 @@ public partial class ScreenshotEditorWindow : Window
         var thickness = _shapeThickness;
         return tool switch
         {
-            EditorTool.Line => new Line { Stroke = brush, StrokeThickness = thickness },
+            EditorTool.Line => ApplyOutlineStyle(new Line { Stroke = brush, StrokeThickness = thickness }),
             EditorTool.Arrow => new Path
             {
                 Stroke = brush,
@@ -2350,9 +2455,9 @@ public partial class ScreenshotEditorWindow : Window
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
                 StrokeLineJoin = PenLineJoin.Round,
-                Fill = brush
+                Fill = _arrowStyle == ArrowStyle.Open ? Brushes.Transparent : brush
             },
-            EditorTool.Ellipse => new Ellipse { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent },
+            EditorTool.Ellipse => ApplyOutlineStyle(new Ellipse { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent }),
             EditorTool.AreaHighlight => new Rectangle
             {
                 Tag = AreaHighlightTag,
@@ -2362,7 +2467,7 @@ public partial class ScreenshotEditorWindow : Window
                 StrokeLineJoin = PenLineJoin.Miter,
                 SnapsToDevicePixels = true
             },
-            _ => new Rectangle { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent }
+            _ => ApplyOutlineStyle(new Rectangle { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent })
         };
     }
 
@@ -2383,7 +2488,7 @@ public partial class ScreenshotEditorWindow : Window
         else if (_previewShape is Path arrow)
         {
             PlaceElement(arrow, 0, 0);
-            arrow.Data = BuildArrowGeometry(_start, end);
+            RefreshArrow(arrow, new ArrowAnnotation { Start = _start, End = end, Style = _arrowStyle });
         }
         else
         {
@@ -2404,30 +2509,91 @@ public partial class ScreenshotEditorWindow : Window
         InkCanvas.SetTop(element, top);
     }
 
-    private static Geometry BuildArrowGeometry(Point start, Point end)
+    private static Geometry BuildArrowGeometry(Point start, Point end, double thickness, ArrowStyle style)
     {
         double dx = end.X - start.X, dy = end.Y - start.Y;
         double length = Math.Sqrt(dx * dx + dy * dy);
         if (length < 1)
             return Geometry.Empty;
 
+        thickness = Math.Clamp(thickness, 1, 24);
         double ux = dx / length, uy = dy / length;
-        double headLength = Math.Min(22, Math.Max(12, length * 0.28));
-        double halfWidth = headLength * 0.55;
-        var basePoint = new Point(end.X - ux * headLength, end.Y - uy * headLength);
+        var headBudget = style == ArrowStyle.Double ? 0.28 : 0.42;
+        double headLength = Math.Min(length * headBudget, Math.Max(10, thickness * 3.6));
+        double halfWidth = Math.Max(thickness * 1.35, headLength * 0.55);
         double px = -uy * halfWidth, py = ux * halfWidth;
+
+        var shaftStart = start;
+        var shaftEnd = end;
+        if (style is ArrowStyle.Single or ArrowStyle.Double)
+            shaftEnd = new Point(end.X - ux * headLength, end.Y - uy * headLength);
+        if (style == ArrowStyle.Double)
+            shaftStart = new Point(start.X + ux * headLength, start.Y + uy * headLength);
+
         var geometry = new StreamGeometry();
         using (var ctx = geometry.Open())
         {
-            ctx.BeginFigure(start, false, false);
-            ctx.LineTo(end, true, false);
-            ctx.BeginFigure(new Point(basePoint.X + px, basePoint.Y + py), true, true);
-            ctx.LineTo(end, true, false);
-            ctx.LineTo(new Point(basePoint.X - px, basePoint.Y - py), true, false);
+            ctx.BeginFigure(shaftStart, false, false);
+            ctx.LineTo(shaftEnd, true, false);
+            AddArrowHead(ctx, end, ux, uy, headLength, px, py, style == ArrowStyle.Open);
+            if (style == ArrowStyle.Double)
+                AddArrowHead(ctx, start, -ux, -uy, headLength, px, py, open: false);
         }
+
         geometry.Freeze();
         return geometry;
     }
+
+    private static void AddArrowHead(
+        StreamGeometryContext ctx,
+        Point tip,
+        double ux,
+        double uy,
+        double headLength,
+        double px,
+        double py,
+        bool open)
+    {
+        var basePoint = new Point(tip.X - ux * headLength, tip.Y - uy * headLength);
+        var left = new Point(basePoint.X + px, basePoint.Y + py);
+        var right = new Point(basePoint.X - px, basePoint.Y - py);
+        if (open)
+        {
+            ctx.BeginFigure(left, false, false);
+            ctx.LineTo(tip, true, false);
+            ctx.LineTo(right, true, false);
+            return;
+        }
+
+        ctx.BeginFigure(left, true, true);
+        ctx.LineTo(tip, true, false);
+        ctx.LineTo(right, true, false);
+    }
+
+    private static void RefreshArrow(Path path, ArrowAnnotation arrow)
+    {
+        path.Tag = arrow;
+        path.Data = BuildArrowGeometry(arrow.Start, arrow.End, path.StrokeThickness, arrow.Style);
+        path.Fill = arrow.Style == ArrowStyle.Open
+            ? Brushes.Transparent
+            : path.Stroke ?? Brushes.Transparent;
+    }
+
+    private static ArrowAnnotation CopyArrow(ArrowAnnotation arrow) => new()
+    {
+        Start = arrow.Start,
+        End = arrow.End,
+        Style = arrow.Style
+    };
+
+    private T ApplyOutlineStyle<T>(T shape) where T : Shape
+    {
+        shape.StrokeDashArray = _shapeDashed ? new DoubleCollection { 2.4, 1.8 } : null;
+        return shape;
+    }
+
+    private static bool IsDashed(Shape shape) =>
+        shape.StrokeDashArray is { Count: > 0 };
 
     private void EraseAt(Point point)
     {
@@ -2608,10 +2774,10 @@ public partial class ScreenshotEditorWindow : Window
                 var moved = new ArrowAnnotation
                 {
                     Start = new Point(originArrow.Start.X + dx, originArrow.Start.Y + dy),
-                    End = new Point(originArrow.End.X + dx, originArrow.End.Y + dy)
+                    End = new Point(originArrow.End.X + dx, originArrow.End.Y + dy),
+                    Style = originArrow.Style
                 };
-                path.Tag = moved;
-                path.Data = BuildArrowGeometry(moved.Start, moved.End);
+                RefreshArrow(path, moved);
                 PlaceElement(path, 0, 0);
             }
             else
@@ -2686,6 +2852,7 @@ public partial class ScreenshotEditorWindow : Window
         UpdateOptionsStrip();
         UpdateNumberStyleStrip();
         UpdateStickerStrip();
+        UpdateMarkStyleStrip();
     }
 
     private void SelectAnnotationStroke(Stroke stroke)
@@ -2697,6 +2864,7 @@ public partial class ScreenshotEditorWindow : Window
         UpdateOptionsStrip();
         UpdateNumberStyleStrip();
         UpdateStickerStrip();
+        UpdateMarkStyleStrip();
     }
 
     private void ClearAnnotationSelection()
@@ -2720,6 +2888,7 @@ public partial class ScreenshotEditorWindow : Window
         UpdateOptionsStrip();
         UpdateNumberStyleStrip();
         UpdateStickerStrip();
+        UpdateMarkStyleStrip();
     }
 
     private void SyncDefaultsFromSelection()
@@ -2773,7 +2942,12 @@ public partial class ScreenshotEditorWindow : Window
                 if (shape.Stroke is SolidColorBrush strokeBrush)
                     _annotationColor = Color.FromRgb(strokeBrush.Color.R, strokeBrush.Color.G, strokeBrush.Color.B);
                 _shapeThickness = Math.Clamp(shape.StrokeThickness, 1, 24);
+                if (shape is Path { Tag: ArrowAnnotation arrow })
+                    _arrowStyle = arrow.Style;
+                else if (shape is Line or Rectangle or Ellipse)
+                    _shapeDashed = IsDashed(shape);
                 UpdateColorSwatches();
+                UpdateMarkStyleStrip();
                 break;
             case Rectangle effect when IsEffectAnnotation(effect):
                 var kind = GetEffectKind(effect);
@@ -2924,11 +3098,12 @@ public partial class ScreenshotEditorWindow : Window
         Line line => (line.X1, line.Y1, line.X2, line.Y2,
             double.IsNaN(InkCanvas.GetLeft(line)) ? 0 : InkCanvas.GetLeft(line),
             double.IsNaN(InkCanvas.GetTop(line)) ? 0 : InkCanvas.GetTop(line)),
-        Path { Tag: ArrowAnnotation arrow } => new ArrowAnnotation { Start = arrow.Start, End = arrow.End },
+        Path { Tag: ArrowAnnotation arrow } => CopyArrow(arrow),
         Path path => new ArrowAnnotation
         {
             Start = new Point(GetLayoutBounds(path).Left, GetLayoutBounds(path).Bottom),
-            End = new Point(GetLayoutBounds(path).Right, GetLayoutBounds(path).Top)
+            End = new Point(GetLayoutBounds(path).Right, GetLayoutBounds(path).Top),
+            Style = _arrowStyle
         },
         TextBlock text => text.FontSize,
         Border border => (border.Width, border.Height),
@@ -3194,8 +3369,8 @@ public partial class ScreenshotEditorWindow : Window
         }
         else if (_selectedElement is Path path)
         {
-            path.Tag = new ArrowAnnotation { Start = start, End = end };
-            path.Data = BuildArrowGeometry(start, end);
+            var style = _resizeOriginGeometry is ArrowAnnotation origin ? origin.Style : _arrowStyle;
+            RefreshArrow(path, new ArrowAnnotation { Start = start, End = end, Style = style });
             PlaceElement(path, 0, 0);
         }
 
@@ -3285,8 +3460,7 @@ public partial class ScreenshotEditorWindow : Window
             case Path path when _resizeOriginGeometry is ArrowAnnotation originArrow:
                 var start = new Point(MapX(originArrow.Start.X), MapY(originArrow.Start.Y));
                 var end = new Point(MapX(originArrow.End.X), MapY(originArrow.End.Y));
-                path.Tag = new ArrowAnnotation { Start = start, End = end };
-                path.Data = BuildArrowGeometry(start, end);
+                RefreshArrow(path, new ArrowAnnotation { Start = start, End = end, Style = originArrow.Style });
                 PlaceElement(path, 0, 0);
                 break;
 
@@ -3633,6 +3807,7 @@ public partial class ScreenshotEditorWindow : Window
                 StrokeThickness = line.StrokeThickness,
                 StrokeStartLineCap = line.StrokeStartLineCap,
                 StrokeEndLineCap = line.StrokeEndLineCap,
+                StrokeDashArray = CopyDashArray(line.StrokeDashArray),
                 Opacity = line.Opacity
             },
             Path path => ClonePath(path),
@@ -3653,10 +3828,14 @@ public partial class ScreenshotEditorWindow : Window
         clone.Tag = AreaHighlightTag;
         clone.Fill = Brushes.Transparent;
         clone.StrokeThickness = AreaHighlightBorderThickness;
+        clone.StrokeDashArray = null;
         clone.StrokeLineJoin = PenLineJoin.Miter;
         clone.SnapsToDevicePixels = true;
         return clone;
     }
+
+    private static DoubleCollection? CopyDashArray(DoubleCollection? source) =>
+        source is { Count: > 0 } ? new DoubleCollection(source) : null;
 
     private static T CloneBox<T>(T clone, Shape source) where T : Shape
     {
@@ -3664,6 +3843,9 @@ public partial class ScreenshotEditorWindow : Window
         clone.Height = source.Height;
         clone.Stroke = CloneBrush(source.Stroke);
         clone.StrokeThickness = source.StrokeThickness;
+        clone.StrokeDashArray = CopyDashArray(source.StrokeDashArray);
+        clone.StrokeStartLineCap = source.StrokeStartLineCap;
+        clone.StrokeEndLineCap = source.StrokeEndLineCap;
         clone.Fill = source.Fill is SolidColorBrush ? CloneBrush(source.Fill) : Brushes.Transparent;
         return clone;
     }
@@ -3690,9 +3872,9 @@ public partial class ScreenshotEditorWindow : Window
         };
         if (source.Tag is ArrowAnnotation arrow)
         {
-            var copy = new ArrowAnnotation { Start = arrow.Start, End = arrow.End };
+            var copy = CopyArrow(arrow);
             clone.Tag = copy;
-            clone.Data = BuildArrowGeometry(copy.Start, copy.End);
+            RefreshArrow(clone, copy);
         }
         else if (source.Data is not null)
         {

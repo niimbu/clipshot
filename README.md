@@ -127,7 +127,7 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 - **Capture.** Region on any monitor, every connected display, or a window or browser’s full page.
 - **Record.** Region or every display to an MP4 in `Videos\VelvetShot`, or a folder you choose in Settings. Stop saves; Cancel discards. No microphone, no system audio, no upload.
-- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps, and stickers (emoji + tintable icons) — with thickness, opacity, and size you can tune while drawing or after select.
+- **Annotate.** Pen, highlighter, arrow, line, rectangle, ellipse, text, numbered steps, and stickers (emoji + tintable icons) — with thickness, opacity, arrow type, outline style, and size you can tune while drawing or after select.
 - **Privacy.** Blur and pixelate with live preview; move, rescale, and dial strength / block size afterward.
 - **Edit.** Select, recolor with the swatches, move, endpoint grips, box handles, eraser, undo / redo.
 - **Ship it.** Copy to clipboard or save a PNG. Nothing is uploaded.
@@ -156,13 +156,13 @@ If you want a Swiss-army workflow with a hundred destinations, use ShareX. If yo
 
 ### Annotation
 
-**Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). Rectangle, area highlight, and ellipse (hold <kbd>Shift</kbd> for square / circle). Area highlight keeps the chosen box clear, draws a thin colored border around it, and dims the rest of the capture. Several boxes can stay clear together. The color swatches set that border. Opacity sets how dark the dimmed area is. The hold-to-constrain key is editable.
+**Draw.** Pen and highlighter (hold <kbd>Shift</kbd> for a straight stroke). Arrow and line (hold <kbd>Shift</kbd> for axis-aligned). An arrow can be one-way, two-way, or an open chevron, and its head grows and shrinks with the thickness. Rectangle, area highlight, and ellipse (hold <kbd>Shift</kbd> for square / circle). Line, rectangle, and ellipse outlines can be solid or dashed. Area highlight keeps the chosen box clear, draws a thin colored border around it, and dims the rest of the capture. Several boxes can stay clear together. The color swatches set that border. Opacity sets how dark the dimmed area is. The hold-to-constrain key is editable.
 
 **Callouts.** Text labels: click to place, type, <kbd>Enter</kbd> starts a new line, click elsewhere to commit, <kbd>Esc</kbd> cancels that label. <kbd>Space</kbd> does not copy while the text field is focused. Numbered steps with styles **1**, **a**, **1.1**, or **1a** (the constrain hold key or Sub nests outline children). Stickers: pick an emoji or tintable icon, click the capture to place; hover a stamp to move or resize; swatches recolor icon stamps.
 
 **Colors.** Red, orange, yellow, green, blue, purple, white, black. With an annotation selected, a swatch recolors that mark (pen, highlight, shapes, area highlight borders, text, numbers).
 
-**Options strip.** Under the toolbar: thickness for pen / shapes, thickness + opacity for highlight, opacity for area highlight, size for text / numbers, numbering style (1 / a / 1.1 / 1a), strength for blur, block size for pixelate. Sliders edit the selection when one is active; otherwise they set the next draw.
+**Options strip.** Under the toolbar: thickness for pen / shapes, arrow type (one-way / two-way / open), solid or dashed outline for line / rectangle / ellipse, thickness + opacity for highlight, opacity for area highlight, size for text / numbers, numbering style (1 / a / 1.1 / 1a), strength for blur, block size for pixelate. The controls edit the selection when one is active; otherwise they set the next draw. Changing thickness on an arrow also resizes its head.
 
 **Privacy.** Blur and pixelate preview on the capture. Hover the box to move it, drag its handles, or tune strength. Hold <kbd>Shift</kbd> while creating or resizing to keep it square.
 

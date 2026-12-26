@@ -408,6 +408,84 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Arrow type and outline style -->
+                <Border x:Name="MarkStyleStrip"
+                        Margin="2,4,2,0"
+                        Padding="4,0,4,4"
+                        BorderBrush="#22FFFFFF"
+                        BorderThickness="0,1,0,0"
+                        ClipToBounds="False"
+                        Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,2">
+                        <StackPanel x:Name="ArrowStyleHost" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Arrow"
+                                       FontSize="11.5"
+                                       Foreground="#B8C0CC"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <Button x:Name="ArrowStyleSingleButton"
+                                    Uid="Single"
+                                    Content="→"
+                                    Style="{StaticResource EditorToolButton}"
+                                    Width="34"
+                                    Height="28"
+                                    FontSize="14"
+                                    ToolTip="One-way arrow"
+                                    AutomationProperties.Name="One-way arrow"
+                                    Click="ArrowStyle_Click"/>
+                            <Button x:Name="ArrowStyleDoubleButton"
+                                    Uid="Double"
+                                    Content="↔"
+                                    Style="{StaticResource EditorToolButton}"
+                                    Width="34"
+                                    Height="28"
+                                    FontSize="14"
+                                    ToolTip="Two-way arrow"
+                                    AutomationProperties.Name="Two-way arrow"
+                                    Click="ArrowStyle_Click"/>
+                            <Button x:Name="ArrowStyleOpenButton"
+                                    Uid="Open"
+                                    Content="›"
+                                    Style="{StaticResource EditorToolButton}"
+                                    Width="34"
+                                    Height="28"
+                                    FontSize="16"
+                                    ToolTip="Open arrow"
+                                    AutomationProperties.Name="Open arrow"
+                                    Click="ArrowStyle_Click"/>
+                        </StackPanel>
+                        <StackPanel x:Name="OutlineStyleHost" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Outline"
+                                       FontSize="11.5"
+                                       Foreground="#B8C0CC"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <Button x:Name="OutlineSolidButton"
+                                    Uid="Solid"
+                                    Content="Solid"
+                                    Style="{StaticResource EditorToolButton}"
+                                    Width="52"
+                                    Height="28"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    ToolTip="Solid outline"
+                                    AutomationProperties.Name="Solid outline"
+                                    Click="OutlineStyle_Click"/>
+                            <Button x:Name="OutlineDashedButton"
+                                    Uid="Dashed"
+                                    Content="Dashed"
+                                    Style="{StaticResource EditorToolButton}"
+                                    Width="60"
+                                    Height="28"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    ToolTip="Dashed outline"
+                                    AutomationProperties.Name="Dashed outline"
+                                    Click="OutlineStyle_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Numbering style: 1 · a · 1.1 · 1a (+ Sub nest for outline) -->
                 <Border x:Name="NumberStyleStrip"
                         Margin="2,4,2,0"
