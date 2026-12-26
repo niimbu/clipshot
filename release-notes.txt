@@ -1,3 +1,3 @@
-## VelvetShot 1.1.14
+## VelvetShot 1.1.15
 
-- Area highlight keeps the chosen box clear and dims the rest of the capture. Several boxes can stay clear together.
+- Area highlight draws a thin colored border around each clear box. The color swatches set that border.
