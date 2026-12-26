@@ -108,6 +108,7 @@ public partial class ScreenshotEditorWindow : Window
     private const string EffectPixelateTag = "Effect:Pixelate";
     private const string AreaHighlightTag = "AreaHighlight";
     private const string AreaHighlightDimTag = "AreaHighlightDim";
+    private const double AreaHighlightBorderThickness = 2;
     private Path? _areaHighlightDim;
     private const string ResizeHandleTag = "ResizeHandle";
     private static readonly string[] ResizeEdges = ["NW", "N", "NE", "E", "SE", "S", "SW", "W", "Start", "End"];
@@ -474,7 +475,7 @@ public partial class ScreenshotEditorWindow : Window
         ArrowButton.ToolTip = $"Arrow · hold {constrain} for straight angles";
         LineButton.ToolTip = $"Line · hold {constrain} for straight angles";
         RectangleButton.ToolTip = $"Rectangle · {constrain} for square · Select to rescale";
-        AreaHighlightButton.ToolTip = $"Area highlight · keeps the box clear and dims the rest · {constrain} for square · Select to rescale";
+        AreaHighlightButton.ToolTip = $"Area highlight · keeps the box clear and dims the rest · thin border uses the color swatch · {constrain} for square · Select to rescale";
         EllipseButton.ToolTip = $"Ellipse · {constrain} for circle · Select to rescale";
         BlurButton.ToolTip = $"Blur · {constrain} for square · Select to rescale / tune strength";
         PixelateButton.ToolTip = $"Pixelate · {constrain} for square · Select to rescale / tune block size";
@@ -793,7 +794,7 @@ public partial class ScreenshotEditorWindow : Window
             return;
         }
 
-        if (_selectedElement is null || IsEffectAnnotation(_selectedElement) || IsAreaHighlight(_selectedElement))
+        if (_selectedElement is null || IsEffectAnnotation(_selectedElement))
             return;
 
         SaveUndoPoint();
@@ -814,6 +815,10 @@ public partial class ScreenshotEditorWindow : Window
             case Path arrow:
                 arrow.Stroke = brush;
                 arrow.Fill = brush;
+                break;
+            case Rectangle area when IsAreaHighlight(area):
+                area.Stroke = brush;
+                area.StrokeThickness = AreaHighlightBorderThickness;
                 break;
             case Shape shape:
                 shape.Stroke = brush;
@@ -2216,7 +2221,9 @@ public partial class ScreenshotEditorWindow : Window
         {
             if (!IsAreaHighlight(child))
                 continue;
-            var bounds = GetAnnotationBounds(child);
+            // Keep the stroke fully on the clear side of the dim edge.
+            var bounds = GetLayoutBounds(child);
+            bounds.Inflate(AreaHighlightBorderThickness / 2, AreaHighlightBorderThickness / 2);
             if (bounds.Width >= 1 && bounds.Height >= 1)
                 holes.Add(bounds);
         }
@@ -2341,7 +2348,10 @@ public partial class ScreenshotEditorWindow : Window
             {
                 Tag = AreaHighlightTag,
                 Fill = Brushes.Transparent,
-                StrokeThickness = 0
+                Stroke = brush,
+                StrokeThickness = AreaHighlightBorderThickness,
+                StrokeLineJoin = PenLineJoin.Miter,
+                SnapsToDevicePixels = true
             },
             _ => new Rectangle { Stroke = brush, StrokeThickness = thickness, Fill = Brushes.Transparent }
         };
@@ -2675,6 +2685,9 @@ public partial class ScreenshotEditorWindow : Window
                 UpdateColorSwatches();
                 break;
             case Rectangle area when IsAreaHighlight(area):
+                if (area.Stroke is SolidColorBrush areaBrush)
+                    _annotationColor = Color.FromRgb(areaBrush.Color.R, areaBrush.Color.G, areaBrush.Color.B);
+                UpdateColorSwatches();
                 break;
             case Shape shape when !IsEffectAnnotation(shape):
                 if (shape.Stroke is SolidColorBrush strokeBrush)
@@ -3559,8 +3572,9 @@ public partial class ScreenshotEditorWindow : Window
         var clone = CloneBox(new Rectangle(), source);
         clone.Tag = AreaHighlightTag;
         clone.Fill = Brushes.Transparent;
-        clone.Stroke = null;
-        clone.StrokeThickness = 0;
+        clone.StrokeThickness = AreaHighlightBorderThickness;
+        clone.StrokeLineJoin = PenLineJoin.Miter;
+        clone.SnapsToDevicePixels = true;
         return clone;
     }
 
