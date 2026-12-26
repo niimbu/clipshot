@@ -1,3 +1,6 @@
-## VelvetShot 1.1.15
+## VelvetShot 1.1.16
 
-- Area highlight draws a thin colored border around each clear box. The color swatches set that border.
+- Hover a mark already on the capture to move it, resize it, or change its color and options. This works while another drawing tool is active.
+- Arrow heads grow and shrink with the stroke thickness, including on an arrow that is already drawn.
+- Arrows can be one-way, two-way, or an open chevron.
+- Line, rectangle, and ellipse outlines can be solid or dashed.
