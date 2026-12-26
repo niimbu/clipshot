@@ -474,11 +474,11 @@ public partial class ScreenshotEditorWindow : Window
         HighlightButton.ToolTip = $"Highlight · hold {constrain} for straight";
         ArrowButton.ToolTip = $"Arrow · hold {constrain} for straight angles";
         LineButton.ToolTip = $"Line · hold {constrain} for straight angles";
-        RectangleButton.ToolTip = $"Rectangle · {constrain} for square · Select to rescale";
-        AreaHighlightButton.ToolTip = $"Area highlight · keeps the box clear and dims the rest · thin border uses the color swatch · {constrain} for square · Select to rescale";
-        EllipseButton.ToolTip = $"Ellipse · {constrain} for circle · Select to rescale";
-        BlurButton.ToolTip = $"Blur · {constrain} for square · Select to rescale / tune strength";
-        PixelateButton.ToolTip = $"Pixelate · {constrain} for square · Select to rescale / tune block size";
+        RectangleButton.ToolTip = $"Rectangle · {constrain} for square · hover a mark to move or resize";
+        AreaHighlightButton.ToolTip = $"Area highlight · keeps the box clear and dims the rest · thin border uses the color swatch · {constrain} for square · hover a mark to move or resize";
+        EllipseButton.ToolTip = $"Ellipse · {constrain} for circle · hover a mark to move or resize";
+        BlurButton.ToolTip = $"Blur · {constrain} for square · hover a mark to move, resize, or tune strength";
+        PixelateButton.ToolTip = $"Pixelate · {constrain} for square · hover a mark to move, resize, or tune block size";
         DeleteButton.ToolTip = $"Delete selected annotation (or the last one) ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorDelete)})";
         UndoButton.ToolTip = $"Undo ({AppShortcuts.Format(_shortcutSettings, ShortcutId.EditorUndo)})";
         RedoButton.ToolTip =
@@ -731,15 +731,7 @@ public partial class ScreenshotEditorWindow : Window
             _ => InkCanvasEditingMode.None
         };
 
-        AnnotationCanvas.Cursor = tool switch
-        {
-            EditorTool.Blur or EditorTool.Pixelate or EditorTool.Rectangle or EditorTool.AreaHighlight or EditorTool.Ellipse or EditorTool.Arrow or EditorTool.Line => Cursors.Cross,
-            EditorTool.Erase => Cursors.Cross,
-            EditorTool.Select => Cursors.Hand,
-            EditorTool.Text or EditorTool.Number => Cursors.IBeam,
-            EditorTool.Sticker => Cursors.Hand,
-            _ => Cursors.Pen
-        };
+        AnnotationCanvas.Cursor = ToolCursor();
         ApplyDrawingAttributes();
         UpdateActiveToolButton();
         UpdateOptionsStrip();
@@ -1819,8 +1811,19 @@ public partial class ScreenshotEditorWindow : Window
         if (_inlineTextHost is not null && !_inlineTextHost.IsMouseOver)
             CommitInlineText(save: true);
 
+        // A mark already on the capture can be moved or resized without switching to Select.
+        if (_tool != EditorTool.Erase && (_inlineTextHost is null || !_inlineTextHost.IsMouseOver)
+            && TryBeginDirectEdit(position))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_tool is EditorTool.Pen or EditorTool.Highlight)
         {
+            if (_selectedElement is not null || _selectedStroke is not null)
+                ClearAnnotationSelection();
+
             _beforeAction = CaptureAnnotationSnapshot();
             _drawing = true;
             _start = position;
@@ -1869,6 +1872,9 @@ public partial class ScreenshotEditorWindow : Window
             e.Handled = true;
             return;
         }
+
+        if (_selectedElement is not null || _selectedStroke is not null)
+            ClearAnnotationSelection();
 
         _start = position;
         _beforeAction = CaptureAnnotationSnapshot();
@@ -1944,14 +1950,14 @@ public partial class ScreenshotEditorWindow : Window
     private void AnnotationCanvas_MouseMove(object sender, MouseEventArgs e)
     {
         var position = e.GetPosition(AnnotationCanvas);
-        if (_tool == EditorTool.Select && _selectionResizing)
+        if (_selectionResizing)
         {
             ResizeSelectionTo(position);
             e.Handled = true;
             return;
         }
 
-        if (_tool == EditorTool.Select && _selectionMoving)
+        if (_selectionMoving)
         {
             MoveSelectionTo(position);
             e.Handled = true;
@@ -1959,7 +1965,10 @@ public partial class ScreenshotEditorWindow : Window
         }
 
         if (!_drawing)
+        {
+            UpdateHoverEditCursor(position);
             return;
+        }
 
         if (_tool == EditorTool.Erase)
         {
@@ -1975,14 +1984,14 @@ public partial class ScreenshotEditorWindow : Window
 
     private void AnnotationCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (_tool == EditorTool.Select && _selectionResizing)
+        if (_selectionResizing)
         {
             EndSelectionResize();
             e.Handled = true;
             return;
         }
 
-        if (_tool == EditorTool.Select && _selectionMoving)
+        if (_selectionMoving)
         {
             EndSelectionMove();
             e.Handled = true;
@@ -2469,15 +2478,23 @@ public partial class ScreenshotEditorWindow : Window
 
     private void BeginSelectionAt(Point position)
     {
-        if (TryBeginResizeAt(position))
+        if (TryBeginDirectEdit(position))
             return;
+
+        ClearAnnotationSelection();
+    }
+
+    private bool TryBeginDirectEdit(Point position)
+    {
+        if (TryBeginResizeAt(position))
+            return true;
 
         var element = HitTestTopAnnotation(position);
         if (element is not null)
         {
             SelectAnnotationElement(element);
             StartSelectionMove(position);
-            return;
+            return true;
         }
 
         var strokes = AnnotationCanvas.Strokes.HitTest(position, 14);
@@ -2486,11 +2503,66 @@ public partial class ScreenshotEditorWindow : Window
             // Prefer the top-most (last drawn) stroke under the pointer.
             SelectAnnotationStroke(strokes[^1]);
             StartSelectionMove(position);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void UpdateHoverEditCursor(Point position)
+    {
+        if (_tool == EditorTool.Erase || _inlineTextHost is not null)
+        {
+            AnnotationCanvas.Cursor = ToolCursor();
             return;
         }
 
-        ClearAnnotationSelection();
+        if (_selectedElement is not null && IsResizableAnnotation(_selectedElement)
+            && HitTestResizeHandle(position) is string edge)
+        {
+            AnnotationCanvas.Cursor = CursorForResizeEdge(edge);
+            return;
+        }
+
+        var element = HitTestTopAnnotation(position);
+        if (element is not null)
+        {
+            if (!ReferenceEquals(element, _selectedElement))
+                SelectAnnotationElement(element);
+            AnnotationCanvas.Cursor = Cursors.SizeAll;
+            return;
+        }
+
+        var strokes = AnnotationCanvas.Strokes.HitTest(position, 14);
+        if (strokes.Count > 0)
+        {
+            if (!ReferenceEquals(strokes[^1], _selectedStroke))
+                SelectAnnotationStroke(strokes[^1]);
+            AnnotationCanvas.Cursor = Cursors.SizeAll;
+            return;
+        }
+
+        AnnotationCanvas.Cursor = ToolCursor();
     }
+
+    private System.Windows.Input.Cursor ToolCursor() => _tool switch
+    {
+        EditorTool.Blur or EditorTool.Pixelate or EditorTool.Rectangle or EditorTool.AreaHighlight or EditorTool.Ellipse or EditorTool.Arrow or EditorTool.Line => Cursors.Cross,
+        EditorTool.Erase => Cursors.Cross,
+        EditorTool.Select => Cursors.Hand,
+        EditorTool.Text or EditorTool.Number => Cursors.IBeam,
+        EditorTool.Sticker => Cursors.Hand,
+        _ => Cursors.Pen
+    };
+
+    private static System.Windows.Input.Cursor CursorForResizeEdge(string edge) => edge switch
+    {
+        "Start" or "End" => Cursors.Cross,
+        "N" or "S" => Cursors.SizeNS,
+        "E" or "W" => Cursors.SizeWE,
+        "NE" or "SW" => Cursors.SizeNESW,
+        _ => Cursors.SizeNWSE
+    };
 
     private void StartSelectionMove(Point position)
     {
@@ -2582,6 +2654,14 @@ public partial class ScreenshotEditorWindow : Window
             if (double.IsNaN(left)) left = 0;
             if (double.IsNaN(top)) top = 0;
             moved = Math.Abs(left - _selectionOriginLeft) > 0.5 || Math.Abs(top - _selectionOriginTop) > 0.5;
+            if (!moved && _selectedElement is Path { Tag: ArrowAnnotation arrow }
+                && _resizeOriginGeometry is ArrowAnnotation originArrow)
+            {
+                moved = Math.Abs(arrow.Start.X - originArrow.Start.X) > 0.5
+                        || Math.Abs(arrow.Start.Y - originArrow.Start.Y) > 0.5
+                        || Math.Abs(arrow.End.X - originArrow.End.X) > 0.5
+                        || Math.Abs(arrow.End.Y - originArrow.End.Y) > 0.5;
+            }
         }
         else if (_selectedStroke is not null && _selectionStrokeOrigin is not null && _selectedStroke.StylusPoints.Count > 0)
         {
